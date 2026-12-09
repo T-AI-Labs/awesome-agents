@@ -5,6 +5,7 @@
   "scripts": {
     "fetch": "node scripts/fetch.mjs results/agents.json",
     "assemble": "node scripts/assemble.mjs results/agents.json public",
+    "live": "node scripts/live.mjs public",
     "readme": "node scripts/readme.mjs results/agents.json",
     "serve": "node scripts/serve.mjs public"
   },
