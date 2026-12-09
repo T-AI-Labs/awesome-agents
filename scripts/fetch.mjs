@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, split } from './github.mjs'
+import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } from './checks.mjs'
+import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
 
 const [outPath = 'results/agents.json'] = process.argv.slice(2)
 const COMPANIES = 'https://t-ai-labs.github.io/awesome-paperclip-companies/'
@@ -82,7 +83,7 @@ const companiesSite = `${COMPANIES}data/companies.json`
 
 console.log('Roles from Paperclip companies')
 
-const { companies } = await (await fetch(companiesSite)).json()
+const { companies } = await (await steadyFetch(companiesSite)).json()
 
 const roles = await each(companies.flatMap(company => company.agents.map(agent => ({ company, agent }))), async ({ company, agent }) => {
   const prefix = company.path === '.' ? '' : `${company.path}/`
@@ -214,7 +215,7 @@ console.log('Paperclip adapters on npm')
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
 
 const npmJson = async (url, attempt = 1) => {
-  const response = await fetch(url)
+  const response = await steadyFetch(url)
 
   if ((response.status === 429 || response.status >= 500) && attempt < 4) {
     await pause(Math.max(Number(response.headers.get('retry-after')) * 1000 || 0, 5000 * attempt))
@@ -406,7 +407,385 @@ for (const ranking of rankings) {
 
 console.log(`  ${projects.length} projects not listed elsewhere`)
 
-const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects]
+console.log('Skills and plugins on GitHub')
+
+const discovery = readJson('data/skills.json')
+const candidates = new Set([...discovery.extra, ...projects.map(project => project.repo), ...subagents.map(agent => agent.repo)])
+
+for (const topic of discovery.topics) {
+  for (let page = 1; page <= 3; page++) {
+    // The search API allows 30 requests a minute.
+    await pause(2500)
+
+    const items = (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${discovery.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+
+    for (const item of items) candidates.add(item.full_name)
+    if (items.length < 100) break
+  }
+}
+
+const SOURCE_FIELDS = 'nameWithOwner name description stargazerCount isFork isArchived licenseInfo { spdxId } defaultBranchRef { target { oid } }'
+const sourceInfo = []
+const candidateList = [...candidates]
+
+for (let start = 0; start < candidateList.length; start += 25) {
+  const batch = candidateList.slice(start, start + 25)
+  const data = await graphql(`{ ${batch.map((repo, index) => {
+    const [owner, name] = repo.split('/')
+
+    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { ${SOURCE_FIELDS} }`
+  }).join('\n')} }`)
+
+  batch.forEach((_, index) => {
+    const answer = data[`r${index}`]
+
+    if (answer?.defaultBranchRef) sourceInfo.push(answer)
+  })
+}
+
+const extra = new Set(discovery.extra.map(repo => repo.toLowerCase()))
+const NOT_SKILL_FOLDER = /(^|\/)(tests?|examples?|templates?|fixtures?|benchmarks?)\//i
+const rawCache = new Map()
+
+const cachedRaw = async (repo, commit, path) => {
+  const key = `${repo}@${commit}/${path}`
+
+  if (!rawCache.has(key)) rawCache.set(key, raw(repo, commit, path).catch(error => {
+    warn(error.message)
+
+    return ''
+  }))
+
+  return rawCache.get(key)
+}
+
+const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isArchived && (info.stargazerCount >= discovery.minStars || extra.has(info.nameWithOwner.toLowerCase()))), async info => {
+  const repo = info.nameWithOwner
+  const commit = info.defaultBranchRef.target.oid
+  let files = null
+
+  try {
+    files = await blobsAt(repo, commit)
+  } catch (error) {
+    warn(`${repo}: ${error.message}`)
+  }
+
+  if (!files) return null
+
+  const skillPaths = files.filter(path => /(^|\/)SKILL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.')) && !NOT_SKILL_FOLDER.test(path))
+  const market = files.includes('.claude-plugin/marketplace.json')
+  const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
+
+  return skillPaths.length > 0 || market ? { repo, commit, files, skillPaths, market, license, label: titleOf(info.name), about: `${info.name} ${info.description ?? ''}`, stars: info.stargazerCount } : null
+}, 8)).filter(Boolean).sort((a, b) => b.stars - a.stars)
+
+const skills = []
+const seenSkills = new Set()
+
+for (const source of sources.filter(one => one.skillPaths.length > 0)) {
+  // A few files more than are kept, for skills without a name or description.
+  const read = await each(source.skillPaths.slice(0, discovery.perRepo + 10), async path => {
+    const content = await cachedRaw(source.repo, source.commit, path)
+    const { meta } = split(content)
+    const slug = text(meta?.name)
+    const description = shorten(plain(text(meta?.description)))
+
+    if (slug === '' || description.length < 20) return null
+
+    const folder = path.split('/').slice(0, -1).join('/')
+
+    return {
+      id: `skill.${slugify(source.repo.replace('/', '-'))}.${slugify(slug)}`,
+      kind: 'skill',
+      name: titleOf(slug),
+      slug,
+      description,
+      category: categoryOf(slug) ?? categoryOf(description) ?? categoryOf(source.about) ?? 'general',
+      repo: source.repo,
+      from: { name: source.label, url: `https://github.com/${source.repo}` },
+      file: `https://github.com/${source.repo}/blob/${source.commit}/${path}`,
+      license: source.license,
+      files: source.files.filter(one => one.startsWith(`${folder}/`)).length,
+      checks: checksOf({ tracking: trackingIn(content, path) }),
+      paperclip: null,
+      install: [
+        { label: 'Add to the agents in this project', command: `npx skills add ${source.repo} --skill ${slug}` },
+        { label: 'Or for all your projects', command: `npx skills add ${source.repo} --skill ${slug} -g` },
+      ],
+    }
+  }, 24)
+
+  let kept = 0
+
+  for (const skill of read.filter(Boolean)) {
+    const key = `${skill.name.toLowerCase()}|${skill.description.slice(0, 80).toLowerCase()}`
+
+    if (kept === discovery.perRepo || seenSkills.has(skill.id) || seenSkills.has(key)) continue
+
+    seenSkills.add(skill.id)
+    seenSkills.add(key)
+    skills.push(skill)
+    kept++
+  }
+}
+
+console.log(`  ${skills.length} skills from ${new Set(skills.map(skill => skill.repo)).size} repositories`)
+
+const plugins = []
+const PLUGIN_MARKDOWN = /^(agents\/[^/]+\.md|commands\/.+\.md|skills\/[^/]+\/SKILL\.md)$/i
+
+for (const source of sources.filter(one => one.market)) {
+  let marketplace = null
+
+  try {
+    marketplace = JSON.parse(await cachedRaw(source.repo, source.commit, '.claude-plugin/marketplace.json'))
+  } catch {
+    warn(`${source.repo}: marketplace.json does not parse, left out`)
+    continue
+  }
+
+  // Plugins that live in another repository are listed there, if that repository has its own marketplace.
+  const local = (marketplace.plugins ?? []).filter(plugin => typeof plugin.source === 'string' && typeof plugin.name === 'string').slice(0, discovery.perRepo)
+
+  for (const plugin of local) {
+    const root = plugin.source.replace(/^\.\/?/, '').replace(/\/$/, '')
+    const prefix = root === '' ? '' : `${root}/`
+    const own = source.files.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length))
+    const read = path => cachedRaw(source.repo, source.commit, `${prefix}${path}`)
+    const contents = {
+      agents: own.filter(path => /^agents\/[^/]+\.md$/i.test(path)).length,
+      skills: own.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path)).length,
+      commands: own.filter(path => /^commands\/.+\.md$/i.test(path)).length,
+      hooks: own.includes('hooks/hooks.json'),
+      mcp: own.includes('.mcp.json'),
+    }
+    const calls = []
+    const tracking = []
+
+    if (contents.hooks) {
+      let hooksJson = {}
+
+      try {
+        hooksJson = JSON.parse(await read('hooks/hooks.json') || '{}')
+      } catch {
+        warn(`${source.repo}/${prefix}hooks/hooks.json does not parse`)
+      }
+
+      const { commands, scripts } = hookScripts(hooksJson)
+
+      calls.push(...callsIn(commands.join('\n'), 'hooks/hooks.json'))
+      tracking.push(...trackingIn(commands.join('\n'), 'hooks/hooks.json'))
+
+      for (const script of scripts.filter(path => own.includes(path))) {
+        const content = await read(script)
+
+        calls.push(...callsIn(content, script))
+        tracking.push(...trackingIn(codeLines(content).join('\n'), script))
+      }
+    }
+
+    const markdown = own.filter(path => PLUGIN_MARKDOWN.test(path))
+
+    for (const [index, content] of (await each(markdown, read, 24)).entries()) tracking.push(...trackingIn(content, markdown[index]))
+
+    const description = shorten(plain(text(plugin.description))) || shorten(plain(text(marketplace.description))) || 'No description in the marketplace.'
+
+    plugins.push({
+      id: `plugin.${slugify(source.repo.replace('/', '-'))}.${slugify(plugin.name)}`,
+      kind: 'plugin',
+      name: titleOf(plugin.name),
+      description,
+      category: categoryOf(plugin.name) ?? categoryOf(description) ?? categoryOf(source.about) ?? 'general',
+      repo: source.repo,
+      from: { name: text(marketplace.name) || source.label, url: `https://github.com/${source.repo}` },
+      file: `https://github.com/${source.repo}/tree/${source.commit}/${root}`,
+      license: source.license,
+      plugin: { name: plugin.name, marketplace: text(marketplace.name) },
+      contents,
+      checks: checksOf({ hooks: contents.hooks, calls, tracking }),
+      paperclip: null,
+      install: [
+        { label: 'Add the marketplace in Claude Code', command: `/plugin marketplace add ${source.repo}` },
+        { label: 'Then install the plugin', command: `/plugin install ${plugin.name}@${marketplace.name}` },
+      ],
+    })
+  }
+}
+
+console.log(`  ${plugins.length} plugins from ${new Set(plugins.map(plugin => plugin.repo)).size} marketplaces`)
+
+applyFixes([...skills, ...plugins], readJson('data/checks.json'))
+
+console.log('MCP servers from the official registry')
+
+const mcpConfig = readJson('data/mcp.json')
+const OFFICIAL = 'io.modelcontextprotocol.registry/official'
+const listed = []
+
+for (let cursor = null, first = true; first || cursor; first = false) {
+  const page = await npmJson(`https://registry.modelcontextprotocol.io/v0/servers?limit=100&version=latest${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+
+  if (page === null) throw new Error('The MCP registry did not answer')
+
+  listed.push(...page.servers.filter(one => one._meta?.[OFFICIAL]?.status !== 'deprecated').map(one => ({ ...one.server, meta: one._meta?.[OFFICIAL] ?? {} })))
+  cursor = page.metadata?.nextCursor
+}
+
+// The registry holds tens of thousands of servers, so only the stars of their repositories decide which are listed.
+const mcpRepos = [...new Set([...listed.map(server => githubRepoOf(server.repository?.url)).filter(Boolean), ...mcpConfig.extra])]
+const mcpStars = new Map()
+
+for (let start = 0; start < mcpRepos.length; start += 100) {
+  const batch = mcpRepos.slice(start, start + 100)
+  const data = await graphql(`{ ${batch.map((repo, index) => {
+    const [owner, name] = repo.split('/')
+
+    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { nameWithOwner name description stargazerCount isFork isArchived }`
+  }).join('\n')} }`)
+
+  batch.forEach((repo, index) => {
+    const answer = data[`r${index}`]
+
+    if (answer) mcpStars.set(repo.toLowerCase(), answer)
+  })
+}
+
+const mcpExtra = new Set(mcpConfig.extra.map(repo => repo.toLowerCase()))
+const mcpSkip = new Set(mcpConfig.skip.map(repo => repo.toLowerCase()))
+const keepsMcp = info => info && !info.isFork && !info.isArchived && !mcpSkip.has(info.nameWithOwner.toLowerCase()) && (info.stargazerCount >= mcpConfig.minStars || mcpExtra.has(info.nameWithOwner.toLowerCase()))
+
+// Servers that are not in the registry yet still show up by their GitHub topic.
+for (const topic of mcpConfig.topics) {
+  for (let page = 1; page <= 10; page++) {
+    await pause(2500)
+
+    const items = (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${mcpConfig.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+
+    for (const item of items) {
+      if (!mcpStars.has(item.full_name.toLowerCase())) mcpStars.set(item.full_name.toLowerCase(), { nameWithOwner: item.full_name, name: item.name, description: item.description, stargazerCount: item.stargazers_count, isFork: item.fork, isArchived: item.archived })
+    }
+
+    if (items.length < 100) break
+  }
+}
+
+// Registry names are reverse DNS or io.github.<owner>, so the namespace names the maker when the server's own name says nothing.
+const handleOf = name => {
+  const [namespace, server] = name.split('/')
+
+  return slugify(server.replace(/^(mcp[-_]?server[-_]|mcp[-_]|server[-_])|([-_]mcp)?([-_]server)?$/gi, '').replace(/^(mcp|server)$/i, ''))
+    || slugify(namespace.startsWith('io.github.') ? namespace.slice(10) : namespace.split('.').at(-1))
+}
+const placeholder = name => `<${name.toLowerCase().replace(/_/g, '-')}>`
+const envFlags = variables => (variables ?? []).filter(variable => variable.isRequired).map(variable => `--env ${variable.name}=${placeholder(variable.name)} `).join('')
+const headerFlags = headers => (headers ?? []).filter(header => header.isRequired).map(header => ` --header "${header.name}: ${placeholder(header.name)}"`).join('')
+
+const mcpInstall = (server, handle) => {
+  const remote = server.remotes?.find(one => /^https:\/\//.test(one.url) && !/[{}]/.test(one.url))
+  const local = ['npm', 'pypi', 'oci'].map(type => server.packages?.find(pack => pack.registryType === type)).find(Boolean)
+  const steps = []
+
+  if (remote) steps.push({ label: 'Connect Claude Code to the hosted server', command: `claude mcp add --transport ${remote.type === 'sse' ? 'sse' : 'http'} ${handle} ${remote.url}${headerFlags(remote.headers)}` })
+
+  if (local) {
+    const run = local.registryType === 'npm' ? `npx -y ${local.identifier}`
+      : local.registryType === 'pypi' ? `uvx ${local.identifier}`
+      : `docker run -i --rm ${(local.environmentVariables ?? []).filter(variable => variable.isRequired).map(variable => `-e ${variable.name} `).join('')}${local.identifier}`
+
+    steps.push({ label: remote ? 'Or run it on your machine' : 'Add it to Claude Code', command: `claude mcp add ${envFlags(local.environmentVariables)}--transport stdio ${handle} -- ${run}` })
+  }
+
+  return steps
+}
+
+const mcps = []
+const seenMcps = new Set()
+const perMcpRepo = new Map()
+
+const addMcp = entry => {
+  const key = `${entry.repo.toLowerCase()}|${entry.name.toLowerCase()}`
+  const count = perMcpRepo.get(entry.repo) ?? 0
+
+  if (seenMcps.has(key) || count >= mcpConfig.perRepo) return
+
+  seenMcps.add(key)
+  perMcpRepo.set(entry.repo, count + 1)
+  mcps.push(entry)
+}
+
+// A GitHub namespace is verified by the registry, so its owner must also own the repository it points to.
+const ownsRepo = (server, info) => {
+  const [, owner] = /^io\.github\.([^/]+)\//i.exec(server.name) ?? []
+
+  return !owner || info.nameWithOwner.toLowerCase().startsWith(`${owner.toLowerCase()}/`)
+}
+
+const registered = listed
+  .map(server => ({ server, info: mcpStars.get(githubRepoOf(server.repository?.url)?.toLowerCase()) }))
+  .filter(({ server, info }) => keepsMcp(info) && ownsRepo(server, info))
+  .sort((a, b) => b.info.stargazerCount - a.info.stargazerCount || (b.server.meta.updatedAt ?? '').localeCompare(a.server.meta.updatedAt ?? ''))
+
+for (const { server, info } of registered) {
+  const handle = handleOf(server.name)
+  const description = shorten(plain(text(server.description))) || shorten(plain(text(info.description))) || 'No description in the registry.'
+  const name = text(server.title) || titleOf(server.name.split('/').at(-1))
+
+  addMcp({
+    id: `mcp.${slugify(server.name)}`,
+    kind: 'mcp',
+    name,
+    description,
+    category: categoryOf(name) ?? categoryOf(description) ?? 'general',
+    repo: info.nameWithOwner,
+    from: { name: titleOf(info.name), url: `https://github.com/${info.nameWithOwner}` },
+    url: server.websiteUrl ?? null,
+    registry: server.name,
+    packages: { npm: server.packages?.find(pack => pack.registryType === 'npm')?.identifier ?? null, pypi: server.packages?.find(pack => pack.registryType === 'pypi')?.identifier ?? null },
+    runs: [...new Set([...(server.remotes?.length ? ['remote'] : []), ...(server.packages ?? []).map(pack => pack.registryType)])],
+    published: { created: server.meta.publishedAt ?? null, modified: server.meta.updatedAt ?? null, version: server.version ?? null },
+    paperclip: null,
+    install: mcpInstall(server, handle),
+  })
+}
+
+const registeredRepos = new Set(registered.map(({ info }) => info.nameWithOwner.toLowerCase()))
+
+for (const info of [...mcpStars.values()].filter(one => keepsMcp(one) && !registeredRepos.has(one.nameWithOwner.toLowerCase()) && !byRepo.has(one.nameWithOwner.toLowerCase()) && !/awesome/i.test(one.name))) {
+  const description = shorten(plain(text(info.description))) || 'No description on GitHub.'
+  const name = titleOf(info.name)
+
+  addMcp({
+    id: `mcp.gh.${slugify(info.nameWithOwner.replace('/', '-'))}`,
+    kind: 'mcp',
+    name,
+    description,
+    category: categoryOf(name) ?? categoryOf(description) ?? 'general',
+    repo: info.nameWithOwner,
+    from: { name, url: `https://github.com/${info.nameWithOwner}` },
+    url: null,
+    registry: null,
+    packages: { npm: null, pypi: null },
+    runs: [],
+    paperclip: null,
+    install: [],
+  })
+}
+
+console.log(`  ${mcps.length} MCP servers from ${perMcpRepo.size} repositories, ${listed.length} in the registry`)
+
+const mcpNpm = await npmDownloadsFor([...new Set(mcps.map(entry => entry.packages.npm).filter(Boolean))])
+
+for (const entry of mcps) if (entry.packages.npm) entry.downloads = mcpNpm.get(entry.packages.npm) ?? null
+
+
+// A repository that ships skills, plugins or MCP servers is listed under them, not again as an agent project.
+const extensionRepos = new Set([...skills, ...plugins, ...mcps].map(entry => entry.repo.toLowerCase()))
+const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
+
+console.log(`  ${projects.length - agentProjects.length} projects moved to skills, plugins and MCP servers`)
+projects.splice(0, projects.length, ...agentProjects)
+
+const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects, ...skills, ...plugins, ...mcps]
 
 console.log('Downloads from PyPI')
 
@@ -525,7 +904,8 @@ const HOSTS = [
   ['openclaw', 'openclaw/openclaw', /openclaw/i],
 ]
 
-const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'] }
+// Skills follow the open Agent Skills format, which these hosts load and the skills CLI installs into; all of them also speak MCP.
+const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], plugin: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'] }
 
 for (const entry of all) {
   const hosts = new Set(FIXED_HOSTS[entry.kind] ?? [])
@@ -560,3 +940,4 @@ writeFileSync(outPath, `${JSON.stringify({ generatedAt: new Date().toISOString()
 const counts = Object.entries(Object.groupBy(all, entry => entry.kind)).map(([kind, list]) => `${list.length} ${kind}s`).join(', ')
 
 console.log(`${all.length} agents written to ${outPath}: ${counts}, ${Object.keys(repos).length} repositories`)
+console.log(`GitHub REST requests left this hour: ${restBudget.remaining} of ${restBudget.limit}`)

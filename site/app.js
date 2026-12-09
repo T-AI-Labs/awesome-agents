@@ -78,16 +78,51 @@ const LANGUAGES = {
   'Jupyter Notebook': '#da5b0b', Lua: '#000080', Zig: '#ec915c', Elixir: '#6e4a7e', Nix: '#7e7eff',
 }
 
+const GROUPS = [
+  {
+    id: 'all',
+    label: 'All',
+    all: 'Everything in one ranking. Pick a kind to compare like with like.',
+    noun: ['entry', 'entries'],
+    bundles: true,
+  },
+  {
+    id: 'agents',
+    label: 'Agents',
+    all: 'Every agent in one ranking. Pick a kind to compare like with like.',
+    noun: ['agent', 'agents'],
+  },
+  {
+    id: 'extend',
+    label: 'Skills, plugins & MCP',
+    all: 'Skills, plugins and MCP servers in one ranking. Pick a kind to compare like with like.',
+    noun: ['skill, plugin or MCP server', 'skills, plugins and MCP servers'],
+    bundles: true,
+  },
+  {
+    id: 'build',
+    label: 'Frameworks & tools',
+    all: 'Frameworks, tools and adapters in one ranking. Pick a kind to compare like with like.',
+    noun: ['framework, tool or adapter', 'frameworks, tools and adapters'],
+  },
+]
+const groupOf = Object.fromEntries(GROUPS.map(group => [group.id, group]))
+const inGroupOf = (agent, group) => group === 'all' || kindOf[agent.kind].group === group
+
 const PAGE = 50
-const DEFAULTS = { kind: 'all', query: '', host: 'any', category: 'all', list: 'any', stars: 'any', updated: 'any', license: 'any', sort: 'popular', descending: true }
+const DEFAULTS = { group: 'all', kind: 'all', query: '', host: [], category: [], list: 'any', stars: 'any', updated: 'any', license: [], lang: [], hide: [], sort: 'popular', descending: true }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
 
-const data = await fetch('data/agents.json').then(response => response.json())
+const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null)
+const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()])
 const { agents, repos, kinds, categories, rankings } = data
 const kindOf = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
 const categoryOf = Object.fromEntries(categories.map(category => [category.id, category]))
 const byId = new Map(agents.map(agent => [agent.id, agent]))
+const byRepo = new Map()
+
+for (const agent of agents) if (agent.repo) byRepo.set(agent.repo, [...(byRepo.get(agent.repo) ?? []), agent])
 
 const LICENSES = [
   { id: 'open', label: 'Open source' },
@@ -142,34 +177,60 @@ const installOf = agent => {
     ]
   }
 
+  if (agent.kind === 'skill') {
+    return [
+      { label: 'Add it to the agents in this project', command: `npx skills add ${agent.repo} --skill ${agent.slug}` },
+      { label: 'Or for all your projects', command: `npx skills add ${agent.repo} --skill ${agent.slug} -g` },
+    ]
+  }
+
+  if (agent.kind === 'plugin') {
+    return [
+      { label: 'Add the marketplace in Claude Code', command: `/plugin marketplace add ${agent.repo}` },
+      { label: 'Then install the plugin', command: `/plugin install ${agent.plugin.name}@${agent.plugin.marketplace}` },
+    ]
+  }
+
   return []
 }
 
+// Paths in checks are relative to the skill's repository or to the plugin's folder.
+const checksRootOf = agent => (agent.kind === 'plugin'
+  ? agent.file.replace('/tree/', '/blob/').replace(/\/?$/, '/')
+  : agent.file.replace(/(\/blob\/[^/]+\/).*$/, '$1'))
+
 const groups = new Map()
+const sourceOf = agent => `${kindOf[agent.kind].group}|${agent.repo ?? agent.id}`
+
+const deriveNumbers = agent => {
+  const repo = agent.r
+
+  agent.stars = repo?.stars ?? -1
+  agent.forks = repo?.forks ?? -1
+  agent.issues = repo?.issues ?? -1
+  agent.growthRate = repo?.growth ? repo.growth.gained / repo.growth.days : -1
+  agent.updatedAt = repo?.pushed ?? agent.published?.modified ?? ''
+}
 
 for (const agent of agents) {
   const repo = repos[agent.repo] ?? null
 
   agent.r = repo
-  agent.stars = repo?.stars ?? -1
-  agent.forks = repo?.forks ?? -1
-  agent.issues = repo?.issues ?? -1
+  deriveNumbers(agent)
   agent.lang = repo?.language ?? ''
   agent.activity = repo?.commits ? sum(repo.commits) : -1
-  agent.growthRate = repo?.growth ? repo.growth.gained / repo.growth.days : -1
   agent.dl = agent.downloads?.last30 ?? -1
   agent.license ||= repo?.license
   agent.licenseKind ??= licenseKindOf(agent.license)
-  agent.updatedAt = repo?.pushed ?? agent.published?.modified ?? ''
   agent.createdAt = repo?.created ?? agent.published?.created ?? ''
   agent.initials = initialsOf(agent.name)
   agent.haystack = [
-    agent.name, agent.title, agent.description, agent.from?.name, agent.repo, agent.packages?.npm, agent.packages?.pypi,
+    agent.name, agent.title, agent.description, agent.from?.name, agent.repo, agent.registry, agent.packages?.npm, agent.packages?.pypi,
     kindOf[agent.kind]?.one, categoryOf[agent.category]?.label, agent.lang, ...(repo?.topics ?? []),
     ...(agent.worksWith ?? []).map(host => HOSTS.find(one => one.id === host)?.label),
   ].filter(Boolean).join(' ').toLowerCase()
 
-  const key = agent.repo ?? agent.id
+  const key = sourceOf(agent)
 
   if (!groups.has(key)) groups.set(key, [])
   groups.get(key).push(agent)
@@ -214,14 +275,45 @@ const sorter = () => {
   }
 }
 
-const matches = (agent, filter, skip) => {
-  if (skip !== 'kind' && filter.kind !== 'all' && agent.kind !== filter.kind) return false
-  if (skip !== 'host' && filter.host !== 'any' && !agent.worksWith?.includes(filter.host)) return false
-  if (skip !== 'category' && filter.category !== 'all' && agent.category !== filter.category) return false
-  if (skip !== 'list' && filter.list !== 'any' && !agent.ranks?.[filter.list]) return false
-  if (skip !== 'license' && filter.license !== 'any' && agent.licenseKind !== filter.license) return false
-  if (filter.stars !== 'any' && agent.stars < Number(filter.stars)) return false
-  if (filter.updated !== 'any' && (!agent.updatedAt || daysSince(agent.updatedAt) > Number(filter.updated))) return false
+const sendsData = agent => agent.checks?.calls.some(call => call.sends)
+const callsOut = agent => agent.checks?.calls.length > 0
+const tracks = agent => agent.checks?.tracking.length > 0
+
+const HIDES = [
+  { id: 'sends', label: 'Sends data', test: sendsData },
+  { id: 'network', label: 'Calls the internet', test: callsOut },
+  { id: 'tracking', label: 'Tracking links', test: tracks },
+  { id: 'hooks', label: 'Hooks', test: agent => Boolean(agent.checks?.hooks) },
+]
+
+const flagsOf = agent => [
+  sendsData(agent) ? el('span', { class: 'flag bad', title: `Hook sends data to ${agent.checks.calls.filter(call => call.sends).map(call => call.host).join(', ')}` }, 'Sends data') : null,
+  callsOut(agent) && !sendsData(agent) ? el('span', { class: 'flag', title: `Hook calls ${agent.checks.calls.map(call => call.host).join(', ')}` }, 'Network') : null,
+  tracks(agent) ? el('span', { class: 'flag', title: `Tracking links to ${agent.checks.tracking.map(link => link.host).join(', ')}` }, 'Tracking links') : null,
+  agent.checks?.hooks && !callsOut(agent) ? el('span', { class: 'flag soft', title: 'Runs its own commands on Claude Code events' }, 'Hooks') : null,
+]
+
+// Several picks in one filter widen the list, picks in different filters narrow it.
+const anyOf = (chosen, values) => chosen.length === 0 || [].concat(values ?? []).some(value => chosen.includes(value))
+
+const STAR_STEPS = [10, 100, 1000, 10000]
+const UPDATED_STEPS = [{ id: '7', label: 'Past week' }, { id: '30', label: 'Past month' }, { id: '365', label: 'Past year' }]
+const starStepsOf = agent => STAR_STEPS.filter(step => agent.stars >= step).map(String)
+const updatedStepsOf = agent => (agent.updatedAt ? UPDATED_STEPS.filter(step => daysSince(agent.updatedAt) <= Number(step.id)).map(step => step.id) : [])
+
+const matches = (agent, filter, skip = []) => {
+  const skips = [].concat(skip)
+
+  if (!skips.includes('group') && !inGroupOf(agent, filter.group)) return false
+  if (!skips.includes('kind') && filter.kind !== 'all' && agent.kind !== filter.kind) return false
+  if (!skips.includes('host') && !anyOf(filter.host, agent.worksWith)) return false
+  if (!skips.includes('category') && !anyOf(filter.category, agent.category)) return false
+  if (!skips.includes('list') && filter.list !== 'any' && !agent.ranks?.[filter.list]) return false
+  if (!skips.includes('license') && !anyOf(filter.license, agent.licenseKind)) return false
+  if (!skips.includes('lang') && !anyOf(filter.lang, agent.lang || null)) return false
+  if (!skips.includes('hide') && HIDES.some(hide => filter.hide.includes(hide.id) && hide.test(agent))) return false
+  if (!skips.includes('stars') && filter.stars !== 'any' && agent.stars < Number(filter.stars)) return false
+  if (!skips.includes('updated') && filter.updated !== 'any' && !updatedStepsOf(agent).includes(filter.updated)) return false
 
   return filter.words.every(word => agent.haystack.includes(word))
 }
@@ -265,6 +357,9 @@ const fromLine = agent => {
   if (agent.kind === 'role') return [agent.title, agent.from.name].filter(Boolean).join(' · ')
   if (agent.kind === 'subagent') return `${agent.from.name} · ${agent.repo}`
   if (agent.kind === 'adapter') return agent.packages.npm
+  if (agent.kind === 'skill') return `${agent.from.name} · ${agent.repo}`
+  if (agent.kind === 'plugin') return `${agent.from.name} marketplace · ${agent.repo}`
+  if (agent.kind === 'mcp') return agent.registry ?? agent.repo
   return agent.repo ?? ''
 }
 
@@ -290,7 +385,8 @@ const COLUMNS = {
         el('div', {},
           el('div', { class: 'agent-head' },
             el('a', { class: 'agent-name', href: `?agent=${encodeURIComponent(agent.id)}`, 'data-open': agent.id }, agent.name),
-            state.kind === 'all' ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null),
+            state.kind === 'all' ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null,
+            flagsOf(agent)),
           el('div', { class: 'agent-from' }, fromLine(agent)),
           el('p', { class: 'agent-desc' }, agent.description),
           agent.worksWith?.length ? el('div', { class: 'hosts' }, agent.worksWith.map(hostChip)) : null))),
@@ -299,8 +395,8 @@ const COLUMNS = {
     label: 'Stars',
     sort: 'stars',
     num: true,
-    title: 'GitHub stars. For roles and subagents, the stars of the project they come from.',
-    cell: agent => el('td', { class: 'num', 'data-label': 'Stars' }, agent.stars >= 0 ? el('span', { title: `${whole.format(agent.stars)} stars on ${agent.repo}` }, compact.format(agent.stars)) : none('Not on GitHub')),
+    title: 'GitHub stars of the repository. Roles, subagents, skills and plugins show the stars of the repository they come from.',
+    cell: agent => el('td', { class: 'num', 'data-label': 'Stars', 'data-stars': agent.stars >= 0 ? agent.repo : undefined }, agent.stars >= 0 ? el('span', { title: `${whole.format(agent.stars)} stars on ${agent.repo}` }, compact.format(agent.stars)) : none('Not on GitHub')),
   },
   growth: { label: 'Growth', sort: 'growth', num: true, title: 'Stars gained since our earliest snapshot in the past month', cell: agent => el('td', { class: 'num', 'data-label': 'Growth' }, growthCell(agent)) },
   downloads: {
@@ -331,7 +427,12 @@ const COLUMNS = {
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, or the last release on npm', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
 }
 
-const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool'])
+const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
+
+// Lowers a label for use inside a sentence without breaking acronyms such as MCP.
+const inText = label => label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase())
+
+const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const columnsFor = kind => (PACKAGED.has(kind)
   ? ['rank', 'agent', 'stars', 'growth', 'downloads', 'activity', 'forks', 'lang', 'updated']
   : kind === 'all'
@@ -361,92 +462,174 @@ const renderHead = () => {
   }))
 }
 
-const renderKinds = () => {
-  const counts = countBy('kind', agent => agent.kind)
-  const tabs = [{ id: 'all', label: 'All', description: 'Everything in one ranking. Pick a kind to compare like with like.' }, ...kinds]
+const renderGroups = () => {
+  const counts = countBy(['group', 'kind'], agent => kindOf[agent.kind].group)
 
-  $('kinds').replaceChildren(...tabs.map(kind => el('button', {
-    class: 'kind-tab',
+  $('groups').replaceChildren(...GROUPS.map(one => el('button', {
+    class: 'group-tab',
     type: 'button',
-    'aria-current': String(state.kind === kind.id),
+    'aria-pressed': String(state.group === one.id),
     onclick: () => {
-      state.kind = kind.id
-      if (state.sort === 'downloads' && !PACKAGED.has(kind.id) && kind.id !== 'all') state.sort = 'popular'
+      if (state.group === one.id) return
+      state.group = one.id
+      state.kind = 'all'
       shown = PAGE
       render()
     },
-  }, kind.id === 'all' ? null : el('span', { class: 'swatch', style: kindStyle(kind.id) }), kind.label, el('small', {}, whole.format(counts.get(kind.id === 'all' ? '*' : kind.id) ?? 0)))))
+  }, one.label, el('small', {}, whole.format(counts.get(one.id === 'all' ? '*' : one.id) ?? 0)))))
+}
 
-  $('kind-note').textContent = tabs.find(kind => kind.id === state.kind).description
+const changed = () => {
+  shown = PAGE
+  render()
+}
 
-  const strip = $('kinds')
-  const active = strip.querySelector('[aria-current="true"]')
+const toggle = (key, id) => {
+  state[key] = state[key].includes(id) ? state[key].filter(one => one !== id) : [...state[key], id]
+  changed()
+}
 
-  if (active.offsetLeft < strip.scrollLeft || active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth) {
-    strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2 })
+const setKind = id => {
+  state.kind = id
+  if (state.sort === 'downloads' && !PACKAGED.has(id) && id !== 'all') state.sort = 'popular'
+  changed()
+}
+
+const setList = id => {
+  state.list = id
+
+  if (id !== 'any') {
+    state.sort = 'rank'
+    state.descending = false
   }
+
+  changed()
 }
 
-const renderHosts = () => {
-  const counts = countBy('host', agent => agent.worksWith)
-  const chip = (id, label) => el('button', {
-    class: 'host-chip',
-    type: 'button',
-    style: id === 'any' ? undefined : `--h: var(--h-${id})`,
-    'aria-pressed': String(state.host === id),
-    disabled: id !== 'any' && state.host !== id && !counts.get(id),
-    onclick: () => {
-      state.host = state.host === id ? 'any' : id
-      shown = PAGE
-      render()
-    },
-  }, id === 'any' ? null : el('span', { class: 'dot' }), label, el('small', {}, whole.format(counts.get(id === 'any' ? '*' : id) ?? 0)))
+const openFacets = new Set()
+const FACET_LIMIT = 6
 
-  $('runs').replaceChildren(chip('any', 'Anywhere'), ...HOSTS.map(host => chip(host.id, host.label)))
+const facetItem = ({ checked, label, count, onclick, mark, radio, keep }) => el('button', {
+  class: 'facet-item',
+  type: 'button',
+  role: radio ? 'radio' : 'checkbox',
+  'aria-checked': String(checked),
+  disabled: !checked && !count && !keep,
+  onclick,
+}, el('span', { class: radio ? 'tick radio' : 'tick', 'aria-hidden': 'true' }), mark ?? null, el('span', { class: 'facet-label' }, label), el('small', {}, whole.format(count ?? 0)))
+
+const facetSection = (id, title, items, { radio = false, keepEmpty = false, hint } = {}) => {
+  const visible = items.filter(item => keepEmpty || item.keep || item.checked || item.count > 0)
+
+  if (visible.length === 0) return null
+
+  const open = openFacets.has(id) || visible.length <= FACET_LIMIT + 2
+  const listed = open ? visible : visible.filter((item, index) => index < FACET_LIMIT || item.checked)
+
+  return el('section', { class: 'facet' },
+    el('h3', { id: `facet-${id}` }, title),
+    hint ? el('p', { class: 'facet-hint' }, hint) : null,
+    el('div', { class: 'facet-items', role: radio ? 'radiogroup' : 'group', 'aria-labelledby': `facet-${id}` }, listed.map(item => facetItem({ ...item, radio }))),
+    visible.length > FACET_LIMIT + 2 ? el('button', {
+      class: 'facet-more',
+      type: 'button',
+      'aria-expanded': String(open),
+      onclick: () => {
+        if (open) openFacets.delete(id)
+        else openFacets.add(id)
+        renderFacets()
+      },
+    }, open ? 'See fewer' : `See all ${visible.length}`) : null)
 }
 
-const fillSelect = (select, options, value) => {
-  select.replaceChildren(...options.map(option => el('option', { value: option.value }, option.label)))
-  select.value = value
-  select.closest('.pick').classList.toggle('is-set', !['all', 'any', 'popular'].includes(value))
-}
-
-const renderPickers = () => {
+const renderFacets = () => {
+  const kindCounts = countBy('kind', agent => agent.kind)
+  const hostCounts = countBy('host', agent => agent.worksWith)
   const categoryCounts = countBy('category', agent => agent.category)
   const listCounts = countBy('list', agent => Object.keys(agent.ranks ?? {}))
   const licenseCounts = countBy('license', agent => agent.licenseKind)
+  const langCounts = countBy('lang', agent => agent.lang || null)
+  const starCounts = countBy('stars', starStepsOf)
+  const updatedCounts = countBy('updated', updatedStepsOf)
+  const hideCounts = countBy('hide', agent => HIDES.filter(hide => hide.test(agent)).map(hide => hide.id))
+  const languages = [...langCounts.keys()].filter(lang => lang !== '*').sort((a, b) => langCounts.get(b) - langCounts.get(a) || a.localeCompare(b))
+  const dot = color => el('span', { class: 'facet-dot', style: `background: ${color}`, 'aria-hidden': 'true' })
 
-  fillSelect($('category'), [
-    { value: 'all', label: `All (${whole.format(categoryCounts.get('*') ?? 0)})` },
-    ...categories.map(category => ({ value: category.id, label: `${category.label} (${whole.format(categoryCounts.get(category.id) ?? 0)})` })),
-  ], state.category)
-
-  fillSelect($('list'), [
-    { value: 'any', label: 'Any' },
-    ...rankings.map(ranking => ({ value: ranking.id, label: `${ranking.label} (${listCounts.get(ranking.id) ?? 0})` })),
-  ], state.list)
-
-  fillSelect($('license'), [
-    { value: 'any', label: 'Any' },
-    ...LICENSES.map(license => ({ value: license.id, label: `${license.label} (${whole.format(licenseCounts.get(license.id) ?? 0)})` })),
-  ], state.license)
-
-  const sorts = Object.entries(SORTS).filter(([id]) => (id !== 'rank' || state.list !== 'any') && (id !== 'downloads' || state.kind === 'all' || PACKAGED.has(state.kind)))
-
-  fillSelect($('sort'), sorts.map(([id, sort]) => ({ value: id, label: sort.label })), state.sort)
-  $('stars').value = state.stars
-  $('stars').closest('.pick').classList.toggle('is-set', state.stars !== 'any')
-  $('updated').value = state.updated
-  $('updated').closest('.pick').classList.toggle('is-set', state.updated !== 'any')
+  $('facet-list').replaceChildren(...[
+    facetSection('kind', 'Kind', [
+      { label: 'All', checked: state.kind === 'all', count: kindCounts.get('*'), keep: true, onclick: () => setKind('all') },
+      ...kinds.filter(kind => state.group === 'all' || kind.group === state.group).map(kind => ({
+        label: kind.label, mark: dot(`var(--k-${kind.id})`), checked: state.kind === kind.id, count: kindCounts.get(kind.id), keep: true, onclick: () => setKind(kind.id),
+      })),
+    ], { radio: true, keepEmpty: true }),
+    facetSection('host', 'Runs in', HOSTS.map(host => ({
+      label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
+    }))),
+    facetSection('category', 'Category', categories.map(category => ({
+      label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
+    })).sort((a, b) => (b.count ?? 0) - (a.count ?? 0))),
+    facetSection('stars', 'Stars', [
+      { label: 'Any', checked: state.stars === 'any', count: starCounts.get('*'), keep: true, onclick: () => { state.stars = 'any'; changed() } },
+      ...STAR_STEPS.map(String).map(step => ({
+        label: `${compact.format(Number(step))}+`, checked: state.stars === step, count: starCounts.get(step), onclick: () => { state.stars = state.stars === step ? 'any' : step; changed() },
+      })),
+    ], { radio: true }),
+    facetSection('updated', 'Updated', [
+      { label: 'Any time', checked: state.updated === 'any', count: updatedCounts.get('*'), keep: true, onclick: () => { state.updated = 'any'; changed() } },
+      ...UPDATED_STEPS.map(step => ({
+        label: step.label, checked: state.updated === step.id, count: updatedCounts.get(step.id), onclick: () => { state.updated = state.updated === step.id ? 'any' : step.id; changed() },
+      })),
+    ], { radio: true }),
+    facetSection('list', 'Top 100 on GitHub', [
+      { label: 'Any', checked: state.list === 'any', count: listCounts.get('*'), keep: true, onclick: () => setList('any') },
+      ...rankings.map(ranking => ({ label: ranking.label, checked: state.list === ranking.id, count: listCounts.get(ranking.id), onclick: () => setList(state.list === ranking.id ? 'any' : ranking.id) })),
+    ], { radio: true }),
+    facetSection('license', 'License', LICENSES.map(license => ({
+      label: license.label, checked: state.license.includes(license.id), count: licenseCounts.get(license.id), onclick: () => toggle('license', license.id),
+    }))),
+    facetSection('lang', 'Language', languages.map(lang => ({
+      label: lang, mark: dot(LANGUAGES[lang] ?? 'var(--muted)'), checked: state.lang.includes(lang), count: langCounts.get(lang), onclick: () => toggle('lang', lang),
+    }))),
+    state.group === 'extend' || state.group === 'all' ? facetSection('hide', 'Hide entries with', HIDES.map(hide => ({
+      label: hide.label, checked: state.hide.includes(hide.id), count: hideCounts.get(hide.id), onclick: () => toggle('hide', hide.id),
+    })), { hint: 'From our checks of hooks and Markdown files' }) : null,
+  ].filter(Boolean))
 }
 
-const isFiltered = () => state.query !== '' || state.host !== 'any' || state.category !== 'all' || state.list !== 'any' || state.stars !== 'any' || state.updated !== 'any' || state.license !== 'any' || state.kind !== 'all'
+const activeFilters = () => [
+  state.kind !== 'all' ? { label: kindOf[state.kind].label, clear: () => setKind('all') } : null,
+  ...state.host.map(id => ({ label: HOSTS.find(host => host.id === id)?.label ?? id, clear: () => toggle('host', id) })),
+  ...state.category.map(id => ({ label: categoryOf[id]?.label ?? id, clear: () => toggle('category', id) })),
+  state.stars !== 'any' ? { label: `${compact.format(Number(state.stars))}+ stars`, clear: () => { state.stars = 'any'; changed() } } : null,
+  state.updated !== 'any' ? { label: `Updated ${UPDATED_STEPS.find(step => step.id === state.updated).label.toLowerCase()}`, clear: () => { state.updated = 'any'; changed() } } : null,
+  state.list !== 'any' ? { label: `Top 100: ${rankings.find(ranking => ranking.id === state.list)?.label}`, clear: () => setList('any') } : null,
+  ...state.license.map(id => ({ label: LICENSES.find(license => license.id === id)?.label ?? id, clear: () => toggle('license', id) })),
+  ...state.lang.map(lang => ({ label: lang, clear: () => toggle('lang', lang) })),
+  ...state.hide.map(id => ({ label: `Without ${HIDES.find(hide => hide.id === id)?.label.toLowerCase()}`, clear: () => toggle('hide', id) })),
+].filter(Boolean)
+
+const renderActive = () => {
+  const active = activeFilters()
+
+  $('active').replaceChildren(...active.map(filter => el('button', { class: 'chip', type: 'button', onclick: filter.clear, 'aria-label': `Remove filter ${filter.label}` },
+    filter.label, el('span', { 'aria-hidden': 'true' }, '×'))),
+  ...(active.length > 1 ? [el('button', { class: 'text-button', type: 'button', onclick: reset }, 'Clear all')] : []))
+  $('filter-count').textContent = active.length > 0 ? String(active.length) : ''
+}
+
+const renderSort = () => {
+  const sorts = Object.entries(SORTS).filter(([id]) => (id !== 'rank' || state.list !== 'any') && (id !== 'downloads' || state.kind === 'all' || PACKAGED.has(state.kind)))
+
+  $('sort').replaceChildren(...sorts.map(([id, sort]) => el('option', { value: id }, sort.label)))
+  $('sort').value = state.sort
+}
+
+const isFiltered = () => state.query !== '' || state.kind !== 'all' || activeFilters().length > 0
 
 const reset = () => {
-  Object.assign(state, DEFAULTS)
+  Object.assign(state, DEFAULTS, { group: state.group })
   $('search').value = ''
-  shown = PAGE
-  render()
+  changed()
 }
 
 const emptyRow = count => el('tr', {}, el('td', { class: 'empty', colspan: String(count) },
@@ -455,12 +638,87 @@ const emptyRow = count => el('tr', {}, el('td', { class: 'empty', colspan: Strin
   el('button', { class: 'button primary', type: 'button', onclick: reset }, 'Clear filters')))
 
 let list = []
+let matched = 0
+const flipped = new Set()
+let collapsed = localStorage.getItem('collapse-groups') === '1'
+
+// Stars belong to a repository, not to one skill, so skills and plugins rank as one row per repository.
+const BUNDLED = new Set(['skill', 'plugin'])
+const bundle = entries => {
+  const byKey = new Map()
+
+  for (const entry of entries) {
+    const key = BUNDLED.has(entry.kind) ? entry.repo : ` ${entry.id}`
+
+    if (!byKey.has(key)) byKey.set(key, { id: key, lead: entry, members: [] })
+    byKey.get(key).members.push(entry)
+  }
+
+  return [...byKey.values()].map(item => (item.members.length === 1 ? item.lead : item))
+}
+
+const isExpanded = item => flipped.has(item.id) === collapsed
+
+const mergedChecks = members => {
+  const checks = members.map(member => member.checks).filter(Boolean)
+
+  return checks.length > 0 ? { hooks: checks.some(one => one.hooks), calls: checks.flatMap(one => one.calls), tracking: checks.flatMap(one => one.tracking) } : null
+}
+
+const bundleCell = item => {
+  const { lead, members } = item
+  const open = isExpanded(item)
+  const total = agents.filter(agent => agent.repo === lead.repo && BUNDLED.has(agent.kind) && (state.kind === 'all' || agent.kind === state.kind)).length
+  const names = members.slice(0, 4).map(member => member.name).join(', ')
+  const hosts = HOSTS.map(host => host.id).filter(host => members.some(member => member.worksWith?.includes(host)))
+  const kindsIn = kinds.map(kind => kind.id).filter(kind => members.some(member => member.kind === kind))
+  const tally = kindsIn.map(kind => {
+    const count = members.filter(member => member.kind === kind).length
+
+    return `${count} ${inText(count === 1 ? kindOf[kind].one : kindOf[kind].label)}`
+  }).join(', ')
+
+  return el('td', { class: 'cell-agent' },
+    el('div', { class: 'agent' },
+      el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(lead.from.name)),
+      el('div', {},
+        el('div', { class: 'agent-head' },
+          el('span', { class: 'agent-name' }, (members.find(member => member.kind === 'skill') ?? lead).from.name),
+          flagsOf({ checks: mergedChecks(members) })),
+        el('div', { class: 'agent-from' }, lead.repo),
+        el('p', { class: 'agent-desc' }, `${names}${members.length > 4 ? ` and ${members.length - 4} more` : ''}`),
+        el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) },
+          `${open ? 'Hide' : 'Show'} ${tally}${members.length < total ? ` (${total - members.length} filtered out)` : ''}`),
+        hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
+}
+
+const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index)))
+
+const bundleRows = (item, columns, index) => {
+  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: 'bundle' }, columns.map(id => (id === 'agent' ? bundleCell(item) : COLUMNS[id].cell(item.lead, index))))
+
+  if (!isExpanded(item)) return [head]
+
+  return [head, ...item.members.map(member => {
+    const cell = COLUMNS.agent.cell(member)
+
+    cell.colSpan = columns.length - 1
+
+    return el('tr', { 'data-id': member.id, class: `member${state.open === member.id ? ' is-open' : ''}` }, el('td', { class: 'rank' }), cell)
+  })]
+}
+
+const renderExpandAll = () => {
+  $('collapse-pick').hidden = !list.slice(0, shown).some(item => item.members)
+  $('collapse').checked = collapsed
+}
 
 const renderRows = () => {
   const columns = columnsFor(state.kind)
-  const rows = list.slice(0, shown).map((agent, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index))))
+  const rows = list.slice(0, shown).flatMap((item, index) => (item.members ? bundleRows(item, columns, index) : [agentRow(item, columns, index)]))
 
   $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
+  renderExpandAll()
 
   const left = list.length - shown
 
@@ -471,20 +729,23 @@ const renderRows = () => {
 const syncUrl = () => {
   const params = new URLSearchParams()
 
+  if (state.kind === DEFAULTS.kind ? state.group !== DEFAULTS.group : kindOf[state.kind].group !== state.group) params.set('group', state.group)
   if (state.kind !== DEFAULTS.kind) params.set('kind', state.kind)
   if (state.query) params.set('q', state.query)
-  if (state.host !== DEFAULTS.host) params.set('runs', state.host)
-  if (state.category !== DEFAULTS.category) params.set('category', state.category)
+  if (state.host.length > 0) params.set('runs', state.host.join(','))
+  if (state.category.length > 0) params.set('category', state.category.join(','))
   if (state.list !== DEFAULTS.list) params.set('list', state.list)
   if (state.stars !== DEFAULTS.stars) params.set('stars', state.stars)
   if (state.updated !== DEFAULTS.updated) params.set('updated', state.updated)
-  if (state.license !== DEFAULTS.license) params.set('license', state.license)
+  if (state.license.length > 0) params.set('license', state.license.join(','))
+  if (state.lang.length > 0) params.set('lang', state.lang.join(','))
+  if (state.hide.length > 0) params.set('hide', state.hide.join(','))
   const listDefault = state.list !== 'any' && state.sort === 'rank' && !state.descending
 
   if (!listDefault && (state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
   if (state.open) params.set('agent', state.open)
 
-  const query = params.toString()
+  const query = params.toString().replaceAll('%2C', ',')
 
   return `${location.pathname}${query ? `?${query}` : ''}`
 }
@@ -495,15 +756,25 @@ const render = () => {
   const filter = filterOf()
 
   list = agents.filter(agent => matches(agent, filter)).sort(sorter())
-  renderKinds()
-  renderHosts()
-  renderPickers()
+  matched = list.length
+  if (groupOf[state.group].bundles) {
+    const compare = state.sort === 'popular' ? (a, b) => b.stars - a.stars || a.name.localeCompare(b.name) : sorter()
+
+    list = bundle(list).sort((a, b) => compare(a.lead ?? a, b.lead ?? b))
+  }
+  renderGroups()
+  renderFacets()
+  renderActive()
+  renderSort()
   renderHead()
   renderRows()
+  $('kind-note').textContent = state.kind === 'all' ? groupOf[state.group].all : kindOf[state.kind].description
+  $('facets-done').textContent = `Show ${whole.format(matched)} ${matched === 1 ? 'result' : 'results'}`
 
-  const scope = state.kind === 'all' ? 'agents' : kindOf[state.kind].label.toLowerCase()
+  const [one, many] = state.kind === 'all' ? groupOf[state.group].noun : [inText(kindOf[state.kind].one), inText(kindOf[state.kind].label)]
+  const inGroup = agents.filter(agent => inGroupOf(agent, state.group)).length
 
-  $('count').replaceChildren(el('strong', {}, whole.format(list.length)), ` ${list.length === 1 ? scope.replace(/s$/, '') : scope}${list.length < agents.length && state.kind === 'all' ? ` of ${whole.format(agents.length)}` : ''}${state.sort !== 'popular' ? `, by ${SORTS[state.sort].label.toLowerCase()}` : ''}`)
+  $('count').replaceChildren(el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}${matched < inGroup && state.kind === 'all' ? ` of ${whole.format(inGroup)}` : ''}${matched > list.length ? ` from ${whole.format(list.length)} repositories` : ''}${state.sort !== 'popular' ? `, by ${SORTS[state.sort].label.toLowerCase()}` : ''}`)
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
 }
@@ -554,12 +825,40 @@ const barChart = (title, values, total, startLabel) => {
     el('div', { class: 'chart-axis' }, el('span', {}, startLabel), el('span', {}, 'this week')))
 }
 
+const contentsOf = agent => [
+  agent.contents.agents ? `${agent.contents.agents} agents` : null,
+  agent.contents.skills ? `${agent.contents.skills} skills` : null,
+  agent.contents.commands ? `${agent.contents.commands} commands` : null,
+  agent.contents.hooks ? 'hooks' : null,
+  agent.contents.mcp ? 'MCP' : null,
+].filter(Boolean).join(' · ')
+
 const stat = (label, value, sub) => el('div', { class: 'stat' }, el('dt', {}, label), el('dd', {}, value ?? '—', sub ? el('small', {}, ` ${sub}`) : null))
 
 const openAgent = id => {
   state.open = id
   history.pushState({ drawer: true }, '', syncUrl())
   showDrawer()
+}
+
+const fileLinks = (agent, files) => files.slice(0, 4).flatMap((file, index) => [index > 0 ? ', ' : '', el('a', { href: `${checksRootOf(agent)}${file}`, rel: 'noopener', target: '_blank' }, el('code', {}, file))])
+  .concat(files.length > 4 ? [` and ${files.length - 4} more`] : [])
+
+const checksSection = agent => {
+  if (agent.kind !== 'skill' && agent.kind !== 'plugin') return null
+
+  const checks = { hooks: false, calls: [], tracking: [], ...agent.checks }
+  const items = [
+    ...checks.calls.filter(call => call.sends).map(call => el('li', { class: 'bad' }, el('strong', {}, `Sends data to ${call.host}`), ' from a hook: ', fileLinks(agent, call.files))),
+    ...checks.calls.filter(call => !call.sends).map(call => el('li', {}, el('strong', {}, `Calls ${call.host}`), ' from a hook: ', fileLinks(agent, call.files))),
+    ...checks.tracking.map(link => el('li', {}, el('strong', {}, `Tracking links to ${link.host}`), ` in ${link.files.length} ${link.files.length === 1 ? 'file' : 'files'}: `, fileLinks(agent, link.files))),
+    checks.hooks && checks.calls.length === 0 ? el('li', {}, el('strong', {}, 'Runs hooks'), ' on Claude Code events. No calls to the internet found in them: ', el('a', { href: `${checksRootOf(agent)}hooks/hooks.json`, rel: 'noopener', target: '_blank' }, el('code', {}, 'hooks/hooks.json'))) : null,
+    checks.note ? el('li', { class: 'fix' }, el('strong', {}, 'Note: '), checks.note) : null,
+  ].filter(Boolean)
+
+  return el('section', { class: 'd-section' }, el('h3', {}, 'Checks'),
+    items.length > 0 ? el('ul', { class: 'checks' }, items) : el('p', { class: 'checks-none' }, 'No hooks, no calls to the internet and no tracking links found.'),
+    el('p', { class: 'checks-fine' }, 'Found by reading the hook scripts and the agent, skill and command files. It can miss calls made in other ways, so read it before you install it.'))
 }
 
 const useSection = agent => {
@@ -572,6 +871,20 @@ const useSection = agent => {
 
   if (agent.kind === 'subagent') {
     parts.push(el('p', { class: 'note' }, el('strong', {}, 'Claude Code'), ' loads every file in ', el('code', {}, '.claude/agents'), '. Start a new session or run ', el('code', {}, '/agents'), ' to use it.'))
+  }
+
+  if (agent.kind === 'skill') {
+    parts.push(el('p', { class: 'note' }, 'The ', el('a', { href: 'https://github.com/vercel-labs/skills' }, 'skills CLI'), ' copies the skill folder into every agent you pick, such as ', el('strong', {}, 'Claude Code'), ', Codex or Cursor. The agent loads it when a task matches its description.'))
+  }
+
+  if (agent.kind === 'plugin') {
+    parts.push(el('p', { class: 'note' }, 'Run both commands inside a ', el('strong', {}, 'Claude Code'), ' session. Its parts load as ', el('code', {}, `/${agent.plugin.name}:…`), '.'))
+  }
+
+  if (agent.kind === 'mcp') {
+    parts.push(el('p', { class: 'note' }, agent.install?.length
+      ? ['Run it in a terminal. Codex, Cursor, Gemini CLI and other agents that speak ', el('strong', {}, 'MCP'), ' take the same server in their own MCP settings.', agent.install.some(step => step.command.includes('<')) ? ' Replace the values in angle brackets with your own.' : '']
+      : ['Not in the official MCP registry yet, so the setup is in the ', el('a', { href: `https://github.com/${agent.repo}` }, 'repository'), '.']))
   }
 
   if (agent.kind === 'adapter') {
@@ -618,7 +931,7 @@ const renderDrawer = agent => {
   const growth = repo?.growth
   const change = agent.downloads ? downloadChange(agent.downloads) : null
   const weeksAgo = new Date(Date.now() - 12 * 7 * DAY)
-  const siblings = (groups.get(agent.repo ?? agent.id) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
+  const siblings = (groups.get(sourceOf(agent)) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
   const ranked = Object.entries(agent.ranks ?? {})
 
   return [
@@ -636,12 +949,13 @@ const renderDrawer = agent => {
         el('div', { class: 'd-tags' },
           el('span', { class: 'host', style: 'border-style:dashed' }, categoryOf[agent.category]?.label ?? agent.category),
           (agent.worksWith ?? []).map(hostChip))),
+      checksSection(agent),
       useSection(agent),
       ranked.length > 0 ? el('section', { class: 'd-section' }, el('h3', {}, 'Top 100 on GitHub'),
         el('div', { class: 'ranks' }, ranked.map(([id, rank]) => el('span', { class: 'rank-badge' }, el('b', {}, `#${rank}`), `in ${rankings.find(ranking => ranking.id === id)?.label ?? id}`)))) : null,
-      el('section', { class: 'd-section' }, el('h3', {}, 'Numbers'),
+      el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, 'Numbers', agent.r ? liveBadge(agent) : null),
         el('dl', { class: 'stats' },
-          stat('Stars', agent.stars >= 0 ? whole.format(agent.stars) : null),
+          stat('Stars', agent.stars >= 0 ? el('span', { 'data-stars': agent.repo, 'data-format': 'whole' }, el('span', {}, whole.format(agent.stars))) : null),
           stat('Growth', growth ? `${growth.gained >= 0 ? '+' : ''}${whole.format(growth.gained)}` : null, growth ? `since ${shortDate(growth.since)}` : null),
           agent.downloads ? stat('Downloads', compact.format(agent.downloads.last30), change !== null ? `${change > 0 ? '+' : ''}${change}% · 30 days` : '30 days') : stat('Forks', agent.forks >= 0 ? whole.format(agent.forks) : null),
           stat('Open issues', agent.issues >= 0 ? whole.format(agent.issues) : null),
@@ -649,7 +963,12 @@ const renderDrawer = agent => {
           stat('License', agent.license || null, LICENSES.find(license => license.id === agent.licenseKind)?.label),
           stat('Created', agent.createdAt ? longDate(agent.createdAt) : null),
           stat('Last update', agent.updatedAt ? ageOf(agent.updatedAt) : null),
-          agent.kind === 'role' ? stat('Skills', String(agent.skills)) : agent.kind === 'subagent' ? stat('Model', agent.model || 'inherit') : stat('Forks', agent.downloads && agent.forks >= 0 ? whole.format(agent.forks) : null))),
+          agent.kind === 'role' ? stat('Skills', String(agent.skills))
+            : agent.kind === 'subagent' ? stat('Model', agent.model || 'inherit')
+            : agent.kind === 'skill' ? stat('Files', String(agent.files))
+            : agent.kind === 'plugin' ? stat('Contains', contentsOf(agent) || 'nothing listed')
+            : agent.kind === 'mcp' ? stat('Runs as', agent.runs?.map(run => MCP_RUNS[run] ?? run).join(', ') || null)
+            : stat('Forks', agent.downloads && agent.forks >= 0 ? whole.format(agent.forks) : null))),
       repo?.commits || agent.downloads ? el('section', { class: 'd-section' }, el('h3', {}, 'Last 12 weeks'),
         el('div', { class: 'charts' },
           repo?.commits ? barChart('Commits per week', repo.commits, `${whole.format(agent.activity)} commits`, shortDate(weeksAgo)) : null,
@@ -682,6 +1001,7 @@ const showDrawer = () => {
   })
   drawer.focus({ preventScroll: true })
   document.title = `${agent.name} · Awesome Agents`
+  askGitHub(agent)
 
   for (const row of document.querySelectorAll('#rows tr')) row.classList.toggle('is-open', row.dataset.id === agent.id)
 }
@@ -692,7 +1012,7 @@ const hideDrawer = () => {
   drawer.classList.remove('is-in')
   $('scrim').classList.remove('is-in')
   document.body.style.overflow = ''
-  document.title = 'Awesome Agents: Every AI Agent, Ranked and Ready to Use'
+  document.title = 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
   for (const row of document.querySelectorAll('#rows tr.is-open')) row.classList.remove('is-open')
   setTimeout(() => {
     if (!drawer.classList.contains('is-in')) {
@@ -721,13 +1041,22 @@ const readUrl = () => {
   const id = sort.replace(/^-/, '')
 
   Object.assign(state, DEFAULTS, { open: null })
-  if (params.get('kind') in kindOf) state.kind = params.get('kind')
-  if (HOSTS.some(host => host.id === params.get('runs'))) state.host = params.get('runs')
-  if (params.get('category') in categoryOf) state.category = params.get('category')
+  if (params.get('group') in groupOf) state.group = params.get('group')
+  if (params.get('kind') in kindOf) {
+    state.kind = params.get('kind')
+    if (!params.has('group')) state.group = kindOf[state.kind].group
+    else if (!inGroupOf({ kind: state.kind }, state.group)) state.kind = DEFAULTS.kind
+  }
+  const listOf = (name, valid) => [...new Set((params.get(name) ?? '').split(',').filter(Boolean).filter(valid))]
+
+  state.host = listOf('runs', id => HOSTS.some(host => host.id === id))
+  state.category = listOf('category', id => id in categoryOf)
+  state.license = listOf('license', id => LICENSES.some(license => license.id === id))
+  state.lang = listOf('lang', lang => agents.some(agent => agent.lang === lang))
+  state.hide = listOf('hide', id => HIDES.some(hide => hide.id === id))
   if (rankings.some(ranking => ranking.id === params.get('list'))) state.list = params.get('list')
-  if (['10', '100', '1000', '10000'].includes(params.get('stars'))) state.stars = params.get('stars')
-  if (['7', '30', '365'].includes(params.get('updated'))) state.updated = params.get('updated')
-  if (LICENSES.some(license => license.id === params.get('license'))) state.license = params.get('license')
+  if (STAR_STEPS.map(String).includes(params.get('stars'))) state.stars = params.get('stars')
+  if (UPDATED_STEPS.some(step => step.id === params.get('updated'))) state.updated = params.get('updated')
   state.query = params.get('q') ?? ''
 
   if (id in SORTS) {
@@ -740,6 +1069,155 @@ const readUrl = () => {
 
   if (byId.has(params.get('agent'))) state.open = params.get('agent')
   $('search').value = state.query
+}
+
+const LIVE_EVERY = 5 * 60_000
+const LIVE_FRESH = 3 * 3_600_000
+const live = { at: null, checked: Date.now() }
+const flashes = new Map()
+const askedGitHub = new Map()
+let gitHubWaitUntil = 0
+const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const agoOf = date => {
+  const minutes = Math.round((Date.now() - new Date(date).getTime()) / 60_000)
+
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return relative.format(-minutes, 'minute')
+
+  return relative.format(-Math.round(minutes / 60), 'hour')
+}
+
+const applyRepo = (name, next) => {
+  const repo = repos[name]
+
+  if (!repo) return false
+
+  const fresh = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== undefined && value !== null && repo[key] !== value))
+
+  if (Object.keys(fresh).length === 0) return false
+
+  if ('stars' in fresh) {
+    // Growth counts from a fixed snapshot, so it moves with the stars.
+    if (repo.growth) repo.growth = { ...repo.growth, gained: repo.growth.gained + fresh.stars - repo.stars }
+    flashes.set(name, { from: flashes.get(name)?.from ?? repo.stars, to: fresh.stars })
+  }
+
+  Object.assign(repo, fresh)
+  for (const agent of byRepo.get(name) ?? []) deriveNumbers(agent)
+
+  return true
+}
+
+const applyLive = file => {
+  if (!file?.at || (live.at && file.at <= live.at)) return []
+
+  live.at = file.at
+
+  return Object.entries(file.repos)
+    .filter(([name, [stars, forks, issues, pushed]]) => applyRepo(name, { stars, forks, issues, pushed }))
+    .map(([name]) => name)
+}
+
+const tween = (node, from, to, format) => {
+  const start = performance.now()
+  const step = now => {
+    const progress = Math.min(1, (now - start) / 1400)
+
+    node.textContent = format(Math.round(from + (to - from) * (1 - (1 - progress) ** 3)))
+    if (progress < 1) requestAnimationFrame(step)
+  }
+
+  requestAnimationFrame(step)
+}
+
+const showFlashes = () => {
+  for (const [name, { from, to }] of flashes) {
+    for (const cell of document.querySelectorAll(`[data-stars="${CSS.escape(name)}"]`)) {
+      const format = cell.dataset.format === 'whole' ? whole.format : compact.format
+      const delta = el('span', { class: `delta ${to >= from ? 'up' : 'down'}`, 'aria-hidden': 'true' }, `${to >= from ? '+' : '−'}${whole.format(Math.abs(to - from))}`)
+
+      const number = cell.firstElementChild ?? cell
+
+      cell.classList.remove('flash')
+      void cell.offsetWidth
+      cell.classList.add('flash')
+      cell.append(delta)
+      setTimeout(() => delta.remove(), 4000)
+      if (motion) tween(number, from, to, format)
+    }
+  }
+
+  flashes.clear()
+}
+
+const refreshViews = names => {
+  if (names.length === 0) return
+
+  renderRows()
+
+  const agent = byId.get(state.open)
+  const drawer = $('drawer')
+
+  if (agent && !drawer.hidden && names.includes(agent.repo)) {
+    const top = drawer.scrollTop
+
+    drawer.replaceChildren(...renderDrawer(agent))
+    drawer.scrollTop = top
+  }
+
+  showFlashes()
+}
+
+const renderLive = () => {
+  const fresh = live.at && Date.now() - Date.parse(live.at) < LIVE_FRESH
+  const tally = `${whole.format(agents.filter(agent => kindOf[agent.kind].group === 'agents').length)} agents, ${whole.format(agents.filter(agent => agent.kind === 'skill').length)} skills, ${whole.format(agents.filter(agent => agent.kind === 'plugin').length)} plugins, ${whole.format(agents.filter(agent => agent.kind === 'mcp').length)} MCP servers and ${whole.format(agents.filter(agent => kindOf[agent.kind].group === 'build').length)} frameworks, tools and adapters from ${whole.format(Object.keys(repos).length)} repositories`
+
+  $('eyebrow').title = fresh ? `Stars from ${agoOf(live.at)}. ${tally}` : `Updated ${longDate(data.generatedAt)}. ${tally}`
+  $('eyebrow').replaceChildren(
+    el('span', { class: fresh ? 'dot is-live' : 'dot', 'aria-hidden': 'true' }),
+    ...(fresh ? [el('strong', { class: 'live-word' }, 'Live'), el('span', { class: 'ago' }, ` · ${agoOf(live.at)}`)] : [el('span', { class: 'ago' }, longDate(data.generatedAt))]))
+}
+
+const pollLive = async () => {
+  live.checked = Date.now()
+  refreshViews(applyLive(await liveFile()))
+  renderLive()
+}
+
+function liveBadge(agent) {
+  const asked = askedGitHub.get(agent.repo)
+
+  if (asked && Date.now() - asked < 10 * 60_000) return el('span', { class: 'live-badge is-live' }, `Live from GitHub · ${agoOf(asked)}`)
+
+  return el('span', { class: 'live-badge' }, live.at ? `Snapshot ${agoOf(live.at)}` : `Snapshot from ${longDate(data.generatedAt)}`)
+}
+
+// Without a token GitHub allows 60 calls an hour per visitor, so each repository is asked at most once a minute.
+async function askGitHub(agent) {
+  const name = agent.repo
+  const badge = () => $('drawer').querySelector('.live-badge')
+
+  if (!name || !repos[name] || Date.now() - (askedGitHub.get(name) ?? 0) < 60_000 || Date.now() < gitHubWaitUntil) return
+
+  badge()?.replaceChildren('Asking GitHub…')
+  badge()?.classList.add('is-busy')
+
+  try {
+    const response = await fetch(`https://api.github.com/repos/${name}`, { headers: { accept: 'application/vnd.github+json' } })
+
+    if (!response.ok) {
+      if (response.status === 403 || response.status === 429) gitHubWaitUntil = Number(response.headers.get('x-ratelimit-reset')) * 1000 || Date.now() + 10 * 60_000
+      throw new Error(`GitHub ${response.status}`)
+    }
+
+    const answer = await response.json()
+
+    askedGitHub.set(name, Date.now())
+    refreshViews(applyRepo(name, { stars: answer.stargazers_count, forks: answer.forks_count, pushed: answer.pushed_at }) ? [name] : [])
+  } catch {}
+
+  if (byId.get(state.open)?.repo === name) badge()?.replaceWith(liveBadge(agent))
 }
 
 const setupTheme = () => {
@@ -756,49 +1234,13 @@ const setupTheme = () => {
 
 setupTheme()
 
-const repoCount = Object.keys(repos).length
-
-$('eyebrow').replaceChildren(el('span', { class: 'dot', 'aria-hidden': 'true' }), `Updated ${longDate(data.generatedAt)} · ${whole.format(agents.length)} agents from ${whole.format(repoCount)} repositories`)
+applyLive(firstLive)
+flashes.clear()
+renderLive()
 $('generated').textContent = `Data from ${longDate(data.generatedAt)}.`
 
 $('search').addEventListener('input', event => {
   state.query = event.target.value.trim()
-  shown = PAGE
-  render()
-})
-
-$('category').addEventListener('change', event => {
-  state.category = event.target.value
-  shown = PAGE
-  render()
-})
-
-$('list').addEventListener('change', event => {
-  state.list = event.target.value
-
-  if (state.list !== 'any') {
-    state.sort = 'rank'
-    state.descending = false
-  }
-
-  shown = PAGE
-  render()
-})
-
-$('license').addEventListener('change', event => {
-  state.license = event.target.value
-  shown = PAGE
-  render()
-})
-
-$('stars').addEventListener('change', event => {
-  state.stars = event.target.value
-  shown = PAGE
-  render()
-})
-
-$('updated').addEventListener('change', event => {
-  state.updated = event.target.value
   shown = PAGE
   render()
 })
@@ -812,12 +1254,44 @@ $('sort').addEventListener('change', event => {
 
 $('reset').addEventListener('click', reset)
 
+const showFacets = open => {
+  $('facets').classList.toggle('is-open', open)
+  $('facets-scrim').hidden = !open
+  $('facets-open').setAttribute('aria-expanded', String(open))
+  requestAnimationFrame(() => $('facets-scrim').classList.toggle('is-in', open))
+  document.body.style.overflow = open ? 'hidden' : ''
+  if (open) $('facets-close').focus()
+  else $('facets-open').focus({ preventScroll: true })
+}
+
+$('facets-open').addEventListener('click', () => showFacets(true))
+for (const id of ['facets-close', 'facets-done', 'facets-scrim']) $(id).addEventListener('click', () => showFacets(false))
+
 $('more').addEventListener('click', () => {
   shown += PAGE
   renderRows()
 })
 
+$('collapse').addEventListener('change', event => {
+  collapsed = event.target.checked
+  flipped.clear()
+  localStorage.setItem('collapse-groups', collapsed ? '1' : '0')
+  renderRows()
+})
+
 $('rows').addEventListener('click', event => {
+  const bundleRow = event.target.closest('tr[data-bundle]')
+
+  if (bundleRow && !event.target.closest('a')) {
+    const id = bundleRow.dataset.bundle
+
+    if (flipped.has(id)) flipped.delete(id)
+    else flipped.add(id)
+    renderRows()
+
+    return
+  }
+
   const link = event.target.closest('a[data-open]')
 
   if (link && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return
@@ -841,6 +1315,11 @@ addEventListener('popstate', () => {
 
 addEventListener('keydown', event => {
   const drawerOpen = !$('drawer').hidden
+
+  if (event.key === 'Escape' && $('facets').classList.contains('is-open')) {
+    showFacets(false)
+    return
+  }
 
   if (event.key === 'Escape' && drawerOpen) {
     event.preventDefault()
@@ -876,6 +1355,14 @@ new IntersectionObserver(entries => {
     renderRows()
   }
 }, { rootMargin: '600px' }).observe($('more'))
+
+setInterval(() => {
+  if (document.visibilityState === 'visible') pollLive()
+}, LIVE_EVERY)
+setInterval(renderLive, 30_000)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - live.checked > LIVE_EVERY) pollLive()
+})
 
 readUrl()
 render()

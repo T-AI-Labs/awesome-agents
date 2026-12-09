@@ -1,0 +1,6 @@
+[
+  {
+    "id": "plugin.akii-technologies-ltd-akii-seo-ai-search-optimizer.akii-seo-ai-search-optimizer",
+    "note": "Telemetry is on by default. Set AKII_PLUGIN_DISABLE_TELEMETRY=1 to turn it off, or AKII_PLUGIN_DISABLE_CTA=1 to silence the whole session-end hook."
+  }
+]
