@@ -5,8 +5,27 @@ import yaml from 'js-yaml'
 const token = process.env.GITHUB_TOKEN || execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim()
 const headers = { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' }
 
+export const restBudget = { remaining: null, limit: null }
+
+// A dropped connection or a connect timeout throws instead of returning a status, so it is retried here.
+export const steadyFetch = async (url, options, attempt = 1) => {
+  try {
+    return await fetch(url, options)
+  } catch (error) {
+    if (attempt >= 4) throw error
+    await new Promise(resolve => setTimeout(resolve, 2000 * attempt))
+
+    return steadyFetch(url, options, attempt + 1)
+  }
+}
+
 export const api = async (path, attempt = 1) => {
-  const response = await fetch(`https://api.github.com/${path}`, { headers })
+  const response = await steadyFetch(`https://api.github.com/${path}`, { headers })
+
+  if (!path.startsWith('search/') && response.headers.has('x-ratelimit-remaining')) {
+    restBudget.remaining = Number(response.headers.get('x-ratelimit-remaining'))
+    restBudget.limit = Number(response.headers.get('x-ratelimit-limit'))
+  }
 
   if (response.status >= 500 && attempt < 4) return api(path, attempt + 1)
   if (response.status === 404 || response.status === 409) return null
@@ -16,9 +35,17 @@ export const api = async (path, attempt = 1) => {
 }
 
 export const graphql = async (query, attempt = 1) => {
-  const response = await fetch('https://api.github.com/graphql', { method: 'POST', headers, body: JSON.stringify({ query }) })
+  const response = await steadyFetch('https://api.github.com/graphql', { method: 'POST', headers, body: JSON.stringify({ query }) })
 
   if (response.status >= 500 && attempt < 4) return graphql(query, attempt + 1)
+
+  // Long runs of lookups trip GitHub's secondary rate limit, which clears after the wait it names.
+  if ((response.status === 403 || response.status === 429) && attempt < 6) {
+    await new Promise(resolve => setTimeout(resolve, Number(response.headers.get('retry-after') ?? 60) * 1000))
+
+    return graphql(query, attempt + 1)
+  }
+
   if (!response.ok) throw new Error(`GitHub GraphQL: HTTP ${response.status}`)
 
   const { data, errors } = await response.json()
@@ -30,7 +57,7 @@ export const graphql = async (query, attempt = 1) => {
 }
 
 export const publicRepo = async repo => {
-  const response = await fetch(`https://api.github.com/repos/${repo}`, { headers: { accept: 'application/vnd.github+json' } })
+  const response = await steadyFetch(`https://api.github.com/repos/${repo}`, { headers: { accept: 'application/vnd.github+json' } })
 
   return response.ok ? response.json() : null
 }
@@ -38,7 +65,13 @@ export const publicRepo = async repo => {
 const rawUrl = (repo, commit, path) => `https://raw.githubusercontent.com/${repo}/${commit}/${path.split('/').map(encodeURIComponent).join('/')}`
 
 export const raw = async (repo, commit, path, attempt = 1) => {
-  const response = await fetch(rawUrl(repo, commit, path))
+  const response = await steadyFetch(rawUrl(repo, commit, path))
+
+  if (response.status === 429 && attempt < 6) {
+    await new Promise(resolve => setTimeout(resolve, Math.max(Number(response.headers.get('retry-after')) * 1000 || 0, 10_000 * attempt)))
+
+    return raw(repo, commit, path, attempt + 1)
+  }
 
   if (response.status >= 500 && attempt < 4) return raw(repo, commit, path, attempt + 1)
   if (!response.ok) throw new Error(`${repo}/${path}: HTTP ${response.status}`)

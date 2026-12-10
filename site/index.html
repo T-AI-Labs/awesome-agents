@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Awesome Agents: Every AI Agent, Ranked and Ready to Use</title>
-  <meta name="description" content="Roles, Claude Code subagents, runtimes, Paperclip adapters, frameworks, tools and the top agent projects on GitHub. Filter by where they run, sort by stars, growth and activity, and copy the command to use one.">
+  <title>Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use</title>
+  <meta name="description" content="Roles, Claude Code subagents, runtimes, Paperclip adapters, frameworks, tools, agent skills, Claude Code plugins and mods, MCP servers and the top agent projects on GitHub. Filter by where they run, sort by stars, growth and activity, and copy the command to use one.">
   <link rel="canonical" href="https://t-ai-labs.github.io/awesome-agents/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Awesome Agents">
-  <meta property="og:description" content="Every AI agent, ranked: filter by where it runs, sort by stars, growth and activity.">
+  <meta property="og:description" content="Every AI agent, skill, plugin and MCP server, ranked: filter by where it runs, sort by stars, growth and activity.">
   <meta property="og:url" content="https://t-ai-labs.github.io/awesome-agents/">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -24,94 +24,85 @@
         <img src="favicon.svg" width="28" height="28" alt="">
         <span>Awesome Agents</span>
       </a>
+      <p class="eyebrow" id="eyebrow">&nbsp;</p>
       <nav class="top-links" aria-label="Main">
-        <a href="#how">How it works</a>
-        <a href="https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml">Suggest an agent</a>
         <a href="https://github.com/T-AI-Labs/awesome-agents" aria-label="GitHub">
           <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-          <span class="wide-only">GitHub</span>
         </a>
         <button class="icon-button" id="theme" type="button" aria-label="Switch between light and dark">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 2v14a7 7 0 0 0 0-14Z" fill="currentColor" fill-rule="evenodd"/></svg>
         </button>
       </nav>
     </div>
+    <div class="dept">
+      <div class="groups" id="groups" role="group" aria-label="What to browse"></div>
+    </div>
   </header>
 
   <main>
     <section class="hero">
-      <p class="eyebrow" id="eyebrow">&nbsp;</p>
-      <h1>Every AI agent, ranked.</h1>
-      <p class="lede">Roles, subagents, runtimes, adapters, frameworks, tools and the top agent projects on GitHub. Filter by where an agent runs, sort by stars, growth or activity, and copy the one command that puts it to work.</p>
+      <h1>Every AI agent, skill and plugin, ranked.</h1>
+      <p class="lede">Filter, compare and install in one command.</p>
     </section>
 
-    <nav class="kinds" id="kinds" aria-label="Kind of agent"></nav>
-    <p class="kind-note" id="kind-note"></p>
+    <div class="shop">
+      <aside class="facets" id="facets" aria-labelledby="facets-title">
+        <div class="facets-head">
+          <h2 id="facets-title">Filters</h2>
+          <button class="text-button" id="reset" type="button" hidden>Clear all</button>
+          <button class="d-close facets-close" id="facets-close" type="button" aria-label="Close filters"><span aria-hidden="true">×</span></button>
+        </div>
+        <div class="facet-list" id="facet-list"></div>
+        <div class="facets-foot"><button class="button primary" id="facets-done" type="button">Show results</button></div>
+      </aside>
 
-    <section class="finder" aria-label="Find an agent">
-      <div class="search">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="search" type="search" placeholder="Search by name, job, skill or repository" aria-label="Search agents" autocomplete="off" spellcheck="false">
-        <kbd aria-hidden="true">/</kbd>
-      </div>
-      <div class="runs" role="group" aria-labelledby="runs-label">
-        <span class="runs-label" id="runs-label">Runs in</span>
-        <div class="runs-chips" id="runs"></div>
-      </div>
-      <div class="pickers">
-        <label class="pick"><span>Category</span><select id="category"></select></label>
-        <label class="pick"><span>Top 100</span><select id="list"></select></label>
-        <label class="pick"><span>License</span><select id="license"></select></label>
-        <label class="pick"><span>Stars</span>
-          <select id="stars">
-            <option value="any">Any</option>
-            <option value="10">10+</option>
-            <option value="100">100+</option>
-            <option value="1000">1K+</option>
-            <option value="10000">10K+</option>
-          </select>
-        </label>
-        <label class="pick"><span>Updated</span>
-          <select id="updated">
-            <option value="any">Any time</option>
-            <option value="7">Past week</option>
-            <option value="30">Past month</option>
-            <option value="365">Past year</option>
-          </select>
-        </label>
-        <label class="pick"><span>Sort</span><select id="sort"></select></label>
-      </div>
-    </section>
+      <section class="results" aria-label="Results">
+        <div class="bar">
+          <button class="button filters-open" id="facets-open" type="button" aria-controls="facets">Filters<small id="filter-count"></small></button>
+          <p id="count" role="status" aria-live="polite"></p>
+          <div class="search">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="search" type="search" placeholder="Search agents, skills and tools" aria-label="Search agents" autocomplete="off" spellcheck="false">
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+          <label class="collapse-pick" id="collapse-pick" hidden><input type="checkbox" id="collapse">Collapse</label>
+          <label class="pick sort-pick"><span>Sort</span><select id="sort"></select></label>
+        </div>
+        <div class="active" id="active" aria-label="Active filters"></div>
+        <p class="kind-note" id="kind-note"></p>
 
-    <div class="summary">
-      <p id="count" role="status" aria-live="polite"></p>
-      <button class="text-button" id="reset" type="button" hidden>Clear filters</button>
+        <div class="frame" id="results">
+          <table class="ranking">
+            <thead><tr id="head"></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="more-wrap"><button class="more" id="more" type="button" hidden></button></div>
+      </section>
     </div>
-
-    <div class="frame" id="results">
-      <table class="ranking">
-        <thead><tr id="head"></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <div class="more-wrap"><button class="more" id="more" type="button" hidden></button></div>
 
     <section class="how" id="how">
       <h2>How it works</h2>
       <div class="how-grid">
-        <article><h3>Collected weekly</h3><p>Roles come from the import-tested companies of <a href="https://t-ai-labs.github.io/awesome-paperclip-companies/">Awesome Paperclip Companies</a>. Subagents come from openly licensed Claude Code collections, adapters from npm, projects from GitHub's top 100 searches for AI Agents, Claude, Claude Code and Paperclip. Runtimes, frameworks and tools are picked by hand.</p></article>
-        <article><h3>Ranked by real numbers</h3><p>Stars, forks, open issues and the language come from GitHub. Activity counts commits on the default branch per week. Downloads come from npm and PyPI. GitHub no longer shares when a star was given, so growth is measured from our own weekly snapshots.</p></article>
-        <article><h3>Runs in</h3><p>Paperclip means you can import the role, hire the runtime through a built-in or community adapter, or install the adapter. Claude Code means a subagent file or a project that says it works there. For projects this is read from their description and topics, so check before you rely on it.</p></article>
+        <article><h3>Collected nightly</h3><p>Roles come from the import-tested companies of <a href="https://t-ai-labs.github.io/awesome-paperclip-companies/">Awesome Paperclip Companies</a>. Subagents come from openly licensed Claude Code collections, adapters from npm, projects from GitHub's top 100 searches for AI Agents, Claude, Claude Code and Paperclip. Skills and plugins come from GitHub repositories with at least 1,000 stars that hold a SKILL.md or a plugin marketplace. Mods are plugins with a hooks module, from the same repositories and from a search for such modules. MCP servers come from the official MCP registry and GitHub topics, also from repositories with at least 1,000 stars. Runtimes, frameworks and tools are picked by hand. Anything suggested by hand is added whatever its size, as long as it fits one of the kinds.</p></article>
+        <article><h3>Ranked by real numbers</h3><p>Stars, forks, open issues and the language come from GitHub. Stars, forks, issues and the last push refresh every hour, and an open page picks them up on its own; opening an entry asks GitHub for its numbers right then. Activity counts commits on the default branch per week. Downloads come from npm and PyPI. GitHub no longer shares when a star was given, so growth is measured from our own nightly snapshots.</p></article>
+        <article><h3>Runs in</h3><p>Paperclip means you can import the role, hire the runtime through a built-in or community adapter, or install the adapter. Claude Code means a subagent file or a project that says it works there. Skills follow the open Agent Skills format, so they run in every agent the skills CLI installs into. MCP servers run in every agent here that speaks MCP. For projects this is read from their description and topics, so check before you rely on it.</p></article>
       </div>
-      <p class="fine">Stars of a role or subagent belong to the project it comes from. A popular repository does not prove that an agent does good work, and nothing here is a security review: agents act with the access you give them, so read one before you use it.</p>
+      <p class="fine">Stars of a role or subagent belong to the project it comes from. A popular repository does not prove that an agent does good work, and nothing here is a security review: agents act with the access you give them, so read one before you use it. The checks on skills, plugins and mods only read hook scripts, hooks modules and Markdown files for calls to the internet and tracking links; they can miss things.</p>
     </section>
   </main>
 
   <footer class="bottom">
+    <nav class="bottom-links" aria-label="More">
+      <a href="#how">How it works</a>
+      <a href="https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml">Suggest an agent</a>
+      <a href="https://github.com/T-AI-Labs/awesome-agents">GitHub</a>
+    </nav>
     <p>An independent list, not affiliated with Anthropic, Paperclip or any project listed. Names and texts belong to their authors and stay under their licenses; every entry links its source. <span id="generated"></span></p>
   </footer>
 
   <div class="scrim" id="scrim" hidden></div>
+  <div class="scrim facets-scrim" id="facets-scrim" hidden></div>
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden tabindex="-1"></aside>
 
   <script src="app.js" type="module"></script>

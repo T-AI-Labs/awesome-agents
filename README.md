@@ -8,7 +8,7 @@
 2,673 roles, subagents, runtimes, adapters, frameworks, tools and top projects, filterable by where they run and sorted by stars, growth and activity.
 
 [![Agents](https://img.shields.io/badge/agents-2673-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
-[![Updated weekly](https://img.shields.io/badge/updated-weekly-0f766e)](#how-it-works)
+[![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 ### [Browse all 2,673 agents →](https://t-ai-labs.github.io/awesome-agents/)
@@ -222,7 +222,7 @@ The most-starred projects from GitHub's top 100 searches for AI Agents, Claude, 
 
 ## How it works
 
-A weekly GitHub Action collects everything again and publishes the site.
+A GitHub Action collects everything again every night and publishes the site. Every hour it also refreshes stars, forks, open issues and the last push.
 
 - **Roles** come from the companies listed by [Awesome Paperclip Companies](https://t-ai-labs.github.io/awesome-paperclip-companies/), which import-tests each one.
 - **Subagents** come from openly licensed Claude Code collections in [`data/collections.json`](data/collections.json).
@@ -237,7 +237,7 @@ A weekly GitHub Action collects everything again and publishes the site.
 
 [Open an issue](https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml) with the repository, or a pull request that adds it to one of the files in `data/`.
 
-Anything that fits one of the kinds can be added, whatever its size. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
+Two rules decide what is listed. Repositories with at least 1,000 stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the kinds. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
 
 ## License
 

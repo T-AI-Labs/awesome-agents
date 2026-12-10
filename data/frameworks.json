@@ -28,5 +28,8 @@
   { "id": "langflow", "name": "Langflow", "repo": "langflow-ai/langflow", "description": "Visual builder for agents and AI workflows.", "install": "pip install langflow", "pypi": "langflow" },
   { "id": "dify", "name": "Dify", "repo": "langgenius/dify", "description": "Production-ready platform for agentic workflows, with a visual builder.", "url": "https://dify.ai", "license": "Dify Open Source License", "licenseKind": "source" },
   { "id": "eliza", "name": "ElizaOS", "repo": "elizaOS/eliza", "description": "Framework for autonomous agents that live on social and chat platforms.", "install": "npm install -g @elizaos/cli", "npm": "@elizaos/cli" },
-  { "id": "adk-js", "name": "Agent Development Kit (JS)", "repo": "google/adk-js", "description": "Google's Agent Development Kit for TypeScript.", "install": "npm install @google/adk", "npm": "@google/adk" }
+  { "id": "adk-js", "name": "Agent Development Kit (JS)", "repo": "google/adk-js", "description": "Google's Agent Development Kit for TypeScript.", "install": "npm install @google/adk", "npm": "@google/adk" },
+  { "id": "omnigent", "name": "Omnigent", "repo": "omnigent-ai/omnigent", "description": "Framework and meta-harness that runs Claude Code, Codex, Cursor and your own agents behind one interface, with policies and sandboxes.", "install": "uv tool install omnigent", "pypi": "omnigent" },
+  { "id": "trueforge", "name": "TrueForge", "repo": "truefoundry/trueforge", "description": "Open-source agent harness: the runtime layer that turns an LLM into a working agent.", "install": "npx @truefoundry/trueforge@latest", "npm": "@truefoundry/trueforge" },
+  { "id": "paper-orchestra", "name": "PaperOrchestra", "repo": "google-research/paper-orchestra", "description": "Multi-agent framework from Google Research that writes AI research papers." }
 ]

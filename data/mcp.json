@@ -1,0 +1,7 @@
+{
+  "topics": ["mcp-server", "mcp-servers"],
+  "minStars": 1000,
+  "perRepo": 30,
+  "extra": [],
+  "skip": ["modelcontextprotocol/registry"]
+}

@@ -7,7 +7,9 @@ on:
       - README.md
       - data/history.json
   schedule:
-    - cron: "41 5 * * 1"
+    - cron: "41 2 * * *"
+    # Hourly runs only refresh stars, forks, issues and the last push in data/live.json.
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -22,7 +24,9 @@ jobs:
     # Writes back data/history.json, which holds the star snapshots growth is measured from.
     permissions:
       contents: write
-    timeout-minutes: 30
+    timeout-minutes: 50
+    env:
+      LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,16 +37,30 @@ jobs:
       - run: npm ci
 
       - name: Collect agents
+        if: env.LIVE_ONLY != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run fetch
 
       - name: Assemble the site and the README
+        if: env.LIVE_ONLY != 'true'
         run: |
           npm run assemble
           npm run readme
 
+      - name: Take the agents from the published site
+        if: env.LIVE_ONLY == 'true'
+        run: |
+          cp -r site public
+          curl -fsSL --retry 3 --create-dirs -o public/data/agents.json https://t-ai-labs.github.io/awesome-agents/data/agents.json
+
+      - name: Refresh the live numbers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run live
+
       - name: Keep the star snapshots and the README
+        if: env.LIVE_ONLY != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
