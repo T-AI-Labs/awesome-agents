@@ -653,23 +653,46 @@ console.log('MCP servers from the official registry')
 
 const mcpConfig = readJson('data/mcp.json')
 const OFFICIAL = 'io.modelcontextprotocol.registry/official'
-const listed = []
+// The registry sorts by name and takes any name as a cursor, so slices of the alphabet can be paged at the same time.
+const LETTERS = [...'0123456789abcdefghijklmnopqrstuvwxyz']
+const MCP_SLICES = [...new Set(['', ...LETTERS, ...LETTERS.flatMap(letter => [`com.${letter}`, `io.github.${letter}`])])].sort()
 
-for (let cursor = null, first = true; first || cursor; first = false) {
-  const page = await npmJson(`https://registry.modelcontextprotocol.io/v0/servers?limit=100&version=latest${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+const registrySlice = async (from, to) => {
+  const found = []
 
-  if (page === null) throw new Error('The MCP registry did not answer')
+  for (let cursor = from; ;) {
+    const page = await npmJson(`https://registry.modelcontextprotocol.io/v0/servers?limit=100&version=latest${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
 
-  listed.push(...page.servers.filter(one => one._meta?.[OFFICIAL]?.status !== 'deprecated').map(one => ({ ...one.server, meta: one._meta?.[OFFICIAL] ?? {} })))
-  cursor = page.metadata?.nextCursor
+    if (page === null) throw new Error('The MCP registry did not answer')
+
+    const inside = to ? page.servers.filter(one => one.server.name < to) : page.servers
+
+    found.push(...inside)
+    cursor = page.metadata?.nextCursor
+    if (!cursor || inside.length < page.servers.length) return found
+  }
 }
+
+const listed = (await each(MCP_SLICES.map((from, index) => [from, MCP_SLICES[index + 1]]), ([from, to]) => registrySlice(from, to), 8))
+  .flat()
+  .filter(one => one._meta?.[OFFICIAL]?.status !== 'deprecated')
+  .map(one => ({ ...one.server, meta: one._meta?.[OFFICIAL] ?? {} }))
 
 // The registry holds tens of thousands of servers, so only the stars of their repositories decide which are listed.
 const mcpRepos = [...new Set([...listed.map(server => githubRepoOf(server.repository?.url)).filter(Boolean), ...mcpConfig.extra])]
 const mcpStars = new Map()
 
-for (let start = 0; start < mcpRepos.length; start += 100) {
-  const batch = mcpRepos.slice(start, start + 100)
+// Almost all registry repositories are far below the star bar, so those are looked up only once a week.
+const MCP_CACHE = '.cache/mcp-stars.json'
+const mcpCache = existsSync(MCP_CACHE) ? JSON.parse(readFileSync(MCP_CACHE, 'utf8')) : {}
+const daysSinceCheck = repo => (Date.parse(today) - Date.parse(mcpCache[repo.toLowerCase()].checked)) / DAY
+const dueForLookup = repo => !mcpCache[repo.toLowerCase()] || mcpCache[repo.toLowerCase()].stars >= mcpConfig.minStars / 2 || daysSinceCheck(repo) >= 7 || mcpConfig.extra.includes(repo)
+const mcpLookups = mcpRepos.filter(dueForLookup)
+// Spreads first lookups over the week, so the weekly ones do not all fall on the same night.
+const spreadDay = repo => dayOf(new Date(Date.parse(today) - ([...repo].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 7) * DAY))
+
+// A few lookups at once: one at a time is slower, and GitHub's secondary limit allows a handful.
+await each(Array.from({ length: Math.ceil(mcpLookups.length / 100) }, (_, index) => mcpLookups.slice(index * 100, index * 100 + 100)), async batch => {
   const data = await graphql(`{ ${batch.map((repo, index) => {
     const [owner, name] = repo.split('/')
 
@@ -679,9 +702,18 @@ for (let start = 0; start < mcpRepos.length; start += 100) {
   batch.forEach((repo, index) => {
     const answer = data[`r${index}`]
 
-    if (answer) mcpStars.set(repo.toLowerCase(), answer)
+    const key = repo.toLowerCase()
+
+    if (answer) mcpStars.set(key, answer)
+    mcpCache[key] = { stars: answer?.stargazerCount ?? -1, checked: mcpCache[key] ? today : spreadDay(key) }
   })
-}
+}, 4)
+
+const registryRepos = new Set(mcpRepos.map(repo => repo.toLowerCase()))
+
+mkdirSync(dirname(MCP_CACHE), { recursive: true })
+writeFileSync(MCP_CACHE, JSON.stringify(Object.fromEntries(Object.entries(mcpCache).filter(([repo]) => registryRepos.has(repo)))))
+console.log(`  stars looked up for ${mcpLookups.length} of ${mcpRepos.length} repositories`)
 
 const mcpExtra = new Set(mcpConfig.extra.map(repo => repo.toLowerCase()))
 const mcpSkip = new Set(mcpConfig.skip.map(repo => repo.toLowerCase()))
