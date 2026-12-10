@@ -36,6 +36,14 @@ jobs:
 
       - run: npm ci
 
+      # Stars of MCP registry repositories from earlier runs, so most of them are looked up only once a week.
+      - uses: actions/cache@v6
+        if: env.LIVE_ONLY != 'true'
+        with:
+          path: .cache
+          key: mcp-stars-${{ github.run_id }}
+          restore-keys: mcp-stars-
+
       - name: Collect agents
         if: env.LIVE_ONLY != 'true'
         env:
