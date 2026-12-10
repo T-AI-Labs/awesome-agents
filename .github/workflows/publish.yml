@@ -24,7 +24,7 @@ jobs:
     # Writes back data/history.json, which holds the star snapshots growth is measured from.
     permissions:
       contents: write
-    timeout-minutes: 50
+    timeout-minutes: 120
     env:
       LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' }}
     steps:
