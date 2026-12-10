@@ -4,16 +4,20 @@
 
 # Awesome Agents
 
-**Every AI agent, ranked.**<br>
-2,673 roles, subagents, runtimes, adapters, frameworks, tools and top projects, filterable by where they run and sorted by stars, growth and activity.
+**Every AI agent, skill and plugin, ranked.**<br>
+2,574 roles, subagents, runtimes, adapters, frameworks, tools and top projects, plus 6,669 skills, 1,136 plugins, 48 mods and 558 MCP servers, filterable by where they run and sorted by stars, growth and activity.
 
-[![Agents](https://img.shields.io/badge/agents-2673-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
+[![Agents](https://img.shields.io/badge/agents-2574-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
+[![Skills](https://img.shields.io/badge/skills-6669-a16207)](https://t-ai-labs.github.io/awesome-agents/?kind=skill)
+[![Plugins](https://img.shields.io/badge/plugins-1136-4d7c0f)](https://t-ai-labs.github.io/awesome-agents/?kind=plugin)
+[![Mods](https://img.shields.io/badge/mods-48-b91c1c)](https://t-ai-labs.github.io/awesome-agents/?kind=mod)
+[![MCP servers](https://img.shields.io/badge/MCP_servers-558-0e7490)](https://t-ai-labs.github.io/awesome-agents/?kind=mcp)
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-### [Browse all 2,673 agents →](https://t-ai-labs.github.io/awesome-agents/)
+### [Browse all 2,574 agents →](https://t-ai-labs.github.io/awesome-agents/) &nbsp; [Browse skills, plugins, mods and MCP servers →](https://t-ai-labs.github.io/awesome-agents/?group=extend)
 
-[Runs in Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code) &nbsp;·&nbsp; [Runs in Paperclip](https://t-ai-labs.github.io/awesome-agents/?runs=paperclip) &nbsp;·&nbsp; [Runtimes](#runtimes) &nbsp;·&nbsp; [Adapters](#paperclip-adapters) &nbsp;·&nbsp; [Frameworks](#frameworks) &nbsp;·&nbsp; [Tools](#tools) &nbsp;·&nbsp; [Top projects](#top-projects)
+[Runs in Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code) &nbsp;·&nbsp; [Runs in Paperclip](https://t-ai-labs.github.io/awesome-agents/?runs=paperclip) &nbsp;·&nbsp; [Runtimes](#runtimes) &nbsp;·&nbsp; [Adapters](#paperclip-adapters) &nbsp;·&nbsp; [Frameworks](#frameworks) &nbsp;·&nbsp; [Tools](#tools) &nbsp;·&nbsp; [Top projects](#top-projects) &nbsp;·&nbsp; [Skills](#skills) &nbsp;·&nbsp; [Plugins](#plugins) &nbsp;·&nbsp; [Mods](#mods) &nbsp;·&nbsp; [MCP servers](#mcp-servers)
 
 </div>
 
@@ -23,11 +27,15 @@
 | :--- | ---: | :--- | :--- |
 | [Roles](https://t-ai-labs.github.io/awesome-agents/?kind=role) | 1454 | Agents with a job, from import-tested Paperclip companies | `npx companies.sh add <company> --target existing --agents <role>` |
 | [Subagents](https://t-ai-labs.github.io/awesome-agents/?kind=subagent) | 794 | Specialist agent files for Claude Code | Save the file to `.claude/agents/` |
-| [Runtimes](https://t-ai-labs.github.io/awesome-agents/?kind=runtime) | 32 | Coding CLIs and assistants you run | Install it; many run Paperclip employees through an adapter |
-| [Adapters](https://t-ai-labs.github.io/awesome-agents/?kind=adapter) | 76 | Community plugins that bring more runtimes to Paperclip | Paperclip → Settings → Adapters → Install from npm |
-| [Frameworks](https://t-ai-labs.github.io/awesome-agents/?kind=framework) | 30 | Libraries for building your own agents | `pip install` or `npm install` |
-| [Tools](https://t-ai-labs.github.io/awesome-agents/?kind=tool) | 20 | Software that runs, hosts, routes or watches agents | Install it next to the agents you already use |
-| [Projects](https://t-ai-labs.github.io/awesome-agents/?kind=project) | 267 | The top 100 GitHub repositories for AI Agents, Claude, Claude Code and Paperclip | Read the project |
+| [Runtimes](https://t-ai-labs.github.io/awesome-agents/?kind=runtime) | 39 | Coding CLIs and assistants you run | Install it; many run Paperclip employees through an adapter |
+| [Adapters](https://t-ai-labs.github.io/awesome-agents/?kind=adapter) | 77 | Community plugins that bring more runtimes to Paperclip | Paperclip → Settings → Adapters → Install from npm |
+| [Frameworks](https://t-ai-labs.github.io/awesome-agents/?kind=framework) | 33 | Libraries for building your own agents | `pip install` or `npm install` |
+| [Tools](https://t-ai-labs.github.io/awesome-agents/?kind=tool) | 31 | Software that runs, hosts, routes or watches agents | Install it next to the agents you already use |
+| [Projects](https://t-ai-labs.github.io/awesome-agents/?kind=project) | 146 | The top 100 GitHub repositories for AI Agents, Claude, Claude Code and Paperclip | Read the project |
+| [Skills](https://t-ai-labs.github.io/awesome-agents/?kind=skill) | 6669 | Agent Skills folders that teach an agent one job, for Claude Code, Codex, Cursor and more | `npx skills add <repo> --skill <name>` |
+| [Plugins](https://t-ai-labs.github.io/awesome-agents/?kind=plugin) | 1136 | Claude Code plugins that bundle agents, skills, commands and hooks | `/plugin marketplace add <repo>`, then `/plugin install <plugin>@<marketplace>` |
+| [Mods](https://t-ai-labs.github.io/awesome-agents/?kind=mod) | 48 | Claude Code plugins with a hooks module that change Claude Code itself: panes, status lines, themes, commands | `/plugin marketplace add <repo>`, then `/plugin install <mod>@<marketplace>` |
+| [MCP servers](https://t-ai-labs.github.io/awesome-agents/?kind=mcp) | 558 | Servers that give agents tools and data over the Model Context Protocol | `claude mcp add <name> -- npx -y <package>`, or the same server in any other MCP client |
 
 Every entry on the site has its command ready to copy.
 
@@ -35,100 +43,110 @@ Every entry on the site has its command ready to copy.
 
 | # | Runtime | Stars | Growth | Downloads / 30d | Paperclip | Description | Last commit |
 | ---: | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
-| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | 395.8K | +1.6K in 29d | 13.8M | built-in adapter | Personal AI assistant you run yourself, reachable from the chat apps you already use. | 2026-12-07 |
-| 2 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | 269K | +7.3K in 29d | 273.7K | built-in adapter | Nous Research's self-improving personal agent with memory, skills and many messaging gateways. | 2026-12-07 |
-| 3 | [OpenCode](https://github.com/anomalyco/opencode) | 231.6K | +6.1K in 29d | 15.2M | built-in adapter | Open-source coding agent for the terminal that works with any model provider. | 2026-12-07 |
-| 4 | [AutoGPT](https://github.com/Significant-Gravitas/AutoGPT) | 188.3K | +390 in 29d | – | – | Platform to build, deploy and run continuous AI agents that automate workflows. | 2026-12-07 |
-| 5 | [Claude Code](https://github.com/anthropics/claude-code) | 158.4K | +3.4K in 29d | 68M | built-in adapter | Anthropic's agentic coding tool for the terminal, IDE and desktop. Reads your codebase, edits files, runs… | 2026-12-06 |
-| 6 | [Codex CLI](https://github.com/openai/codex) | 137.5K | +3.8K in 29d | 115.8M | built-in adapter | OpenAI's lightweight coding agent that runs in your terminal. | 2026-12-07 |
-| 7 | [Pi](https://github.com/earendil-works/pi) | 126.1K | +5.3K in 29d | 30.8M | built-in adapter | Minimal, extensible coding agent and toolkit for the terminal. | 2026-12-07 |
-| 8 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | 109.7K | +961 in 29d | 2.2M | built-in adapter | Google's open-source agent that brings Gemini into your terminal. | 2026-12-07 |
-| 9 | [OpenHands](https://github.com/OpenHands/OpenHands) | 95.1K | +2.1K in 29d | 232.2K | – | Open platform for software development agents that code, run commands and browse. | 2026-12-07 |
-| 10 | [Cline](https://github.com/cline/cline) | 72.1K | +641 in 29d | 330.8K | – | Autonomous coding agent for VS Code and the terminal that asks before each step. | 2026-12-07 |
-| 11 | [Open Interpreter](https://github.com/openinterpreter/openinterpreter) | 69K | +198 in 29d | – | – | Natural-language interface that lets models run code on your computer. | 2026-12-07 |
-| 12 | [Warp](https://github.com/warpdotdev/warp) | 66.2K | +309 in 29d | – | – | Agentic development environment built around a modern terminal. | 2026-12-07 |
-| 13 | [OpenManus](https://github.com/FoundationAgents/OpenManus) | 59.1K | +168 in 29d | – | – | Open-source general agent that plans and uses tools to finish tasks. | 2026-11-02 |
-| 14 | [goose](https://github.com/aaif-goose/goose) | 57.4K | +1K in 29d | – | – | Open-source, extensible agent that goes beyond code suggestions: install, run, edit and test. | 2026-12-07 |
-| 15 | [Aider](https://github.com/Aider-AI/aider) | 50.4K | +367 in 29d | 322.2K | – | AI pair programming in your terminal, with git built in. | 2026-05-22 |
-| 16 | [Oh My Pi](https://github.com/can1357/oh-my-pi) | 40.7K | +2.5K in 29d | – | community adapter | Batteries-included fork of the Pi coding agent with more tools and a richer UI. | 2026-12-07 |
-| 17 | [Continue](https://github.com/continuedev/continue) | 36.6K | +204 in 29d | 24.8K | – | Open-source agents in the IDE, the terminal and CI. | 2026-12-03 |
-| 18 | [Cursor](https://github.com/cursor/cursor) | 33.4K | +62 in 29d | – | built-in adapter | AI code editor with a background agent and a CLI. Closed source; the repository tracks issues. | 2026-05-12 |
-| 19 | [NanoClaw](https://github.com/nanocoai/nanoclaw) | 31.2K | +132 in 29d | – | community adapter | Small personal assistant that runs agents in isolated containers. | 2026-12-07 |
-| 20 | [Qwen Code](https://github.com/QwenLM/qwen-code) | 31.2K | +2.1K in 29d | 827.6K | – | Coding agent for the terminal, tuned for the Qwen coder models. | 2026-12-07 |
-| 21 | [Crush](https://github.com/charmbracelet/crush) | 29.3K | +291 in 29d | 37.7K | – | Glamorous AI coding agent for your terminal from Charm. | 2026-12-07 |
-| 22 | [Kilo Code](https://github.com/Kilo-Org/kilocode) | 28.2K | +327 in 29d | 215.4K | – | Open-source coding agent for VS Code, JetBrains and the terminal. | 2026-12-07 |
-| 23 | [Grok Build](https://github.com/xai-org/grok-build) | 28.2K | +451 in 29d | – | built-in adapter | xAI's coding agent harness and terminal UI. | 2026-09-29 |
-| 24 | [SWE-agent](https://github.com/SWE-agent/SWE-agent) | 20.9K | +177 in 29d | – | – | Takes a GitHub issue and tries to fix it automatically. Built by Princeton and Stanford researchers. | 2026-11-23 |
-| 25 | [Trae Agent](https://github.com/bytedance/trae-agent) | 12.2K | +41 in 29d | – | – | ByteDance's research-friendly agent for general software engineering tasks. | 2026-02-05 |
-| 26 | [GitHub Copilot CLI](https://github.com/github/copilot-cli) | 11.5K | +139 in 29d | 8M | – | GitHub Copilot's coding agent, in your terminal. | 2026-12-07 |
-| 27 | [Kimi Code](https://github.com/MoonshotAI/kimi-code) | 8.4K | +205 in 29d | 862K | built-in adapter | Moonshot AI's coding agent for the terminal, built on the Kimi models. | 2026-12-07 |
-| 28 | [Mistral Vibe](https://github.com/mistralai/mistral-vibe) | 5.6K | +249 in 29d | 902.2K | community adapter | Mistral's command-line coding assistant. | 2026-12-03 |
-| 29 | [Kiro](https://github.com/kirodotdev/Kiro) | 4.5K | +72 in 29d | – | community adapter | Agentic IDE and CLI built around specs. Closed source; the repository tracks issues. | 2026-11-23 |
-| 30 | [Letta Code](https://github.com/letta-ai/letta-code) | 4K | +171 in 29d | 271.7K | community adapter | Memory-first coding agent that keeps learning across sessions. | 2026-12-07 |
-| 31 | [agent-qa](https://github.com/vostride/agent-qa) | 833 | +-21 in 25d | 7.5K | – | Local QA agent that tests web, Android and iOS apps from plain-language instructions and keeps steps and… | 2026-12-07 |
-| 32 | [Taku OS](https://github.com/Taku-OS/taku-os) | 751 | +597 in 7d | – | – | Android system ROM with a built-in agent that works across apps, system settings, the camera and sensors; also… | 2026-12-07 |
+| 1 | [OpenClaw](https://github.com/openclaw/openclaw) | 396K | +1.7K in 31d | 13.4M | built-in adapter | Personal AI assistant you run yourself, reachable from the chat apps you already use. | 2026-12-10 |
+| 2 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 293.1K | – | 3M | – | DeepSeek's agent harness, in the terminal and the browser, where everything is a plugin. | 2026-12-05 |
+| 3 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | 270.2K | +8.2K in 31d | 280.2K | built-in adapter | Nous Research's self-improving personal agent with memory, skills and many messaging gateways. | 2026-12-10 |
+| 4 | [OpenCode](https://github.com/anomalyco/opencode) | 232.3K | +6.6K in 31d | 15.5M | built-in adapter | Open-source coding agent for the terminal that works with any model provider. | 2026-12-10 |
+| 5 | [AutoGPT](https://github.com/Significant-Gravitas/AutoGPT) | 188.4K | +461 in 31d | – | – | Platform to build, deploy and run continuous AI agents that automate workflows. | 2026-12-10 |
+| 6 | [Claude Code](https://github.com/anthropics/claude-code) | 158.8K | +3.8K in 31d | 68M | built-in adapter | Anthropic's agentic coding tool for the terminal, IDE and desktop. Reads your codebase, edits files, runs… | 2026-12-10 |
+| 7 | [Codex CLI](https://github.com/openai/codex) | 137.9K | +3.6K in 31d | 120.1M | built-in adapter | OpenAI's lightweight coding agent that runs in your terminal. | 2026-12-10 |
+| 8 | [Pi](https://github.com/earendil-works/pi) | 126.6K | +5.6K in 31d | 33.4M | built-in adapter | Minimal, extensible coding agent and toolkit for the terminal. | 2026-12-10 |
+| 9 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | 109.9K | +1.1K in 31d | 2.3M | built-in adapter | Google's open-source agent that brings Gemini into your terminal. | 2026-12-10 |
+| 10 | [OpenHands](https://github.com/OpenHands/OpenHands) | 95.3K | +2.3K in 31d | 258.3K | – | Open platform for software development agents that code, run commands and browse. | 2026-12-10 |
+| 11 | [Cline](https://github.com/cline/cline) | 72.2K | +678 in 31d | 325.7K | – | Autonomous coding agent for VS Code and the terminal that asks before each step. | 2026-12-10 |
+| 12 | [Open Interpreter](https://github.com/openinterpreter/openinterpreter) | 69.1K | +211 in 31d | – | – | Natural-language interface that lets models run code on your computer. | 2026-12-09 |
+| 13 | [Warp](https://github.com/warpdotdev/warp) | 66.3K | +342 in 31d | – | – | Agentic development environment built around a modern terminal. | 2026-12-10 |
+| 14 | [OpenManus](https://github.com/FoundationAgents/OpenManus) | 59.1K | +164 in 31d | – | – | Open-source general agent that plans and uses tools to finish tasks. | 2026-11-02 |
+| 15 | [goose](https://github.com/aaif-goose/goose) | 57.5K | +1.1K in 31d | – | – | Open-source, extensible agent that goes beyond code suggestions: install, run, edit and test. | 2026-12-10 |
+| 16 | [Aider](https://github.com/Aider-AI/aider) | 50.4K | +390 in 31d | 307.6K | – | AI pair programming in your terminal, with git built in. | 2026-05-22 |
+| 17 | [Oh My Pi](https://github.com/can1357/oh-my-pi) | 40.9K | +2.5K in 31d | – | community adapter | Batteries-included fork of the Pi coding agent with more tools and a richer UI. | 2026-12-10 |
+| 18 | [Continue](https://github.com/continuedev/continue) | 36.7K | +209 in 31d | 25.6K | – | Open-source agents in the IDE, the terminal and CI. | 2026-12-09 |
+| 19 | [Cursor](https://github.com/cursor/cursor) | 33.4K | +66 in 31d | – | built-in adapter | AI code editor with a background agent and a CLI. Closed source; the repository tracks issues. | 2026-05-12 |
+| 20 | [Qwen Code](https://github.com/QwenLM/qwen-code) | 31.3K | +2.1K in 31d | 892.9K | – | Coding agent for the terminal, tuned for the Qwen coder models. | 2026-12-10 |
+| 21 | [NanoClaw](https://github.com/nanocoai/nanoclaw) | 31.3K | +157 in 31d | – | community adapter | Small personal assistant that runs agents in isolated containers. | 2026-12-10 |
+| 22 | [Crush](https://github.com/charmbracelet/crush) | 29.3K | +315 in 31d | 37.2K | – | Glamorous AI coding agent for your terminal from Charm. | 2026-12-10 |
+| 23 | [Kilo Code](https://github.com/Kilo-Org/kilocode) | 28.3K | +355 in 31d | 210.1K | – | Open-source coding agent for VS Code, JetBrains and the terminal. | 2026-12-10 |
+| 24 | [Grok Build](https://github.com/xai-org/grok-build) | 28.2K | +513 in 31d | – | built-in adapter | xAI's coding agent harness and terminal UI. | 2026-09-29 |
+| 25 | [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent) | 23.1K | – | – | – | Self-improving agent from Prime Intellect for coding work and long-running autonomous tasks. | 2026-12-10 |
+| 26 | [SWE-agent](https://github.com/SWE-agent/SWE-agent) | 21K | +198 in 31d | – | – | Takes a GitHub issue and tries to fix it automatically. Built by Princeton and Stanford researchers. | 2026-12-08 |
+| 27 | [MiMo Code](https://github.com/XiaomiMiMo/MiMo-Code) | 13.8K | – | – | – | Xiaomi's coding agent for the terminal. | 2026-12-10 |
+| 28 | [Trae Agent](https://github.com/bytedance/trae-agent) | 12.2K | +47 in 31d | – | – | ByteDance's research-friendly agent for general software engineering tasks. | 2026-02-05 |
+| 29 | [GitHub Copilot CLI](https://github.com/github/copilot-cli) | 11.6K | +171 in 31d | 8.4M | – | GitHub Copilot's coding agent, in your terminal. | 2026-12-10 |
+| 30 | [FreeHand](https://github.com/microsoft/FreeHand) | 9.8K | – | 16.3K | – | Minimal agent from Microsoft: one bash tool, a short prompt and a context the model manages itself. | 2026-12-10 |
+| 31 | [ZCode](https://github.com/zai-org/ZCode) | 9.2K | – | – | – | Z.ai's extensible coding agent. | 2026-12-07 |
+| 32 | [Kimi Code](https://github.com/MoonshotAI/kimi-code) | 8.4K | +220 in 31d | 1M | built-in adapter | Moonshot AI's coding agent for the terminal, built on the Kimi models. | 2026-12-10 |
+| 33 | [Nod](https://github.com/n8n-io/nod) | 7.3K | – | – | – | Personal agent from n8n with its own computer. It works on real websites, with the model you choose, and asks… | 2026-12-10 |
+| 34 | [Mistral Vibe](https://github.com/mistralai/mistral-vibe) | 5.6K | +263 in 31d | 961.7K | community adapter | Mistral's command-line coding assistant. | 2026-12-10 |
+| 35 | [Kiro Crew](https://github.com/kirodotdev/KiroCrew) | 5.3K | – | – | – | Persistent workspace for development work that improves itself and continues beyond one session. | 2026-12-10 |
+| 36 | [Kiro](https://github.com/kirodotdev/Kiro) | 4.5K | +78 in 31d | – | community adapter | Agentic IDE and CLI built around specs. Closed source; the repository tracks issues. | 2026-12-08 |
+| 37 | [Letta Code](https://github.com/letta-ai/letta-code) | 4K | +193 in 31d | 273.6K | community adapter | Memory-first coding agent that keeps learning across sessions. | 2026-12-10 |
+| 38 | [Taku OS](https://github.com/Taku-OS/taku-os) | 906 | +752 in 10d | – | – | Android system ROM with a built-in agent that works across apps, system settings, the camera and sensors; also… | 2026-12-10 |
+| 39 | [agent-qa](https://github.com/vostride/agent-qa) | 836 | +-18 in 28d | 7.3K | – | Local QA agent that tests web, Android and iOS apps from plain-language instructions and keeps steps and… | 2026-12-09 |
 
 ## Paperclip adapters
 
-The 20 most downloaded community adapters on npm. [See all 76 →](https://t-ai-labs.github.io/awesome-agents/?kind=adapter&sort=-downloads)
+The 20 most downloaded community adapters on npm. [See all 77 →](https://t-ai-labs.github.io/awesome-agents/?kind=adapter&sort=-downloads)
 
 | # | Adapter | Package | Downloads / 30d | Description | Released |
 | ---: | :--- | ---: | ---: | :--- | :--- |
-| 1 | Hermes | [`hermes-paperclip-adapter`](https://www.npmjs.com/package/hermes-paperclip-adapter) | 100K | Paperclip adapter for Hermes Agent — run Hermes as a managed employee in a Paperclip… | 2026-03-31 |
-| 2 | Hermes | [`@microvac/hermes-paperclip-adapter`](https://www.npmjs.com/package/@microvac/hermes-paperclip-adapter) | 8.3K | Paperclip adapters for Hermes Agent local CLI and Hermes Gateway HTTP/SSE runs | 2026-12-04 |
-| 3 | Claude Auth | [`paperclip-claude-auth`](https://www.npmjs.com/package/paperclip-claude-auth) | 6.2K | Sign in to Claude from the Paperclip UI. Drives claude setup-token on a pseudo-terminal… | 2026-09-24 |
-| 4 | OpenAI Compatible | [`@bbugs280/openai-compatible-paperclip-adapter`](https://www.npmjs.com/package/@bbugs280/openai-compatible-paperclip-adapter) | 698 | A Paperclip adapter that connects agents to any OpenAI-compatible LLM API — Dashscope… | 2026-04-10 |
-| 5 | DeepSeek Compatible | [`deepseek-compatible-paperclip-adapter`](https://www.npmjs.com/package/deepseek-compatible-paperclip-adapter) | 667 | DeepSeek adapter for Paperclip using the OpenAI-compatible chat completions API | 2026-10-11 |
-| 6 | Qwen OpenRouter | [`paperclip-adapter-qwen-openrouter`](https://www.npmjs.com/package/paperclip-adapter-qwen-openrouter) | 640 | Paperclip adapter that runs Qwen, Gemma, Hermes, and other OpenRouter models as a… | 2026-04-27 |
-| 7 | Zihin | [`zihin-paperclip-adapter`](https://www.npmjs.com/package/zihin-paperclip-adapter) | 620 | Paperclip external adapter — invoke hosted Zihin agents via @zihin/agent-client… | 2026-11-11 |
-| 8 | DeepSeek | [`deepseek-paperclip-adapter`](https://www.npmjs.com/package/deepseek-paperclip-adapter) | 607 | DeepSeek external adapter plugin for Paperclip with DeepSeek Flash, V4 Pro, and free… | 2026-11-03 |
-| 9 | Devin CLI | [`devin-cli-adapter`](https://www.npmjs.com/package/devin-cli-adapter) | 576 | Paperclip agent adapter that runs the Devin CLI as a local process. | 2026-11-16 |
-| 10 | Ivy OpenRouter | [`ivy-paperclip-adapter-openrouter`](https://www.npmjs.com/package/ivy-paperclip-adapter-openrouter) | 572 | Paperclip external adapter for OpenRouter — call any free or paid model on openrouter.ai.… | 2026-05-02 |
-| 11 | Litellm | [`@nihaopaul/paperclip-litellm-adapter`](https://www.npmjs.com/package/@nihaopaul/paperclip-litellm-adapter) | 543 | Lite-Harness SDK adapter for Paperclip: run Claude Code / Codex / Pi through a LiteLLM… | 2026-10-25 |
-| 12 | Phantomagent | [`@phantomagent/plugin-paperclip`](https://www.npmjs.com/package/@phantomagent/plugin-paperclip) | 540 | Sync Phantom capabilities, manage runtime facade adapters, and expose Proxy mobile APIs… | 2026-10-19 |
-| 13 | OpenRouter | [`@xaedian/paperclip-adapter-openrouter`](https://www.npmjs.com/package/@xaedian/paperclip-adapter-openrouter) | 515 | OpenRouter adapter for Paperclip - 300+ AI models (free & paid) via a single API key.… | 2026-08-26 |
-| 14 | Claude K8S | [`paperclip-adapter-claude-k8s`](https://www.npmjs.com/package/paperclip-adapter-claude-k8s) | 467 | Paperclip adapter plugin that runs Claude Code agents as Kubernetes Jobs | 2026-04-30 |
-| 15 | Ollama Mavwu | [`paperclip-ollama-adapter-mavwu`](https://www.npmjs.com/package/paperclip-ollama-adapter-mavwu) | 440 | One-shot Paperclip external adapter for Ollama text inference | 2026-11-07 |
-| 16 | Opencode Ollama Cloud | [`@joly0/paperclip-adapter-opencode-ollama-cloud`](https://www.npmjs.com/package/@joly0/paperclip-adapter-opencode-ollama-cloud) | 436 | Paperclip adapter that runs OpenCode on Ollama Cloud models and retries issues right after… | 2026-10-13 |
-| 17 | OpenRouter | [`@gorkamolero/paperclip-adapter-openrouter`](https://www.npmjs.com/package/@gorkamolero/paperclip-adapter-openrouter) | 411 | Paperclip external adapter for running agents through OpenRouter chat completions. | 2026-06-27 |
-| 18 | Ollama | [`paperclip-ollama-adapter`](https://www.npmjs.com/package/paperclip-ollama-adapter) | 391 | Local Ollama adapter for Paperclip. | 2026-04-28 |
-| 19 | Mistral Vibe | [`paperclip-adapter-mistral-vibe`](https://www.npmjs.com/package/paperclip-adapter-mistral-vibe) | 366 | Mistral Vibe (vibe-acp) external adapter plugin for Paperclip | 2026-11-02 |
-| 20 | Custom LLM Local | [`paperclip-adapter-custom-llm-local`](https://www.npmjs.com/package/paperclip-adapter-custom-llm-local) | 349 | Paperclip adapter for OpenAI- and Anthropic-compatible local or proxy LLM HTTP endpoints. | 2026-07-02 |
+| 1 | Hermes | [`hermes-paperclip-adapter`](https://www.npmjs.com/package/hermes-paperclip-adapter) | 104.7K | Paperclip adapter for Hermes Agent — run Hermes as a managed employee in a Paperclip… | 2026-03-31 |
+| 2 | Hermes | [`@microvac/hermes-paperclip-adapter`](https://www.npmjs.com/package/@microvac/hermes-paperclip-adapter) | 12.4K | Paperclip adapters for Hermes Agent local CLI and Hermes Gateway HTTP/SSE runs | 2026-12-04 |
+| 3 | Claude Auth | [`paperclip-claude-auth`](https://www.npmjs.com/package/paperclip-claude-auth) | 4.8K | Sign in to Claude from the Paperclip UI. Drives claude setup-token on a pseudo-terminal… | 2026-09-24 |
+| 4 | OpenAI Compatible | [`@bbugs280/openai-compatible-paperclip-adapter`](https://www.npmjs.com/package/@bbugs280/openai-compatible-paperclip-adapter) | 705 | A Paperclip adapter that connects agents to any OpenAI-compatible LLM API — Dashscope… | 2026-04-10 |
+| 5 | DeepSeek Compatible | [`deepseek-compatible-paperclip-adapter`](https://www.npmjs.com/package/deepseek-compatible-paperclip-adapter) | 638 | DeepSeek adapter for Paperclip using the OpenAI-compatible chat completions API | 2026-10-11 |
+| 6 | DeepSeek | [`deepseek-paperclip-adapter`](https://www.npmjs.com/package/deepseek-paperclip-adapter) | 625 | DeepSeek external adapter plugin for Paperclip with DeepSeek Flash, V4 Pro, and free… | 2026-11-03 |
+| 7 | Qwen OpenRouter | [`paperclip-adapter-qwen-openrouter`](https://www.npmjs.com/package/paperclip-adapter-qwen-openrouter) | 620 | Paperclip adapter that runs Qwen, Gemma, Hermes, and other OpenRouter models as a… | 2026-04-27 |
+| 8 | Ivy OpenRouter | [`ivy-paperclip-adapter-openrouter`](https://www.npmjs.com/package/ivy-paperclip-adapter-openrouter) | 614 | Paperclip external adapter for OpenRouter — call any free or paid model on openrouter.ai.… | 2026-05-02 |
+| 9 | Devin CLI | [`devin-cli-adapter`](https://www.npmjs.com/package/devin-cli-adapter) | 567 | Paperclip agent adapter that runs the Devin CLI as a local process. | 2026-11-16 |
+| 10 | Zihin | [`zihin-paperclip-adapter`](https://www.npmjs.com/package/zihin-paperclip-adapter) | 563 | Paperclip external adapter — invoke hosted Zihin agents via @zihin/agent-client… | 2026-11-11 |
+| 11 | Phantomagent | [`@phantomagent/plugin-paperclip`](https://www.npmjs.com/package/@phantomagent/plugin-paperclip) | 542 | Sync Phantom capabilities, manage runtime facade adapters, and expose Proxy mobile APIs… | 2026-10-19 |
+| 12 | Litellm | [`@nihaopaul/paperclip-litellm-adapter`](https://www.npmjs.com/package/@nihaopaul/paperclip-litellm-adapter) | 518 | Lite-Harness SDK adapter for Paperclip: run Claude Code / Codex / Pi through a LiteLLM… | 2026-10-25 |
+| 13 | OpenRouter | [`@xaedian/paperclip-adapter-openrouter`](https://www.npmjs.com/package/@xaedian/paperclip-adapter-openrouter) | 492 | OpenRouter adapter for Paperclip - 300+ AI models (free & paid) via a single API key.… | 2026-08-26 |
+| 14 | Claude K8S | [`paperclip-adapter-claude-k8s`](https://www.npmjs.com/package/paperclip-adapter-claude-k8s) | 464 | Paperclip adapter plugin that runs Claude Code agents as Kubernetes Jobs | 2026-04-30 |
+| 15 | OpenRouter | [`@gorkamolero/paperclip-adapter-openrouter`](https://www.npmjs.com/package/@gorkamolero/paperclip-adapter-openrouter) | 435 | Paperclip external adapter for running agents through OpenRouter chat completions. | 2026-06-27 |
+| 16 | Opencode Ollama Cloud | [`@joly0/paperclip-adapter-opencode-ollama-cloud`](https://www.npmjs.com/package/@joly0/paperclip-adapter-opencode-ollama-cloud) | 420 | Paperclip adapter that runs OpenCode on Ollama Cloud models and retries issues right after… | 2026-10-13 |
+| 17 | Ollama | [`paperclip-ollama-adapter`](https://www.npmjs.com/package/paperclip-ollama-adapter) | 360 | Local Ollama adapter for Paperclip. | 2026-04-28 |
+| 18 | OpenRouter | [`openrouter-paperclip-adapter`](https://www.npmjs.com/package/openrouter-paperclip-adapter) | 357 | Paperclip external adapter for OpenRouter — access 300+ LLMs through a single API key | 2026-04-27 |
+| 19 | Mistral Vibe | [`paperclip-adapter-mistral-vibe`](https://www.npmjs.com/package/paperclip-adapter-mistral-vibe) | 356 | Mistral Vibe (vibe-acp) external adapter plugin for Paperclip | 2026-11-02 |
+| 20 | Custom LLM Local | [`paperclip-adapter-custom-llm-local`](https://www.npmjs.com/package/paperclip-adapter-custom-llm-local) | 339 | Paperclip adapter for OpenAI- and Anthropic-compatible local or proxy LLM HTTP endpoints. | 2026-07-02 |
 
 ## Frameworks
 
 | # | Framework | Stars | Growth | Downloads / 30d | Language | Description | Last commit |
 | ---: | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
-| 1 | [Dify](https://github.com/langgenius/dify) | 162.6K | +1.9K in 29d | – | Python | Production-ready platform for agentic workflows, with a visual builder. | 2026-12-07 |
-| 2 | [Langflow](https://github.com/langflow-ai/langflow) | 157.1K | +703 in 29d | 34.7K | Python | Visual builder for agents and AI workflows. | 2026-12-07 |
-| 3 | [LangChain](https://github.com/langchain-ai/langchain) | 150.5K | +1.3K in 29d | 157.4M | Python | The widely used framework for building LLM apps and agents from composable parts. | 2026-12-07 |
-| 4 | [Browser Use](https://github.com/browser-use/browser-use) | 123K | +2.7K in 29d | 8.2M | Python | Make websites accessible to agents and automate tasks in the browser. | 2026-12-07 |
-| 5 | [MetaGPT](https://github.com/FoundationAgents/MetaGPT) | 71.6K | +363 in 29d | 2.6K | Python | Multi-agent framework that turns one requirement into a software company's output. | 2026-01-21 |
-| 6 | [AutoGen](https://github.com/microsoft/autogen) | 62K | +222 in 29d | 446.1K | Python | Microsoft's framework for multi-agent conversations and event-driven agents. | 2026-11-12 |
-| 7 | [CrewAI](https://github.com/crewAIInc/crewAI) | 61.6K | +967 in 29d | 2.5M | Python | Orchestrate role-playing agents that work together as a crew. | 2026-12-07 |
-| 8 | [LlamaIndex](https://github.com/run-llama/llama_index) | 53.2K | +330 in 29d | 1.7M | Python | Framework for agents over your data: indexing, retrieval and workflows. | 2026-12-06 |
-| 9 | [LangGraph](https://github.com/langchain-ai/langgraph) | 46K | +1.3K in 29d | 60.3M | Python | Build resilient, stateful agents as graphs, with memory and human-in-the-loop. | 2026-12-07 |
-| 10 | [Agno](https://github.com/agno-agi/agno) | 43.4K | +315 in 29d | 2.7M | Python | Fast framework and runtime for multi-agent systems with memory and knowledge. | 2026-12-07 |
-| 11 | [DSPy](https://github.com/stanfordnlp/dspy) | 39.4K | +445 in 29d | 7.1M | Python | Program language models instead of prompting them, and optimize the result. | 2026-12-06 |
-| 12 | [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) | 31.1K | +522 in 29d | 19.7M | Python | Lightweight, provider-agnostic framework for multi-agent workflows with handoffs and guardrails. | 2026-12-07 |
-| 13 | [smolagents](https://github.com/huggingface/smolagents) | 30.7K | +443 in 29d | 729.6K | Python | Barebones library for agents that think in code. | 2026-12-06 |
-| 14 | [Mastra](https://github.com/mastra-ai/mastra) | 30.1K | +654 in 29d | 14.9M | TypeScript | TypeScript framework for agents, workflows, RAG and evals. | 2026-12-07 |
-| 15 | [Semantic Kernel](https://github.com/microsoft/semantic-kernel) | 28.9K | +103 in 29d | – | C# | Model-agnostic SDK to build and orchestrate agents in C#, Python and Java. | 2026-12-04 |
-| 16 | [AI SDK](https://github.com/vercel/ai) | 28.4K | +618 in 29d | 193.9M | TypeScript | Vercel's TypeScript toolkit for AI apps and agents. | 2026-12-07 |
-| 17 | [Haystack](https://github.com/deepset-ai/haystack) | 27.2K | +239 in 29d | 720.8K | Python | Orchestration framework for production agents and RAG pipelines. | 2026-12-07 |
-| 18 | [Letta](https://github.com/letta-ai/letta) | 25.7K | +288 in 29d | 8.2K | – | Platform for stateful agents with long-term memory (formerly MemGPT). | 2026-10-18 |
-| 19 | [Agent Development Kit](https://github.com/google/adk-python) | 22.6K | +442 in 29d | 11.3M | Python | Google's code-first toolkit to build, evaluate and deploy agents. | 2026-12-07 |
-| 20 | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | 21.6K | +491 in 29d | 6.5M | Python | Type-safe agent framework from the Pydantic team. | 2026-12-07 |
-| 21 | [ElizaOS](https://github.com/elizaOS/eliza) | 20K | +166 in 29d | 6.6K | TypeScript | Framework for autonomous agents that live on social and chat platforms. | 2026-12-07 |
-| 22 | [CAMEL](https://github.com/camel-ai/camel) | 18.1K | +71 in 29d | 55.4K | Python | Multi-agent framework for finding the scaling laws of agents. | 2026-12-07 |
-| 23 | [VoltAgent](https://github.com/VoltAgent/voltagent) | 11.1K | +151 in 29d | 154K | TypeScript | Open-source TypeScript framework for agents, with built-in observability. | 2026-12-07 |
-| 24 | [Strands Agents](https://github.com/strands-agents/harness-sdk) | 9.4K | +339 in 29d | 38.2M | TypeScript | Model-driven SDK from AWS to build agents in a few lines. | 2026-12-07 |
-| 25 | [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) | 8.7K | +254 in 29d | 40.8M | Python | Build agents on the same harness that powers Claude Code, from Python. | 2026-12-07 |
-| 26 | [AG2](https://github.com/ag2ai/ag2) | 5.1K | +61 in 29d | 244.5K | Python | Community-driven AgentOS, the continuation of the original AutoGen. | 2026-12-07 |
-| 27 | [OpenAI Agents SDK (JS)](https://github.com/openai/openai-agents-js) | 4.1K | +80 in 29d | 9.7M | TypeScript | The OpenAI Agents SDK for TypeScript, including voice agents. | 2026-12-07 |
-| 28 | [Claude Agent SDK (TS)](https://github.com/anthropics/claude-agent-sdk-typescript) | 1.9K | +57 in 29d | 83.6M | Shell | Build agents on the same harness that powers Claude Code, from TypeScript. | 2026-12-04 |
-| 29 | [Agent Development Kit (JS)](https://github.com/google/adk-js) | 1.5K | +48 in 29d | 1.9M | TypeScript | Google's Agent Development Kit for TypeScript. | 2026-12-07 |
-| 30 | [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | 202 | +-14.4K in 29d | 155.8K | Python | Successor to AutoGen and Semantic Kernel for building agents and multi-agent workflows in Python and .NET. | 2026-12-07 |
+| 1 | [Dify](https://github.com/langgenius/dify) | 162.8K | +2K in 31d | – | Python | Production-ready platform for agentic workflows, with a visual builder. | 2026-12-10 |
+| 2 | [Langflow](https://github.com/langflow-ai/langflow) | 157.2K | +743 in 31d | 35.7K | Python | Visual builder for agents and AI workflows. | 2026-12-10 |
+| 3 | [LangChain](https://github.com/langchain-ai/langchain) | 150.6K | +1.4K in 31d | 162M | Python | The widely used framework for building LLM apps and agents from composable parts. | 2026-12-10 |
+| 4 | [Browser Use](https://github.com/browser-use/browser-use) | 123.2K | +2.8K in 31d | 8.3M | Python | Make websites accessible to agents and automate tasks in the browser. | 2026-12-09 |
+| 5 | [MetaGPT](https://github.com/FoundationAgents/MetaGPT) | 71.6K | +386 in 31d | 2.5K | Python | Multi-agent framework that turns one requirement into a software company's output. | 2026-01-21 |
+| 6 | [AutoGen](https://github.com/microsoft/autogen) | 62K | +228 in 31d | 458K | Python | Microsoft's framework for multi-agent conversations and event-driven agents. | 2026-11-12 |
+| 7 | [CrewAI](https://github.com/crewAIInc/crewAI) | 61.7K | +1K in 31d | 2.5M | Python | Orchestrate role-playing agents that work together as a crew. | 2026-12-10 |
+| 8 | [LlamaIndex](https://github.com/run-llama/llama_index) | 53.2K | +356 in 31d | 1.7M | Python | Framework for agents over your data: indexing, retrieval and workflows. | 2026-12-08 |
+| 9 | [LangGraph](https://github.com/langchain-ai/langgraph) | 46.1K | +1.4K in 31d | 63.5M | Python | Build resilient, stateful agents as graphs, with memory and human-in-the-loop. | 2026-12-10 |
+| 10 | [Agno](https://github.com/agno-agi/agno) | 43.5K | +335 in 31d | 2.8M | Python | Fast framework and runtime for multi-agent systems with memory and knowledge. | 2026-12-10 |
+| 11 | [DSPy](https://github.com/stanfordnlp/dspy) | 39.5K | +494 in 31d | 7.5M | Python | Program language models instead of prompting them, and optimize the result. | 2026-12-09 |
+| 12 | [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) | 31.1K | +563 in 31d | 20.4M | Python | Lightweight, provider-agnostic framework for multi-agent workflows with handoffs and guardrails. | 2026-12-10 |
+| 13 | [smolagents](https://github.com/huggingface/smolagents) | 30.8K | +477 in 31d | 744.2K | Python | Barebones library for agents that think in code. | 2026-12-09 |
+| 14 | [Mastra](https://github.com/mastra-ai/mastra) | 30.1K | +701 in 31d | 15.8M | TypeScript | TypeScript framework for agents, workflows, RAG and evals. | 2026-12-10 |
+| 15 | [Semantic Kernel](https://github.com/microsoft/semantic-kernel) | 28.9K | +116 in 31d | – | C# | Model-agnostic SDK to build and orchestrate agents in C#, Python and Java. | 2026-12-10 |
+| 16 | [AI SDK](https://github.com/vercel/ai) | 28.5K | +660 in 31d | 204.5M | TypeScript | Vercel's TypeScript toolkit for AI apps and agents. | 2026-12-10 |
+| 17 | [Haystack](https://github.com/deepset-ai/haystack) | 27.2K | +247 in 31d | 754.3K | Python | Orchestration framework for production agents and RAG pipelines. | 2026-12-10 |
+| 18 | [Letta](https://github.com/letta-ai/letta) | 25.7K | +313 in 31d | 8.2K | – | Platform for stateful agents with long-term memory (formerly MemGPT). | 2026-10-18 |
+| 19 | [Agent Development Kit](https://github.com/google/adk-python) | 22.6K | +461 in 31d | 11.9M | Python | Google's code-first toolkit to build, evaluate and deploy agents. | 2026-12-10 |
+| 20 | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | 21.6K | +534 in 31d | 6.9M | Python | Type-safe agent framework from the Pydantic team. | 2026-12-10 |
+| 21 | [ElizaOS](https://github.com/elizaOS/eliza) | 20K | +180 in 31d | 7K | TypeScript | Framework for autonomous agents that live on social and chat platforms. | 2026-12-10 |
+| 22 | [CAMEL](https://github.com/camel-ai/camel) | 18.1K | +82 in 31d | 55.9K | Python | Multi-agent framework for finding the scaling laws of agents. | 2026-12-10 |
+| 23 | [Omnigent](https://github.com/omnigent-ai/omnigent) | 11.7K | – | 49.2K | Python | Framework and meta-harness that runs Claude Code, Codex, Cursor and your own agents behind one interface, with… | 2026-12-10 |
+| 24 | [VoltAgent](https://github.com/VoltAgent/voltagent) | 11.1K | +178 in 31d | 162.6K | TypeScript | Open-source TypeScript framework for agents, with built-in observability. | 2026-12-07 |
+| 25 | [Strands Agents](https://github.com/strands-agents/harness-sdk) | 9.4K | +356 in 31d | 39M | TypeScript | Model-driven SDK from AWS to build agents in a few lines. | 2026-12-10 |
+| 26 | [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) | 8.8K | +266 in 31d | 42.8M | Python | Build agents on the same harness that powers Claude Code, from Python. | 2026-12-10 |
+| 27 | [PaperOrchestra](https://github.com/google-research/paper-orchestra) | 7.5K | – | – | Python | Multi-agent framework from Google Research that writes AI research papers. | 2026-12-09 |
+| 28 | [TrueForge](https://github.com/truefoundry/trueforge) | 6.7K | – | 11.1K | TypeScript | Open-source agent harness: the runtime layer that turns an LLM into a working agent. | 2026-12-10 |
+| 29 | [AG2](https://github.com/ag2ai/ag2) | 5.1K | +65 in 31d | 250.7K | Python | Community-driven AgentOS, the continuation of the original AutoGen. | 2026-12-10 |
+| 30 | [OpenAI Agents SDK (JS)](https://github.com/openai/openai-agents-js) | 4.1K | +86 in 31d | 10M | TypeScript | The OpenAI Agents SDK for TypeScript, including voice agents. | 2026-12-10 |
+| 31 | [Claude Agent SDK (TS)](https://github.com/anthropics/claude-agent-sdk-typescript) | 1.9K | +59 in 31d | 88.5M | Shell | Build agents on the same harness that powers Claude Code, from TypeScript. | 2026-12-09 |
+| 32 | [Agent Development Kit (JS)](https://github.com/google/adk-js) | 1.5K | +53 in 31d | 2.1M | TypeScript | Google's Agent Development Kit for TypeScript. | 2026-12-10 |
+| 33 | [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | 282 | +-14.3K in 31d | 159.1K | Python | Successor to AutoGen and Semantic Kernel for building agents and multi-agent workflows in Python and .NET. | 2026-12-10 |
 
 ## Tools
 
@@ -136,86 +154,219 @@ Agent workspaces, gateways, sandboxes and observability: software around agents 
 
 | # | Tool | Stars | Growth | Downloads / 30d | Runs in | Description | Last commit |
 | ---: | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
-| 1 | [Orca](https://github.com/stablyai/orca) | 162.8K | +43.7K in 29d | – | Claude Code, Codex, OpenCode, OpenClaw | Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop, mobile or… | 2026-12-07 |
-| 2 | [CC Switch](https://github.com/farion1231/cc-switch) | 159.7K | +6.9K in 29d | – | Claude Code, Codex, OpenCode | Desktop app that manages providers, settings and MCP servers for Claude Code, Codex, OpenCode and other coding… | 2026-12-07 |
-| 3 | [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) | 60.2K | +2.3K in 29d | – | Claude Code, Codex | Serves coding CLIs such as Codex and Claude Code as an OpenAI-, Gemini- and Claude-compatible API. | 2026-12-07 |
-| 4 | [Multica](https://github.com/multica-ai/multica) | 59.4K | +4.1K in 29d | – | – | Self-hostable workspace where people and agents share tasks and work as one team. | 2026-12-07 |
-| 5 | [herdr](https://github.com/herdrdev/herdr) | 54.6K | +5.3K in 29d | – | Claude Code, Codex | Terminal workspace that runs and supervises many coding agents side by side. | 2026-12-05 |
-| 6 | [Claude Code Router](https://github.com/musistudio/claude-code-router) | 38.5K | +462 in 29d | 196.4K | Claude Code | Local gateway that routes Claude Code and other agents to the model providers you choose. | 2026-11-21 |
-| 7 | [Langfuse](https://github.com/langfuse/langfuse) | 38.3K | +987 in 25d | – | – | Open-source platform for tracing, evaluating and monitoring agents and LLM apps, built on OpenTelemetry. | 2026-12-07 |
-| 8 | [AionUi](https://github.com/iOfficeAI/AionUi) | 34.7K | +574 in 29d | – | Claude Code, Codex, Gemini CLI, OpenCode, OpenClaw | Desktop cowork app that drives OpenClaw, Hermes, Claude Code, Codex and more than 20 other CLI agents. | 2026-11-05 |
-| 9 | [Vibe Kanban](https://github.com/BloopAI/vibe-kanban) | 28.9K | +316 in 29d | 33.2K | Claude Code, Codex | Kanban board that hands tasks to Claude Code, Codex and other coding agents and lets you review what they did. | 2026-12-05 |
-| 10 | [Opik](https://github.com/comet-ml/opik) | 23.6K | +66 in 12d | 2.4M | – | Traces, evaluates and monitors LLM apps and agent workflows. | 2026-12-07 |
-| 11 | [opcode](https://github.com/winfunc/opcode) | 22.5K | +58 in 29d | – | Claude Code, Cursor | Desktop GUI for Claude Code to manage sessions, build custom agents and run them in the background. | 2026-11-06 |
-| 12 | [E2B](https://github.com/e2b-dev/E2B) | 15.2K | +149 in 12d | 14.4M | Copilot | Cloud sandboxes where agents run code and use real tools in isolation. | 2026-12-07 |
-| 13 | [Phoenix](https://github.com/Arize-ai/phoenix) | 12.6K | +149 in 12d | 519.1K | – | Arize's observability and evaluation tool for agents and LLM apps. | 2026-12-07 |
-| 14 | [Claude Code Action](https://github.com/anthropics/claude-code-action) | 10.2K | +150 in 12d | – | Claude Code | GitHub Action that runs Claude Code on pull requests and issues. | 2026-12-05 |
-| 15 | [Claude Squad](https://github.com/smtg-ai/claude-squad) | 8.9K | +71 in 12d | – | Claude Code, Codex, OpenCode | Terminal app that runs several Claude Code, Codex, OpenCode or Amp sessions in parallel, each in its own git… | 2026-11-13 |
-| 16 | [Orkas](https://github.com/Orkas-AI/Orkas) | 7.7K | – | – | Claude Code, Codex | Desktop workspace that coordinates specialist agents and runs installed coding agents such as Claude Code and… | 2026-12-06 |
-| 17 | [agentgateway](https://github.com/agentgateway/agentgateway) | 6.7K | +269 in 12d | – | – | Proxy that secures and routes traffic between agents, MCP servers and model APIs. | 2026-12-07 |
-| 18 | [Agent Barn](https://github.com/aai-labs/agent-barn) | 118 | +2 in 7d | – | OpenClaw | Self-hosted control plane that runs OpenClaw and Hermes agents on your Kubernetes cluster, connects them to… | 2026-12-07 |
-| 19 | [Open Agent API](https://openagentapi.pages.dev) | -1 | – | – | Claude Code, Codex | Self-hosted gateway that serves Codex, Claude Code, ACP agents and its own built-in agent through OpenAI-,… | – |
-| 20 | [EverythingACP](null) | -1 | – | – | – | Wraps existing CLIs and HTTP APIs as standalone ACP agents that can hand tasks to each other. macOS for now. | – |
+| 1 | [Orca](https://github.com/stablyai/orca) | 172.5K | +52.5K in 31d | – | Claude Code, Codex, OpenCode, OpenClaw | Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop, mobile or… | 2026-12-10 |
+| 2 | [CC Switch](https://github.com/farion1231/cc-switch) | 160.4K | +7.3K in 31d | – | Claude Code, Codex, OpenCode | Desktop app that manages providers, settings and MCP servers for Claude Code, Codex, OpenCode and other coding… | 2026-12-10 |
+| 3 | [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) | 60.4K | +2.4K in 31d | – | Claude Code, Codex | Serves coding CLIs such as Codex and Claude Code as an OpenAI-, Gemini- and Claude-compatible API. | 2026-12-10 |
+| 4 | [Multica](https://github.com/multica-ai/multica) | 60K | +4.6K in 31d | – | – | Self-hostable workspace where people and agents share tasks and work as one team. | 2026-12-10 |
+| 5 | [herdr](https://github.com/herdrdev/herdr) | 55.1K | +5.5K in 31d | – | Claude Code, Codex | Terminal workspace that runs and supervises many coding agents side by side. | 2026-12-05 |
+| 6 | [Claude Code Router](https://github.com/musistudio/claude-code-router) | 38.6K | +497 in 31d | 164.5K | Claude Code | Local gateway that routes Claude Code and other agents to the model providers you choose. | 2026-11-21 |
+| 7 | [Langfuse](https://github.com/langfuse/langfuse) | 38.5K | +1.1K in 28d | – | – | Open-source platform for tracing, evaluating and monitoring agents and LLM apps, built on OpenTelemetry. | 2026-12-10 |
+| 8 | [AionUi](https://github.com/iOfficeAI/AionUi) | 34.8K | +629 in 31d | – | Claude Code, Codex, Gemini CLI, OpenCode, OpenClaw | Desktop cowork app that drives OpenClaw, Hermes, Claude Code, Codex and more than 20 other CLI agents. | 2026-11-05 |
+| 9 | [Vibe Kanban](https://github.com/BloopAI/vibe-kanban) | 29K | +338 in 31d | 35.8K | Claude Code, Codex | Kanban board that hands tasks to Claude Code, Codex and other coding agents and lets you review what they did. | 2026-12-05 |
+| 10 | [Moli](https://github.com/lexmount/moli) | 25.1K | – | – | – | Light, fast headless browser for AI agents, built in Rust. | 2026-12-10 |
+| 11 | [Opik](https://github.com/comet-ml/opik) | 23.6K | +89 in 15d | 2.5M | – | Traces, evaluates and monitors LLM apps and agent workflows. | 2026-12-10 |
+| 12 | [opcode](https://github.com/winfunc/opcode) | 22.5K | +62 in 31d | – | Claude Code, Cursor | Desktop GUI for Claude Code to manage sessions, build custom agents and run them in the background. | 2026-11-06 |
+| 13 | [E2B](https://github.com/e2b-dev/E2B) | 15.2K | +187 in 15d | 15.1M | Copilot | Cloud sandboxes where agents run code and use real tools in isolation. | 2026-12-09 |
+| 14 | [Codex Security](https://github.com/openai/codex-security) | 14.7K | – | 808K | Codex | OpenAI's CLI and SDK that find, validate and fix security vulnerabilities with Codex. | 2026-12-10 |
+| 15 | [Phoenix](https://github.com/Arize-ai/phoenix) | 12.6K | +192 in 15d | 556.1K | – | Arize's observability and evaluation tool for agents and LLM apps. | 2026-12-10 |
+| 16 | [BrowserSkill](https://github.com/Tencent/BrowserSkill) | 11K | – | – | – | CLI and browser extension that let any shell-capable agent use your real, logged-in browser. | 2026-12-10 |
+| 17 | [Claude Code Action](https://github.com/anthropics/claude-code-action) | 10.3K | +190 in 15d | – | Claude Code | GitHub Action that runs Claude Code on pull requests and issues. | 2026-12-10 |
+| 18 | [Computer](https://github.com/cloudflare/computer) | 10K | – | – | – | Gives an agent a computer to work in, from Cloudflare. | 2026-12-10 |
+| 19 | [Claude Squad](https://github.com/smtg-ai/claude-squad) | 9K | +94 in 15d | – | Claude Code, Codex, OpenCode | Terminal app that runs several Claude Code, Codex, OpenCode or Amp sessions in parallel, each in its own git… | 2026-11-13 |
+| 20 | [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) | 8.7K | – | – | Claude Code, Codex, Copilot | Cost control for coding agents that learns from past runs, from Microsoft. | 2026-12-01 |
+| 21 | [Orkas](https://github.com/Orkas-AI/Orkas) | 7.7K | +32 in 5d | – | Claude Code, Codex | Desktop workspace that coordinates specialist agents and runs installed coding agents such as Claude Code and… | 2026-12-10 |
+| 22 | [LoopX](https://github.com/loopx-project/loopx) | 6.8K | – | 3.2K | Claude Code, Codex | Control plane for always-on agents that turns long goals into checked results across Codex, Claude Code and… | 2026-12-10 |
+| 23 | [agentgateway](https://github.com/agentgateway/agentgateway) | 6.8K | +347 in 15d | – | – | Proxy that secures and routes traffic between agents, MCP servers and model APIs. | 2026-12-10 |
+| 24 | [Open Connector](https://github.com/oomol-lab/open-connector) | 6.4K | – | – | – | Auth gateway that connects agents to more than 1,700 SaaS providers through an SDK, CLI, MCP, HTTP and… | 2026-12-10 |
+| 25 | [Sandstorm](https://github.com/deeplethe/sandstorm) | 6.1K | – | – | – | Runs thousands of agent sandboxes on cheap machines. | 2026-12-10 |
+| 26 | [HarnessRouter](https://github.com/HarnessRouter/harnessrouter) | 4.7K | – | – | Claude Code, Codex | Self-hosted API that runs Codex, Claude Code, Hermes and other agent harnesses behind one interface. | 2026-12-10 |
+| 27 | [Agent Barn](https://github.com/aai-labs/agent-barn) | 118 | +2 in 10d | – | OpenClaw | Self-hosted control plane that runs OpenClaw and Hermes agents on your Kubernetes cluster, connects them to… | 2026-12-10 |
+| 28 | [ProPR](https://github.com/integry/propr) | 51 | – | 1.1K | Claude Code, Codex, OpenCode | Self-hosted service that turns labeled GitHub issues into reviewed pull requests, running Claude Code, Codex,… | 2026-12-10 |
+| 29 | [Kite](https://github.com/kitedotnew/kite-agent-plugins) | 0 | – | – | Claude Code, Codex, Cursor | Hosted design canvas where Claude Code, Codex, Cursor and other MCP agents draw editable layers in the same… | 2026-11-12 |
+| 30 | [Open Agent API](https://openagentapi.pages.dev) | -1 | – | – | Claude Code, Codex | Self-hosted gateway that serves Codex, Claude Code, ACP agents and its own built-in agent through OpenAI-,… | – |
+| 31 | [EverythingACP](null) | -1 | – | – | – | Wraps existing CLIs and HTTP APIs as standalone ACP agents that can hand tasks to each other. macOS for now. | – |
 
 ## Top projects
 
-The most-starred projects from GitHub's top 100 searches for AI Agents, Claude, Claude Code and Paperclip that are not listed above. [See all 267 →](https://t-ai-labs.github.io/awesome-agents/?kind=project&sort=-stars)
+The most-starred projects from GitHub's top 100 searches for AI Agents, Claude, Claude Code and Paperclip that are not listed above. [See all 146 →](https://t-ai-labs.github.io/awesome-agents/?kind=project&sort=-stars)
 
 | # | Project | Stars | Forks | Language | Open issues | Runs in | Description | Last commit |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
-| 1 | [superpowers](https://github.com/obra/superpowers) | 334.3K | 29.9K | Shell | 217 | Paperclip | An agentic skills framework & software development methodology that works. | 2026-11-28 |
-| 2 | [ECC](https://github.com/affaan-m/ECC) | 318.2K | 46.6K | JavaScript | 121 | Claude Code, Codex, Cursor, OpenCode | The agent harness performance optimization system. Skills, instincts, memory, security,… | 2026-12-07 |
-| 3 | [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) | 239.2K | 23.8K | – | 0 | Claude Code | A single CLAUDE.md file to improve Claude Code behavior, derived from Andrej Karpathy's… | 2026-04-20 |
-| 4 | [firecrawl](https://github.com/firecrawl/firecrawl) | 217.9K | 11.6K | TypeScript | 171 | – | Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your… | 2026-12-07 |
-| 5 | [ponytail](https://github.com/DietrichGebert/ponytail) | 206.5K | 11.9K | JavaScript | 171 | Claude Code, Cursor | Makes your AI agent think like the laziest senior dev in the room. The best code is the… | 2026-11-22 |
-| 6 | [prompts.chat](https://github.com/f/prompts.chat) | 179.4K | 22.8K | MDX | 30 | – | f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community.… | 2026-12-07 |
-| 7 | [agency-agents](https://github.com/msitarzewski/agency-agents) | 173.5K | 28.4K | Shell | 41 | Paperclip | A complete AI agency at your fingertips - From frontend wizards to Reddit community… | 2026-12-03 |
-| 8 | [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 160.4K | 16.9K | Python | 50 | Claude Code, Codex, Cursor, Copilot | An AI skill that provides design intelligence for building professional UI/UX across… | 2026-12-07 |
-| 9 | [graphify](https://github.com/Graphify-Labs/graphify) | 158.1K | 15.2K | Python | 875 | Claude Code, Codex, Cursor, Gemini CLI, OpenClaw | Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable… | 2026-12-06 |
-| 10 | [awesome-llm-apps](https://github.com/Shubhamsaboo/awesome-llm-apps) | 147.2K | 21.7K | Python | 2 | – | 100+ AI Agents, Agent Skills and RAG Apps - Free and Open Source. | 2026-12-05 |
-| 11 | [system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools) | 145.1K | 34.6K | – | 91 | Claude Code, Cursor, Copilot | FULL Augment Code, Claude Code, Cluely, CodeBuddy, Comet, Cursor, Devin AI, Junie, Kiro,… | 2026-10-12 |
-| 12 | [gstack](https://github.com/garrytan/gstack) | 142.8K | 21.3K | TypeScript | 39 | Claude Code, Paperclip, Codex | Ship agent-written code you can trust: review, QA, a destructive-command guard and PRs… | 2026-12-07 |
-| 13 | [taste-skill](https://github.com/Leonxlnx/taste-skill) | 126.7K | 8.6K | JavaScript | 17 | Claude Code, Codex, Cursor | Agent skills that give coding agents taste: art direction, reference images and a browser… | 2026-12-04 |
-| 14 | [caveman](https://github.com/JuliusBrussee/caveman) | 125.4K | 7.4K | Go | 75 | Claude Code | why use many token when few token do trick. Skill + local proxy for coding agents: shorter… | 2026-12-07 |
-| 15 | [impeccable](https://github.com/pbakaus/impeccable) | 123.4K | 7.5K | Rust | 45 | – | The design vocabulary for your coding agent. Steer with polish and bolder, review with… | 2026-12-07 |
-| 16 | [agent-skills](https://github.com/addyosmani/agent-skills) | 123.2K | 12.8K | JavaScript | 51 | Claude Code, Codex, Cursor | Production-grade engineering skills for AI coding agents. | 2026-12-03 |
-| 17 | [claude-mem](https://github.com/thedotmack/claude-mem) | 122.1K | 10.7K | TypeScript | 57 | Claude Code, Codex, OpenCode, Copilot, OpenClaw | Persistent Context Across Sessions for Every Agent – Captures everything your agent does… | 2026-12-07 |
-| 18 | [Agent-Reach](https://github.com/Panniantong/Agent-Reach) | 118.1K | 10.7K | Python | 88 | Claude Code, Cursor | Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit,… | 2026-12-04 |
-| 19 | [open-design](https://github.com/nexu-io/open-design) | 111.4K | 12.5K | TypeScript | 584 | Claude Code, Codex, Cursor | The 1st Collaborative AI Design Agent Workspace. Local-first and open source. Create… | 2026-12-07 |
-| 20 | [RuView](https://github.com/ruvnet/RuView) | 106.4K | 13.9K | Rust | 80 | Claude Code | π RuView turns commodity WiFi signals into real-time spatial intelligence, vital sign… | 2026-12-07 |
-| 21 | [archify](https://github.com/tt-a1i/archify) | 105.2K | 7.2K | JavaScript | 170 | Claude Code, Codex, Cursor, OpenCode | Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10… | 2026-12-07 |
-| 22 | [autoresearch](https://github.com/karpathy/autoresearch) | 101.6K | 13.9K | Python | 54 | – | AI agents running research on single-GPU nanochat training automatically | 2026-03-26 |
-| 23 | [hyperframes](https://github.com/heygen-com/hyperframes) | 97K | 9.2K | TypeScript | 134 | Claude Code, Codex | Open-source AI video editor: edit your own footage, or create and remake any video with… | 2026-12-07 |
-| 24 | [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 95.8K | 8.1K | TypeScript | 141 | Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot | Graphs that teach > graphs that impress. Turn any code into an interactive knowledge graph… | 2026-11-25 |
-| 25 | [ragflow](https://github.com/infiniflow/ragflow) | 95.3K | 11.5K | Go | 849 | – | RAGFlow is an agent-native database: a Retrieval-Augmented Generation (RAG) engine that… | 2026-12-07 |
-| 26 | [OmniRoute](https://github.com/cheaper-inference/OmniRoute) | 92.8K | 14.6K | TypeScript | 423 | Claude Code, Codex, Cursor, Copilot | ~11.8B free tokens a month. 423 providers, 66 with free access. 284 free models. One… | 2026-12-07 |
-| 27 | [t3code](https://github.com/pingdotgg/t3code) | 92.1K | 15.8K | TypeScript | 1.6K | Claude Code, Codex | The best way to control Claude Code, Codex and more from any computer or phone | 2026-12-07 |
-| 28 | [NextChat](https://github.com/ChatGPTNextWeb/NextChat) | 89K | 58.3K | TypeScript | 707 | – | ✨ Zero-config AI chat assistant. No API key needed — sign up and instantly chat with… | 2026-10-20 |
-| 29 | [crawl4ai](https://github.com/unclecode/crawl4ai) | 88.6K | 9.3K | Python | 64 | – | Official Crawl4AI Cloud: a hosted web scraping, extraction, and search API for AI agents.… | 2026-11-30 |
-| 30 | [career-ops](https://github.com/career-ops-hq/career-ops) | 87.1K | 15.9K | JavaScript | 370 | Claude Code, Gemini CLI | Open-source AI job search agent and job finder: scan job boards, score each job 1-5… | 2026-12-07 |
+| 1 | [agency-agents](https://github.com/msitarzewski/agency-agents) | 174.1K | 28.5K | Shell | 44 | Paperclip | A complete AI agency at your fingertips - From frontend wizards to Reddit community… | 2026-12-03 |
+| 2 | [system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools) | 145.1K | 34.6K | – | 91 | Claude Code, Cursor, Copilot | FULL Augment Code, Claude Code, Cluely, CodeBuddy, Comet, Cursor, Devin AI, Junie, Kiro,… | 2026-10-12 |
+| 3 | [autoresearch](https://github.com/karpathy/autoresearch) | 101.9K | 13.9K | Python | 54 | – | AI agents running research on single-GPU nanochat training automatically | 2026-03-26 |
+| 4 | [NextChat](https://github.com/ChatGPTNextWeb/NextChat) | 89K | 58.3K | TypeScript | 707 | – | ✨ Zero-config AI chat assistant. No API key needed — sign up and instantly chat with… | 2026-10-20 |
+| 5 | [crawl4ai](https://github.com/unclecode/crawl4ai) | 88.8K | 9.3K | Python | 64 | – | Official Crawl4AI Cloud: a hosted web scraping, extraction, and search API for AI agents.… | 2026-11-30 |
+| 6 | [OpenMontage](https://github.com/OpenMontageInc/OpenMontage) | 86.9K | 11.9K | Python | 108 | Cursor, Copilot | World's first open-source, agentic video production system. 12 production pipelines, 100+… | 2026-12-09 |
+| 7 | [ai-agents-for-beginners](https://github.com/microsoft/ai-agents-for-beginners) | 82.7K | 27.1K | Jupyter Notebook | 1 | – | 18 Lessons to Get Started Building AI Agents | 2026-12-10 |
+| 8 | [Prompt-Engineering-Guide](https://github.com/dair-ai/Prompt-Engineering-Guide) | 80.7K | 8.8K | MDX | 193 | – | 🐙 Guides, papers, lessons, notebooks and resources for prompt engineering, context… | 2026-03-11 |
+| 9 | [codegraph](https://github.com/colbymchenry/codegraph) | 80K | 5.4K | TypeScript | 187 | Claude Code, Codex, Cursor, OpenCode, Copilot | Pre-indexed code knowledge graph, auto syncs on code changes, for Claude Code, Codex,… | 2026-12-10 |
+| 10 | [free-claude-code](https://github.com/Alishahryar1/free-claude-code) | 78.7K | 12.3K | Python | 374 | Claude Code, Codex, OpenCode, OpenClaw | Use Claude Code, Codex, Antigravity, VSCode, Pi, and OpenCode (and 6 other harnesses) for… | 2026-12-07 |
+| 11 | [ai-job-search](https://github.com/ai-job-search-dev/ai-job-search) | 75.4K | 23.9K | Python | 3 | Claude Code | The job search that runs on your machine. AI job application framework built on Claude… | 2026-12-07 |
+| 12 | [claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice) | 69.8K | 6.9K | HTML | 8 | Claude Code | from vibe coding to agentic engineering - practice makes claude perfect | 2026-12-10 |
+| 13 | [get-shit-done](https://github.com/gsd-build/get-shit-done) | 64.1K | 5.5K | JavaScript | 0 | Claude Code | A light-weight and powerful meta-prompting, context engineering and spec-driven… | 2026-05-31 |
+| 14 | [awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | 59.8K | 5.1K | Python | 1.5K | Claude Code | A hand-picked collection of the finest of resources for the most awesome of agents, Claude… | 2026-12-10 |
+| 15 | [Flowise](https://github.com/FlowiseAI/Flowise) | 55.6K | 25.1K | TypeScript | 699 | – | Build AI Agents, Visually | 2026-08-13 |
+| 16 | [CL4R1T4S](https://github.com/elder-plinius/CL4R1T4S) | 54.1K | 11.2K | – | 70 | Cursor | LEAKED SYSTEM PROMPTS FOR CHATGPT, CLAUDE, GEMINI, GROK, PERPLEXITY, CURSOR, LOVABLE,… | 2026-11-09 |
+| 17 | [react-bits](https://github.com/DavidHDev/react-bits) | 54K | 2.7K | JavaScript | 1 | – | The largest open-source library of animated, interactive, and customizable React & Next.js… | 2026-12-06 |
+| 18 | [new-api](https://github.com/QuantumNous/new-api) | 53.3K | 13.1K | Go | 665 | – | Open-source AI gateway. Self-hosted LLM gateway with OpenAI-, Claude- and… | 2026-12-10 |
+| 19 | [qlib](https://github.com/microsoft/qlib) | 51K | 8.1K | Python | 314 | – | Qlib is an AI-oriented Quant investment platform that aims to use AI tech to empower Quant… | 2026-12-09 |
+| 20 | [LibreChat](https://github.com/LibreChat-AI/LibreChat) | 48.1K | 9.9K | TypeScript | 550 | – | The open-source, self-hosted AI platform. Unified access to OpenAI, Claude, Gemini,… | 2026-12-10 |
+| 21 | [GPT_API_free](https://github.com/chatanywhere/GPT_API_free) | 47.5K | 2.8K | – | 2 | – | 免费大模型API，支持免费调用GPT、DeepSeek等主流模型，免费额度10000点，每日刷新！另付费价格最低官方1-2折！ | 2026-10-30 |
+| 22 | [Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) | 42.8K | 5.6K | Shell | 53 | Claude Code, Paperclip | Turn Claude Code into a full game dev studio — 49 AI agents, 75 workflow skills, and a… | 2026-11-09 |
+| 23 | [ToolJet](https://github.com/ToolJet/ToolJet) | 41.4K | 5.5K | HTML | 372 | Claude Code, Codex, Cursor | Open-source foundation of ToolJet AI - the enterprise app generation platform for internal… | 2026-12-10 |
+| 24 | [500-AI-Agents-Projects](https://github.com/ashishpatel26/500-AI-Agents-Projects) | 41.3K | 7.4K | Python | 8 | – | The 500 AI Agents Projects is a curated collection of AI agent use cases across various… | 2026-11-24 |
+| 25 | [ai-website-cloner-template](https://github.com/JCodesMore/ai-website-cloner-template) | 41K | 6.1K | TypeScript | 4 | Claude Code | Clone any website with one command using AI coding agents | 2026-12-10 |
+| 26 | [PageIndex](https://github.com/VectifyAI/PageIndex) | 40.9K | 3.5K | Python | 60 | – | 📑 PageIndex: Document Index for Vectorless, Reasoning-based RAG | 2026-12-10 |
+| 27 | [tidb](https://github.com/pingcap/tidb) | 40.8K | 6.3K | Go | 5.7K | – | TiDB is built for agentic workloads that grow unpredictably, with ACID guarantees and… | 2026-12-10 |
+| 28 | [mindshub](https://github.com/mindsdb/mindshub) | 39.9K | 6.2K | Makefile | 4 | Codex | The unified workspace where open-source models get things done for you. | 2026-11-25 |
+| 29 | [UI-TARS-desktop](https://github.com/bytedance/UI-TARS-desktop) | 39.6K | 4.1K | TypeScript | 352 | – | The Open-Source Multimodal AI Agent Stack: Connecting Cutting-Edge AI Models and Agent… | 2026-10-09 |
+| 30 | [dokploy](https://github.com/Dokploy/dokploy) | 39K | 3.3K | TypeScript | 590 | – | Open Source Alternative to Vercel, Netlify and Heroku. | 2026-12-10 |
+
+## Skills
+
+The repositories with the most-starred skills. [See all 6,669 skills →](https://t-ai-labs.github.io/awesome-agents/?kind=skill&sort=-stars)
+
+| # | Repository | Stars | Growth | Skills | For example | Last commit |
+| ---: | :--- | ---: | ---: | ---: | :--- | :--- |
+| 1 | [Superpowers](https://github.com/obra/superpowers) | 336K | +21.1K in 31d | 15 | Brainstorming, Diagnosing Superpowers, Dispatching Parallel Agents | 2026-12-10 |
+| 2 | [ECC](https://github.com/affaan-m/ECC) | 320.8K | +20.9K in 31d | 30 | API Design, Backend Patterns, Coding Standards | 2026-12-10 |
+| 3 | [Andrej Karpathy Skills](https://github.com/multica-ai/andrej-karpathy-skills) | 239.9K | +8.7K in 31d | 1 | Karpathy Guidelines | 2026-04-20 |
+| 4 | [Firecrawl](https://github.com/firecrawl/firecrawl) | 219K | +19K in 31d | 5 | Firecrawl Build Interact, Firecrawl Build Onboarding, Firecrawl Build Scrape | 2026-12-10 |
+| 5 | [Ponytail](https://github.com/DietrichGebert/ponytail) | 208.5K | +21.1K in 31d | 6 | Ponytail Audit, Ponytail Debt, Ponytail Gain | 2026-12-10 |
+| 6 | [Skills](https://github.com/anthropics/skills) | 206.7K | – | 19 | Academy Guide, Algorithmic Art, Brand Guidelines | 2026-12-04 |
+| 7 | [Prompts.chat](https://github.com/f/prompts.chat) | 179.8K | +3.1K in 31d | 2 | Prompt Lookup, Skill Lookup | 2026-12-10 |
+| 8 | [Dify](https://github.com/langgenius/dify) | 162.8K | +2K in 31d | 1 | Difyctl | 2026-12-10 |
+| 9 | [UI UX Pro Max Skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 162.2K | +15K in 31d | 6 | Banner Design, Brand, Design System | 2026-12-10 |
+| 10 | [Graphify](https://github.com/Graphify-Labs/graphify) | 159.5K | +14.6K in 31d | 1 | Graphify | 2026-12-09 |
+| 11 | [Awesome LLM Apps](https://github.com/Shubhamsaboo/awesome-llm-apps) | 147.6K | +3.3K in 31d | 13 | Advisor Orchestrator Worker, Commit Archaeologist, Dependency Doctor | 2026-12-08 |
+| 12 | [Gstack](https://github.com/garrytan/gstack) | 143.4K | +2.5K in 31d | 30 | Gstack, Autoplan, Benchmark Models | 2026-12-10 |
+| 13 | [Taste Skill](https://github.com/Leonxlnx/taste-skill) | 128K | +15.6K in 31d | 1 | Design Taste Frontend | 2026-12-04 |
+| 14 | [Caveman](https://github.com/JuliusBrussee/caveman) | 126K | +7.5K in 31d | 22 | Cavecrew, Caveman Compress, Caveman Stats | 2026-12-08 |
+| 15 | [Impeccable](https://github.com/pbakaus/impeccable) | 125K | +18.4K in 31d | 1 | Impeccable | 2026-12-10 |
+| 16 | [Agent Skills](https://github.com/addyosmani/agent-skills) | 124K | +9.6K in 31d | 26 | Accessibility Engineering, API And Interface Design, Browser Testing With Devtools | 2026-12-03 |
+| 17 | [Claude Mem](https://github.com/thedotmack/claude-mem) | 122.5K | +7.3K in 31d | 29 | Agent Cost Report, Claude Mem Install, Mem Search | 2026-12-10 |
+| 18 | [Paperclip](https://github.com/paperclipai/paperclip) | 120.9K | +8.4K in 31d | 30 | Delegate Work, Follow Up Results, Review My Team | 2026-12-10 |
+| 19 | [Agent-Reach](https://github.com/Panniantong/Agent-Reach) | 119.3K | +8.8K in 31d | 1 | Agent Reach | 2026-12-04 |
+| 20 | [Open Design](https://github.com/nexu-io/open-design) | 111.8K | +5.1K in 31d | 30 | Aster Atelier, Audio Jingle, Blog Post | 2026-12-10 |
+| 21 | [Archify](https://github.com/tt-a1i/archify) | 107.4K | +12.4K in 31d | 2 | Archify Pr, Archify | 2026-12-10 |
+| 22 | [RuView](https://github.com/ruvnet/RuView) | 106.9K | +3.7K in 31d | 10 | Ruview Advanced Sensing, Ruview Applications, Ruview CLI API | 2026-12-10 |
+| 23 | [Hyperframes](https://github.com/heygen-com/hyperframes) | 98.4K | +16.9K in 31d | 16 | Canopy Part Title, Code Slice Hero, Cuboid Carousel | 2026-12-10 |
+| 24 | [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | 96.1K | +4.4K in 31d | 9 | Understand Chat, Understand Dashboard, Understand Diff | 2026-12-08 |
+| 25 | [T3code](https://github.com/pingdotgg/t3code) | 95.8K | +33.5K in 24d | 1 | T3 Workflows | 2026-12-10 |
+| 26 | [Ragflow](https://github.com/infiniflow/ragflow) | 95.4K | +1.6K in 31d | 3 | Ragflow Deploy, Ragflow MCP, Ragflow Python SDK | 2026-12-10 |
+| 27 | [OmniRoute](https://github.com/cheaper-inference/OmniRoute) | 93.4K | +7.5K in 31d | 30 | CLI A2a, CLI Backup Sync, CLI Batches | 2026-12-10 |
+| 28 | [Career Ops](https://github.com/career-ops-hq/career-ops) | 87.8K | +6.4K in 31d | 1 | Career Ops | 2026-12-10 |
+| 29 | [Ruflo](https://github.com/ruvnet/ruflo) | 84K | +2.7K in 31d | 30 | Ruflo, Coordinate Ruflo Swarm, Federation Audit | 2026-12-10 |
+| 30 | [Last30days Skill](https://github.com/mvanhorn/last30days-skill) | 83.2K | +16.1K in 31d | 1 | Last30days | 2026-12-10 |
+
+## Plugins
+
+Claude Code plugin marketplaces with the most stars. The site marks plugins that send data, call the internet, carry tracking links or run hooks, and its Hide filter leaves them out. [See all 1,136 plugins →](https://t-ai-labs.github.io/awesome-agents/?kind=plugin&sort=-stars)
+
+- [superpowers-dev](https://github.com/obra/superpowers): 1 plugin, ★ 336K
+- [ecc](https://github.com/affaan-m/ECC): 1 plugin, ★ 320.8K
+- [karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills): 1 plugin, ★ 239.9K
+- [ponytail](https://github.com/DietrichGebert/ponytail): 1 plugin, ★ 208.5K
+- [anthropic-agent-skills](https://github.com/anthropics/skills): 5 plugins, ★ 206.7K
+- [prompts.chat](https://github.com/f/prompts.chat): 1 plugin, ★ 179.8K
+- [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill): 1 plugin, ★ 162.2K
+- [graphify](https://github.com/Graphify-Labs/graphify): 1 plugin, ★ 159.5K
+- [gstack](https://github.com/garrytan/gstack): 1 plugin, ★ 143.4K
+- [taste-skill](https://github.com/Leonxlnx/taste-skill): 1 plugin, ★ 128K
+- [caveman](https://github.com/JuliusBrussee/caveman): 1 plugin, ★ 126K
+- [impeccable](https://github.com/pbakaus/impeccable): 1 plugin, ★ 125K
+- [thedotmack](https://github.com/thedotmack/claude-mem): 1 plugin, ★ 122.5K
+- [open-design](https://github.com/nexu-io/open-design): 1 plugin, ★ 111.8K
+- [ruview](https://github.com/ruvnet/RuView): 1 plugin, ★ 106.9K
+- [hyperframes](https://github.com/heygen-com/hyperframes): 2 plugins, ★ 98.4K
+- [understand-anything](https://github.com/Egonex-AI/Understand-Anything): 1 plugin, ★ 96.1K
+- [career-ops](https://github.com/career-ops-hq/career-ops): 1 plugin, ★ 87.8K
+- [ruflo](https://github.com/ruvnet/ruflo): 4 plugins, ★ 84K
+- [last30days-skill](https://github.com/mvanhorn/last30days-skill): 1 plugin, ★ 83.2K
+
+## Mods
+
+Claude Code plugins whose hooks module changes Claude Code itself, one per repository. [See all 48 mods →](https://t-ai-labs.github.io/awesome-agents/?kind=mod&sort=-stars)
+
+- [Claude Mem](https://github.com/thedotmack/claude-mem): Persistent memory for Claude Code: the next session starts where the last one left off. · ★ 122.5K
+- [Ruview Live](https://github.com/ruvnet/RuView): Claude Code mod: /ruview opens a live pane with your CSI nodes (ESP32, Realtek) and ESPHome radar (presence, distance, device-reported vitals), refreshed on a timer, plus a one-line status. Read-only; ships inside @ruvnet/ruview. · ★ 106.9K
+- [Ruflo DeepSeek Harness](https://github.com/ruvnet/ruflo): DeepSeek model harness with focused agents, commands, and skills for swarm-backed reasoning workflows · ★ 84K
+- [Headroom Snip](https://github.com/headroomlabs-ai/headroom): Claude Code mod: watch Headroom snip tokens off every request, with an animated band, a /headroom log and a running total. · ★ 81.8K
+- [Claude Security](https://github.com/anthropics/claude-plugins-official): Find and fix vulnerabilities before attackers exploit them. A team of agents maps your code, hunts for exploitable flaws and challenges every finding, so you spend your time on real bugs. Get patches analyzed by a panel of agents, and apply them when you choose. · ★ 49.6K
+- [Oh My Claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode): Claude Code native multi-agent orchestration with intelligent model routing across agents and skills. Zero learning curve. Maximum power. · ★ 41.3K
+- [Plannotator](https://github.com/backnotprop/plannotator): Interactive Plan Review: Mark up and refine your plans using a UI, easily share for team collaboration, automatically integrates with plan mode hooks. · ★ 17.1K
+- [Ads Cockpit](https://github.com/AgriciDaniel/claude-ads): Optional local Paid Ads workbench for runs, evidence, inputs, comparison, and report receipts. Enabled separately. · ★ 11.7K
+- [Mobile MCP](https://github.com/mobile-next/mobile-mcp): Mobile automation for AI agents on Android and iOS · ★ 11.3K
+- [Terminal Browser](https://github.com/zenbu-labs/terminal-browser): A browser running directly inside claude code. Preview websites, view HTML documents, and let your agent control the built in browser. · ★ 5.3K
+- [Task Observer Flush](https://github.com/rebelytics/one-skill-to-rule-them-all): Turn-end guard for task-observer (experimental): notes a turn that used tools and wrote nothing to the observation log or checkpoints.log, and reminds the next turn to flush. · ★ 4.2K
+- [Token Optimizer](https://github.com/alexgreensh/token-optimizer): Audit, fix, and monitor Claude Code context window usage. Find the ghost tokens. · ★ 3.3K
+- [Clipy Record](https://github.com/clipy-recorder/clipy): A Record button above the prompt. Show Claude your screen and talk it through, press stop, and Claude reads the recording and gets to work. · ★ 2.3K
+- [Reflect Mod](https://github.com/BayramAnnakov/claude-reflect): claude-reflect as a Claude Code mod (early access): checks each short prompt with a model, saves rules from a band above the prompt · ★ 2K
+- [Shared Session](https://github.com/Paradigm-Study/claude-share): Share a Claude Code session with a link; teammates join from their own Claude Code and talk to it · ★ 1.4K
+- [Caliber Jev Compaction](https://github.com/caliber-ai-org/ai-setup): Verbatim Jev-guided compaction for Claude Code sessions — scores tool calls with TypeSafe's Jev model and drops stale ones instead of summarizing. · ★ 1.3K
+- [Lot Map](https://github.com/alexeyw/lot-map): A live map of Claude Code's work, drawn beside the chat · ★ 1.3K
+- [Reports](https://github.com/data-goblin/power-bi-agentic-development): Build, format, optimize, and review interactive Power BI reports. · ★ 1.1K
+
+## MCP servers
+
+The most-starred MCP servers, one per repository. [See all 558 MCP servers →](https://t-ai-labs.github.io/awesome-agents/?kind=mcp&sort=-stars)
+
+| # | MCP server | Stars | Growth | Downloads / 30d | Runs as | Description | Last commit |
+| ---: | :--- | ---: | ---: | ---: | ---: | :--- | :--- |
+| 1 | [REA](https://github.com/morluto/rea) | 495.7K | +49.9K in 31d | 1.3M | npm | Reverse engineer anything from your terminal or agent with one CLI and MCP server. | 2026-12-10 |
+| 2 | [N8n](https://github.com/n8n-io/n8n) | 213.7K | – | – | – | Fair-code workflow automation platform with native AI capabilities. Combine visual… | 2026-12-10 |
+| 3 | [AutoGPT](https://github.com/Significant-Gravitas/AutoGPT) | 188.4K | +461 in 31d | – | hosted | Find, build and run your AutoGPT agents from any AI assistant. | 2026-12-10 |
+| 4 | [Browser Use](https://github.com/browser-use/browser-use) | 123.2K | +2.8K in 31d | 8.3M | hosted, PyPI | Stealth browser infrastructure for AI agents: run web tasks, fill forms, extract data. | 2026-12-09 |
+| 5 | [Scrapling MCP Server](https://github.com/D4Vinci/Scrapling) | 108.9K | – | 1.5M | PyPI, Docker | Web scraping with stealth HTTP, real browsers, and Cloudflare bypass. CSS selectors… | 2026-12-08 |
+| 6 | [HyperFrames by HeyGen](https://github.com/heygen-com/hyperframes) | 98.4K | +16.9K in 31d | – | hosted | Official HyperFrames by HeyGen: the best AI video editor in chat. Captions, motion… | 2026-12-10 |
+| 7 | [Memory](https://github.com/modelcontextprotocol/servers) | 92.7K | – | 1.1M | npm | Persistent memory for an assistant, stored as a knowledge graph of entities and relations | 2026-12-10 |
+| 8 | [World Monitor](https://github.com/koala73/worldmonitor) | 92.2K | – | – | hosted | Real-time global intelligence on conflict, markets, energy, trade, shipping and cyber. 108… | 2026-12-10 |
+| 9 | [Ruflo](https://github.com/ruvnet/ruflo) | 84K | +2.7K in 31d | 286K | npm | Agent teams, swarms, memory and hooks for Claude Code and Codex, served over MCP. | 2026-12-10 |
+| 10 | [Netdata](https://github.com/netdata/netdata) | 81.9K | – | – | hosted | Real-time infrastructure monitoring with metrics, logs, alerts, and ML-based anomaly… | 2026-12-10 |
+| 11 | [Front-End Checklist](https://github.com/thedaviddias/Front-End-Checklist) | 75K | +293 in 31d | – | hosted | Review frontend code and live pages against 386 quality-gated web development rules. | 2026-12-06 |
+| 12 | [Context7](https://github.com/upstash/context7) | 66.2K | +1.8K in 31d | 5.7M | hosted, npm, bundle | Up-to-date docs for AI agents | 2026-12-10 |
+| 13 | [TrendRadar](https://github.com/sansan0/TrendRadar) | 64.3K | – | – | – | ⭐AI-driven public opinion & trend monitor with multi-platform aggregation, RSS, web… | 2026-12-06 |
+| 14 | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | 63.3K | – | 12.3M | npm | MCP server for Chrome DevTools | 2026-12-10 |
+| 15 | [Tldraw](https://github.com/tldraw/tldraw) | 51.8K | – | – | hosted | Draw and visually collaborate with your agents on tldraw's canvas. | 2026-12-10 |
+| 16 | [Metabase](https://github.com/metabase/metabase) | 50.9K | – | – | hosted | Lets AI clients search, explore, query, and visualize data in a Metabase instance. | 2026-12-10 |
+| 17 | [Codebase Memory](https://github.com/DeusData/codebase-memory-mcp) | 49.9K | +1.5K in 31d | 8.5K | npm, PyPI, bundle | Local code intelligence connecting code, docs and infrastructure for developers and AI… | 2026-12-10 |
+| 18 | [Reactive Resume](https://github.com/reactive-resume/reactive-resume) | 46.5K | – | – | – | A one-of-a-kind resume builder that keeps your privacy in mind. Completely secure,… | 2026-12-07 |
+| 19 | [CCXT](https://github.com/ccxt/ccxt) | 45.2K | – | 2.1K | npm | Official CCXT MCP server - Market data and trading across 100+ exchanges and prediction… | 2026-12-10 |
+| 20 | [MCP Server](https://github.com/HeyPuter/puter) | 44.4K | – | – | hosted | Puter MCP enables AI tools to interact with Puter: manage files, websites, workers, and… | 2026-12-10 |
+| 21 | [PostHog](https://github.com/PostHog/posthog) | 41.5K | +766 in 31d | – | hosted | Query analytics, manage feature flags and experiments, and investigate errors in PostHog. | 2026-12-10 |
+| 22 | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | 40.9K | – | 46.7M | npm | Playwright Tools for MCP | 2026-12-10 |
+| 23 | [Next AI Draw.io](https://github.com/DayuanJiang/next-ai-draw-io) | 37.5K | +677 in 31d | 145.3K | npm | draw.io diagrams your AI agent draws on a live browser canvas that you can also edit by… | 2026-12-10 |
+| 24 | [changedetection.io (official)](https://github.com/dgtlmoon/changedetection.io) | 36.3K | – | – | hosted | Official changedetection.io MCP: web page change tracking, back-in-stock and price alerts. | 2026-12-10 |
+| 25 | [GitHub](https://github.com/github/github-mcp-server) | 35.1K | – | – | hosted, Docker | Connect AI assistants to GitHub - manage repos, issues, PRs, and workflows through natural… | 2026-12-10 |
+| 26 | [Dbx](https://github.com/t8y2/dbx) | 32.9K | – | 28.9K | npm | Query databases from AI agents using connections configured in DBX. | 2026-12-10 |
+| 27 | [Serena MCP: the IDE for your agent](https://github.com/oraios/serena) | 32.1K | +876 in 31d | 132.9K | PyPI | A powerful toolkit for coding, providing semantic retrieval and editing capabilities. | 2026-12-10 |
+| 28 | [Gpt Researcher](https://github.com/assafelovic/gpt-researcher) | 31.1K | – | – | – | An autonomous agent that conducts deep research on any data using any LLM providers | 2026-11-28 |
+| 29 | [Sim](https://github.com/simstudioai/sim) | 30.3K | – | – | hosted | Build, deploy, and manage AI agents in Sim: workflows, tables, knowledge bases, files, and… | 2026-12-10 |
+| 30 | [OpenSEO](https://github.com/every-app/open-seo) | 30.3K | – | – | hosted | Keyword research, site audits, rank tracking and AI visibility for your AI agent. | 2026-12-09 |
 
 ## Subagents and roles
 
 **Claude Code subagent collections**
 
-- [wshobson/agents](https://github.com/wshobson/agents): 199 subagents, ★ 43.3K
-- [Awesome Claude Code Subagents](https://github.com/VoltAgent/awesome-claude-code-subagents): 166 subagents, ★ 27K
+- [wshobson/agents](https://github.com/wshobson/agents): 199 subagents, ★ 43.4K
+- [Awesome Claude Code Subagents](https://github.com/VoltAgent/awesome-claude-code-subagents): 166 subagents, ★ 27.1K
 - [Awesome Claude Agents](https://github.com/vijaythecoder/awesome-claude-agents): 32 subagents, ★ 4.4K
-- [Build with Claude](https://github.com/davepoon/buildwithclaude): 222 subagents, ★ 3.8K
+- [Build with Claude](https://github.com/davepoon/buildwithclaude): 222 subagents, ★ 3.9K
 - [Claude Code Sub-Agents](https://github.com/lst97/claude-code-sub-agents): 36 subagents, ★ 1.7K
 - [Claude Code Subagents](https://github.com/0xfurai/claude-code-subagents): 139 subagents, ★ 1K
 
 **Paperclip companies with the most-starred source projects** ([all companies](https://t-ai-labs.github.io/awesome-paperclip-companies/))
 
-- [Superpowers Dev Shop](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/superpowers/): 4 roles, ★ 334.3K
-- [Agency Agents](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/agency-agents/): 167 roles, ★ 173.5K
-- [GStack](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/gstack/): 5 roles, ★ 142.8K
-- [K-Dense Science Lab](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/kdense-science-lab/): 54 roles, ★ 59.9K
-- [Donchitos Game Studio](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/donchitos-game-studio/): 49 roles, ★ 42.5K
-- [Product Compass Consulting](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/product-compass-consulting/): 48 roles, ★ 28.6K
+- [Superpowers Dev Shop](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/superpowers/): 4 roles, ★ 336K
+- [Agency Agents](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/agency-agents/): 167 roles, ★ 174.1K
+- [GStack](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/gstack/): 5 roles, ★ 143.4K
+- [K-Dense Science Lab](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/kdense-science-lab/): 54 roles, ★ 60.2K
+- [Donchitos Game Studio](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/donchitos-game-studio/): 49 roles, ★ 42.8K
+- [Product Compass Consulting](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/product-compass-consulting/): 48 roles, ★ 28.7K
 - [MiniMax Studio](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/minimax-studio/): 5 roles, ★ 14K
-- [Fullstack Forge](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/fullstack-forge/): 49 roles, ★ 12.6K
-- [Trail of Bits Security](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/trail-of-bits-security/): 28 roles, ★ 8.7K
+- [Fullstack Forge](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/fullstack-forge/): 49 roles, ★ 12.7K
+- [Trail of Bits Security](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/trail-of-bits-security/): 28 roles, ★ 8.8K
 - [ClawTeam Capital](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/clawteam-capital/): 7 roles, ★ 5.6K
 - [ClawTeam Engineering](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/clawteam-engineering/): 5 roles, ★ 5.6K
 - [ClawTeam Research Lab](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/clawteam-research-lab/): 4 roles, ★ 5.6K
@@ -229,9 +380,13 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 - **Runtimes**, **frameworks** and **tools** are picked by hand in [`data/runtimes.json`](data/runtimes.json), [`data/frameworks.json`](data/frameworks.json) and [`data/tools.json`](data/tools.json).
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [`data/rankings.json`](data/rankings.json).
+- **Skills** and **plugins** come from repositories with the GitHub topics in [`data/skills.json`](data/skills.json), and from the top projects, that hold a `SKILL.md` or a `.claude-plugin/marketplace.json`. Repositories need 1,000 stars, and each adds up to 30 skills and 30 plugins.
+- **Mods** are plugins whose `hooks/hooks.json` names a hooks module. They are found like plugins, and also by the GitHub topics in [`data/mods.json`](data/mods.json) and by searching GitHub for such `hooks.json` files. Their repositories need 1,000 stars as well.
+- **MCP servers** come from the [official MCP registry](https://registry.modelcontextprotocol.io) and from repositories with the GitHub topics in [`data/mcp.json`](data/mcp.json). Their repositories need 1,000 stars, and each adds up to 30 servers. Registry repositories with fewer than half that many stars are checked once a week, so one that passes the bar can take up to a week to show up. The registry supplies the packages and hosted addresses the install commands are built from.
+- **Checks** read each plugin's hook scripts, a mod's hooks module, and its agent, skill and command files for calls to the internet and tracking links. Corrections by hand go in [`data/checks.json`](data/checks.json).
 - **Growth** is measured from star snapshots kept in [`data/history.json`](data/history.json), because GitHub no longer shares when a star was given. **Activity** counts weekly commits on the default branch; **downloads** come from npm and PyPI.
 
-"Runs in" is exact for roles, subagents, runtimes and adapters. For tools and projects it is read from their description and topics.
+"Runs in" is exact for roles, subagents, runtimes, adapters and plugins. MCP servers are listed for every agent here that speaks MCP. Skills follow the open Agent Skills format, so they are listed for every agent the skills CLI installs into. For tools and projects it is read from their description and topics.
 
 ## Suggest an agent
 
@@ -243,4 +398,4 @@ Two rules decide what is listed. Repositories with at least 1,000 stars are foun
 
 The code of this list is under the [MIT license](LICENSE). Names and descriptions belong to their authors and stay under their licenses; each entry links its source.
 
-<sub>Updated December 7, 2026.</sub>
+<sub>Updated December 10, 2026.</sub>
