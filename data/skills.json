@@ -1,5 +1,5 @@
 {
-  "topics": ["agent-skills", "claude-skills", "claude-code-skills", "agentskills", "skills", "skill", "codex-skills", "claude-code-plugin", "claude-plugin", "claude-code-plugins"],
+  "topics": ["agent-skills", "agent-skill", "claude-skills", "claude-code-skills", "agentskills", "skills", "skill", "codex-skills", "claude-code-plugin", "claude-plugin", "claude-code-plugins"],
   "minStars": 1000,
   "perRepo": 30,
   "extra": ["akii-technologies-ltd/akii-seo-ai-search-optimizer"]

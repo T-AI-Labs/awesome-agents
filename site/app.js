@@ -95,15 +95,15 @@ const GROUPS = [
   {
     id: 'extend',
     label: 'Skills, plugins & MCP',
-    all: 'Skills, plugins and MCP servers in one ranking. Pick a kind to compare like with like.',
-    noun: ['skill, plugin or MCP server', 'skills, plugins and MCP servers'],
+    all: 'Skills, plugins, mods and MCP servers in one ranking. Pick a kind to compare like with like.',
+    noun: ['skill, plugin, mod or MCP server', 'skills, plugins, mods and MCP servers'],
     bundles: true,
   },
   {
     id: 'build',
-    label: 'Frameworks & tools',
-    all: 'Frameworks, tools and adapters in one ranking. Pick a kind to compare like with like.',
-    noun: ['framework, tool or adapter', 'frameworks, tools and adapters'],
+    label: 'Runtimes & tools',
+    all: 'Runtimes, adapters, frameworks and tools in one ranking. Pick a kind to compare like with like.',
+    noun: ['runtime, adapter, framework or tool', 'runtimes, adapters, frameworks and tools'],
   },
 ]
 const groupOf = Object.fromEntries(GROUPS.map(group => [group.id, group]))
@@ -184,7 +184,7 @@ const installOf = agent => {
     ]
   }
 
-  if (agent.kind === 'plugin') {
+  if (isPluginKind(agent.kind)) {
     return [
       { label: 'Add the marketplace in Claude Code', command: `/plugin marketplace add ${agent.repo}` },
       { label: 'Then install the plugin', command: `/plugin install ${agent.plugin.name}@${agent.plugin.marketplace}` },
@@ -194,8 +194,10 @@ const installOf = agent => {
   return []
 }
 
+const isPluginKind = kind => kind === 'plugin' || kind === 'mod'
+
 // Paths in checks are relative to the skill's repository or to the plugin's folder.
-const checksRootOf = agent => (agent.kind === 'plugin'
+const checksRootOf = agent => (isPluginKind(agent.kind)
   ? agent.file.replace('/tree/', '/blob/').replace(/\/?$/, '/')
   : agent.file.replace(/(\/blob\/[^/]+\/).*$/, '$1'))
 
@@ -236,7 +238,7 @@ for (const agent of agents) {
   groups.get(key).push(agent)
 }
 
-// One big project would otherwise fill the first pages, so Popular takes the best-known agent of each project before the second.
+// One big project would otherwise fill the first pages, so Trending and Popular take the best-known agent of each project before the second.
 for (const group of groups.values()) {
   group
     .sort((a, b) => GENERIC.test(`${a.name} ${a.title ?? ''}`) - GENERIC.test(`${b.name} ${b.title ?? ''}`) || hashOf(a.id) - hashOf(b.id))
@@ -244,6 +246,7 @@ for (const group of groups.values()) {
 }
 
 const SORTS = {
+  trending: { label: 'Trending', value: agent => agent.growthRate, descending: true, tiered: true },
   popular: { label: 'Popular', compare: (a, b) => a.tier - b.tier || b.stars - a.stars || b.dl - a.dl },
   stars: { label: 'Most stars', value: agent => agent.stars, descending: true },
   growth: { label: 'Fastest growing', value: agent => agent.growthRate, descending: true },
@@ -269,6 +272,7 @@ const sorter = () => {
   return (a, b) => {
     const [left, right] = [sort.value(a), sort.value(b)]
 
+    if (sort.tiered && a.tier !== b.tier) return a.tier - b.tier
     if (missing(left) !== missing(right)) return missing(left) ? 1 : -1
 
     return (left < right ? -1 : left > right ? 1 : 0) * direction || b.stars - a.stars || a.name.localeCompare(b.name)
@@ -318,6 +322,16 @@ const matches = (agent, filter, skip = []) => {
   return filter.words.every(word => agent.haystack.includes(word))
 }
 
+const squash = text => text.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+const relevance = (agent, words) => {
+  if (squash(agent.name) === squash(words.join(''))) return 0
+
+  const named = `${agent.name} ${agent.title ?? ''} ${agent.repo ?? ''}`.toLowerCase()
+
+  return words.every(word => named.includes(word)) ? 1 : 2
+}
+
 const filterOf = () => ({ ...state, words: state.query.toLowerCase().split(/\s+/).filter(Boolean) })
 
 const countBy = (skip, key) => {
@@ -358,7 +372,7 @@ const fromLine = agent => {
   if (agent.kind === 'subagent') return `${agent.from.name} · ${agent.repo}`
   if (agent.kind === 'adapter') return agent.packages.npm
   if (agent.kind === 'skill') return `${agent.from.name} · ${agent.repo}`
-  if (agent.kind === 'plugin') return `${agent.from.name} marketplace · ${agent.repo}`
+  if (isPluginKind(agent.kind)) return `${agent.from.name} marketplace · ${agent.repo}`
   if (agent.kind === 'mcp') return agent.registry ?? agent.repo
   return agent.repo ?? ''
 }
@@ -398,7 +412,7 @@ const COLUMNS = {
     title: 'GitHub stars of the repository. Roles, subagents, skills and plugins show the stars of the repository they come from.',
     cell: agent => el('td', { class: 'num', 'data-label': 'Stars', 'data-stars': agent.stars >= 0 ? agent.repo : undefined }, agent.stars >= 0 ? el('span', { title: `${whole.format(agent.stars)} stars on ${agent.repo}` }, compact.format(agent.stars)) : none('Not on GitHub')),
   },
-  growth: { label: 'Growth', sort: 'growth', num: true, title: 'Stars gained since our earliest snapshot in the past month', cell: agent => el('td', { class: 'num', 'data-label': 'Growth' }, growthCell(agent)) },
+  growth: { label: 'Trending', sort: 'trending', num: true, title: 'Stars gained since our earliest snapshot in the past month', cell: agent => el('td', { class: 'num', 'data-label': 'Trending' }, growthCell(agent)) },
   downloads: {
     label: 'Downloads',
     sort: 'downloads',
@@ -455,7 +469,7 @@ const renderHead = () => {
 
     if (column.static) return el('th', { scope: 'col', class: `${classes} static` }, column.label)
 
-    const active = state.sort === column.sort
+    const active = state.sort === column.sort || (state.sort === 'growth' && column.sort === 'trending')
 
     return el('th', { scope: 'col', class: classes, title: column.title, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
       el('button', { type: 'button', onclick: () => sortBy(column.sort) }, column.label, el('span', { class: 'arrow', 'aria-hidden': 'true' }, active ? (state.descending ? '↓' : '↑') : '')))
@@ -491,7 +505,7 @@ const toggle = (key, id) => {
 
 const setKind = id => {
   state.kind = id
-  if (state.sort === 'downloads' && !PACKAGED.has(id) && id !== 'all') state.sort = 'popular'
+  if (state.sort === 'downloads' && !PACKAGED.has(id) && id !== 'all') state.sort = DEFAULTS.sort
   changed()
 }
 
@@ -643,7 +657,7 @@ const flipped = new Set()
 let collapsed = localStorage.getItem('collapse-groups') === '1'
 
 // Stars belong to a repository, not to one skill, so skills and plugins rank as one row per repository.
-const BUNDLED = new Set(['skill', 'plugin'])
+const BUNDLED = new Set(['skill', 'plugin', 'mod'])
 const bundle = entries => {
   const byKey = new Map()
 
@@ -751,16 +765,22 @@ const syncUrl = () => {
 }
 
 const render = () => {
-  if (state.list === 'any' && state.sort === 'rank') state.sort = 'popular'
+  if (state.list === 'any' && state.sort === 'rank') state.sort = DEFAULTS.sort
 
   const filter = filterOf()
 
   list = agents.filter(agent => matches(agent, filter)).sort(sorter())
   matched = list.length
   if (groupOf[state.group].bundles) {
-    const compare = state.sort === 'popular' ? (a, b) => b.stars - a.stars || a.name.localeCompare(b.name) : sorter()
+    const compare = sorter()
 
     list = bundle(list).sort((a, b) => compare(a.lead ?? a, b.lead ?? b))
+  }
+  // A search also matches every entry that runs in a host of that name, so the entry itself would sink below them.
+  if (filter.words.length > 0 && (state.sort === 'popular' || state.sort === 'trending')) {
+    const relevanceOf = item => Math.min(...(item.members ?? [item]).map(agent => relevance(agent, filter.words)))
+
+    list.sort((a, b) => relevanceOf(a) - relevanceOf(b))
   }
   renderGroups()
   renderFacets()
@@ -774,7 +794,8 @@ const render = () => {
   const [one, many] = state.kind === 'all' ? groupOf[state.group].noun : [inText(kindOf[state.kind].one), inText(kindOf[state.kind].label)]
   const inGroup = agents.filter(agent => inGroupOf(agent, state.group)).length
 
-  $('count').replaceChildren(el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}${matched < inGroup && state.kind === 'all' ? ` of ${whole.format(inGroup)}` : ''}${matched > list.length ? ` from ${whole.format(list.length)} repositories` : ''}${state.sort !== 'popular' ? `, by ${SORTS[state.sort].label.toLowerCase()}` : ''}`)
+  $('count').title = `${whole.format(matched)} ${matched === 1 ? one : many}${matched < inGroup && state.kind === 'all' ? ` of ${whole.format(inGroup)}` : ''}${matched > list.length ? ` from ${whole.format(list.length)} repositories` : ''}${state.sort !== DEFAULTS.sort ? `, by ${SORTS[state.sort].label.toLowerCase()}` : ''}`
+  $('count').replaceChildren(el('strong', {}, whole.format(matched)), matched === 1 ? ' result' : ' results')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
 }
@@ -829,7 +850,7 @@ const contentsOf = agent => [
   agent.contents.agents ? `${agent.contents.agents} agents` : null,
   agent.contents.skills ? `${agent.contents.skills} skills` : null,
   agent.contents.commands ? `${agent.contents.commands} commands` : null,
-  agent.contents.hooks ? 'hooks' : null,
+  agent.contents.modules ? 'hooks module' : agent.contents.hooks ? 'hooks' : null,
   agent.contents.mcp ? 'MCP' : null,
 ].filter(Boolean).join(' · ')
 
@@ -845,7 +866,7 @@ const fileLinks = (agent, files) => files.slice(0, 4).flatMap((file, index) => [
   .concat(files.length > 4 ? [` and ${files.length - 4} more`] : [])
 
 const checksSection = agent => {
-  if (agent.kind !== 'skill' && agent.kind !== 'plugin') return null
+  if (agent.kind !== 'skill' && !isPluginKind(agent.kind)) return null
 
   const checks = { hooks: false, calls: [], tracking: [], ...agent.checks }
   const items = [
@@ -877,7 +898,7 @@ const useSection = agent => {
     parts.push(el('p', { class: 'note' }, 'The ', el('a', { href: 'https://github.com/vercel-labs/skills' }, 'skills CLI'), ' copies the skill folder into every agent you pick, such as ', el('strong', {}, 'Claude Code'), ', Codex or Cursor. The agent loads it when a task matches its description.'))
   }
 
-  if (agent.kind === 'plugin') {
+  if (isPluginKind(agent.kind)) {
     parts.push(el('p', { class: 'note' }, 'Run both commands inside a ', el('strong', {}, 'Claude Code'), ' session. Its parts load as ', el('code', {}, `/${agent.plugin.name}:…`), '.'))
   }
 
@@ -966,7 +987,7 @@ const renderDrawer = agent => {
           agent.kind === 'role' ? stat('Skills', String(agent.skills))
             : agent.kind === 'subagent' ? stat('Model', agent.model || 'inherit')
             : agent.kind === 'skill' ? stat('Files', String(agent.files))
-            : agent.kind === 'plugin' ? stat('Contains', contentsOf(agent) || 'nothing listed')
+            : isPluginKind(agent.kind) ? stat('Contains', contentsOf(agent) || 'nothing listed')
             : agent.kind === 'mcp' ? stat('Runs as', agent.runs?.map(run => MCP_RUNS[run] ?? run).join(', ') || null)
             : stat('Forks', agent.downloads && agent.forks >= 0 ? whole.format(agent.forks) : null))),
       repo?.commits || agent.downloads ? el('section', { class: 'd-section' }, el('h3', {}, 'Last 12 weeks'),
@@ -1171,7 +1192,7 @@ const refreshViews = names => {
 
 const renderLive = () => {
   const fresh = live.at && Date.now() - Date.parse(live.at) < LIVE_FRESH
-  const tally = `${whole.format(agents.filter(agent => kindOf[agent.kind].group === 'agents').length)} agents, ${whole.format(agents.filter(agent => agent.kind === 'skill').length)} skills, ${whole.format(agents.filter(agent => agent.kind === 'plugin').length)} plugins, ${whole.format(agents.filter(agent => agent.kind === 'mcp').length)} MCP servers and ${whole.format(agents.filter(agent => kindOf[agent.kind].group === 'build').length)} frameworks, tools and adapters from ${whole.format(Object.keys(repos).length)} repositories`
+  const tally = `${whole.format(agents.filter(agent => kindOf[agent.kind].group === 'agents').length)} agents, ${whole.format(agents.filter(agent => agent.kind === 'skill').length)} skills, ${whole.format(agents.filter(agent => agent.kind === 'plugin').length)} plugins, ${whole.format(agents.filter(agent => agent.kind === 'mod').length)} mods, ${whole.format(agents.filter(agent => agent.kind === 'mcp').length)} MCP servers and ${whole.format(agents.filter(agent => kindOf[agent.kind].group === 'build').length)} runtimes, adapters, frameworks and tools from ${whole.format(Object.keys(repos).length)} repositories`
 
   $('eyebrow').title = fresh ? `Stars from ${agoOf(live.at)}. ${tally}` : `Updated ${longDate(data.generatedAt)}. ${tally}`
   $('eyebrow').replaceChildren(

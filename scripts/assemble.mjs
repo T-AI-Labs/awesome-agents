@@ -6,7 +6,7 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const { generatedAt, repos, agents } = readJson(agentsPath)
 
 // The site derives these commands from the entry's own fields, which keeps the download small.
-const DERIVED_INSTALL = new Set(['role', 'subagent', 'skill', 'plugin'])
+const DERIVED_INSTALL = new Set(['role', 'subagent', 'skill', 'plugin', 'mod'])
 
 const slim = agent => {
   const { install, packages, ...rest } = agent

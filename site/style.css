@@ -24,6 +24,7 @@
   --k-project: #57534e;
   --k-skill: #a16207;
   --k-plugin: #4d7c0f;
+  --k-mod: #b91c1c;
   --k-mcp: #0e7490;
   --h-claude-code: #c96442;
   --h-paperclip: #0f766e;
@@ -68,6 +69,7 @@
     --k-project: #d6d3d1;
     --k-skill: #fcd34d;
     --k-plugin: #bef264;
+    --k-mod: #fca5a5;
     --k-mcp: #67e8f9;
     --h-claude-code: #e8916f;
     --h-paperclip: #2dd4bf;
@@ -107,6 +109,7 @@
   --k-project: #d6d3d1;
   --k-skill: #fcd34d;
   --k-plugin: #bef264;
+  --k-mod: #fca5a5;
   --k-mcp: #67e8f9;
   --h-claude-code: #e8916f;
   --h-paperclip: #2dd4bf;
@@ -264,7 +267,7 @@ h1 { margin: 0; font-size: clamp(36px, 6vw, 60px); line-height: 1.04; letter-spa
 
 .results { min-width: 0; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.bar p { flex: none; min-width: 0; margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar p { flex: none; width: 7.6em; min-width: 0; margin: 0; white-space: nowrap; cursor: default; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bar strong { color: var(--ink); font-weight: 650; }
 .bar .search { flex: 1; min-width: 200px; }
 .bar .search > svg { left: 12px; }

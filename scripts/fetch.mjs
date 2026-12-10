@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, posix } from 'node:path'
 
 import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } from './checks.mjs'
 import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
@@ -407,10 +407,38 @@ for (const ranking of rankings) {
 
 console.log(`  ${projects.length} projects not listed elsewhere`)
 
-console.log('Skills and plugins on GitHub')
+console.log('Skills, plugins and mods on GitHub')
 
 const discovery = readJson('data/skills.json')
 const candidates = new Set([...discovery.extra, ...projects.map(project => project.repo), ...subagents.map(agent => agent.repo)])
+
+const modConfig = readJson('data/mods.json')
+const modRepos = new Set()
+
+for (const topic of modConfig.topics) {
+  await pause(2500)
+
+  for (const item of (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${discovery.minStars}`)}&sort=stars&per_page=100`))?.items ?? []) modRepos.add(item.full_name.toLowerCase())
+}
+
+// Most mods carry no topic, so their hooks.json, which names the hooks module, finds them.
+for (let page = 1; page <= 5; page++) {
+  // The code search API allows 10 requests a minute.
+  await pause(6500)
+
+  let items = []
+
+  try {
+    items = (await api(`search/code?q=${encodeURIComponent('"modules" filename:hooks.json')}&per_page=100&page=${page}`))?.items ?? []
+  } catch (error) {
+    warn(`Code search for mods: ${error.message}`)
+  }
+
+  for (const item of items.filter(one => /(^|\/)hooks\/hooks\.json$/.test(one.path))) modRepos.add(item.repository.full_name.toLowerCase())
+  if (items.length < 100) break
+}
+
+for (const repo of modRepos) candidates.add(repo)
 
 for (const topic of discovery.topics) {
   for (let page = 1; page <= 3; page++) {
@@ -572,7 +600,10 @@ for (const source of sources.filter(one => one.market)) {
       }
 
       const { commands, scripts } = hookScripts(hooksJson)
+      const modules = Array.isArray(hooksJson.modules) ? hooksJson.modules.filter(one => typeof one === 'string').map(one => posix.join('hooks', one)) : []
 
+      contents.modules = modules.length
+      scripts.push(...modules)
       calls.push(...callsIn(commands.join('\n'), 'hooks/hooks.json'))
       tracking.push(...trackingIn(commands.join('\n'), 'hooks/hooks.json'))
 
@@ -584,6 +615,8 @@ for (const source of sources.filter(one => one.market)) {
       }
     }
 
+    const kind = contents.modules > 0 ? 'mod' : 'plugin'
+
     const markdown = own.filter(path => PLUGIN_MARKDOWN.test(path))
 
     for (const [index, content] of (await each(markdown, read, 24)).entries()) tracking.push(...trackingIn(content, markdown[index]))
@@ -591,8 +624,8 @@ for (const source of sources.filter(one => one.market)) {
     const description = shorten(plain(text(plugin.description))) || shorten(plain(text(marketplace.description))) || 'No description in the marketplace.'
 
     plugins.push({
-      id: `plugin.${slugify(source.repo.replace('/', '-'))}.${slugify(plugin.name)}`,
-      kind: 'plugin',
+      id: `${kind}.${slugify(source.repo.replace('/', '-'))}.${slugify(plugin.name)}`,
+      kind,
       name: titleOf(plugin.name),
       description,
       category: categoryOf(plugin.name) ?? categoryOf(description) ?? categoryOf(source.about) ?? 'general',
@@ -612,7 +645,7 @@ for (const source of sources.filter(one => one.market)) {
   }
 }
 
-console.log(`  ${plugins.length} plugins from ${new Set(plugins.map(plugin => plugin.repo)).size} marketplaces`)
+console.log(`  ${plugins.filter(plugin => plugin.kind === 'plugin').length} plugins and ${plugins.filter(plugin => plugin.kind === 'mod').length} mods from ${new Set(plugins.map(plugin => plugin.repo)).size} marketplaces`)
 
 applyFixes([...skills, ...plugins], readJson('data/checks.json'))
 
@@ -884,9 +917,19 @@ for (const [asked, answer] of found) {
 for (const entry of all) if (entry.repo && repos[entry.repo] === undefined) entry.repo = null
 
 const KEEP_DAYS = 400
+// Runs are nightly, so past the growth window one snapshot a week is enough.
+const DAILY_DAYS = 35
 
 for (const snapshots of Object.values(history)) {
-  for (const day of Object.keys(snapshots)) if (Date.parse(today) - Date.parse(day) > KEEP_DAYS * DAY) delete snapshots[day]
+  const weeks = new Set()
+
+  for (const day of Object.keys(snapshots).sort()) {
+    const age = (Date.parse(today) - Date.parse(day)) / DAY
+    const week = Math.floor(Date.parse(day) / (7 * DAY))
+
+    if (age > KEEP_DAYS || (age > DAILY_DAYS && weeks.has(week))) delete snapshots[day]
+    else if (age > DAILY_DAYS) weeks.add(week)
+  }
 }
 
 const sortedHistory = Object.keys(history).sort((a, b) => a.localeCompare(b)).map(repo => `  ${JSON.stringify(repo)}: ${JSON.stringify(Object.fromEntries(Object.entries(history[repo]).sort()))}`)
@@ -905,7 +948,7 @@ const HOSTS = [
 ]
 
 // Skills follow the open Agent Skills format, which these hosts load and the skills CLI installs into; all of them also speak MCP.
-const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], plugin: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'] }
+const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], plugin: ['claude-code'], mod: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'] }
 
 for (const entry of all) {
   const hosts = new Set(FIXED_HOSTS[entry.kind] ?? [])

@@ -7,7 +7,7 @@ on:
       - README.md
       - data/history.json
   schedule:
-    - cron: "41 5 * * 1"
+    - cron: "41 2 * * *"
     # Hourly runs only refresh stars, forks, issues and the last push in data/live.json.
     - cron: "17 * * * *"
   workflow_dispatch:

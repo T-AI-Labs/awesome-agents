@@ -20,7 +20,7 @@ const growthOf = agent => {
 const dayOf = date => (date ? date.slice(0, 10) : '–')
 const link = agent => (agent.repo ? `[${cell(agent.name)}](https://github.com/${agent.repo})` : `[${cell(agent.name)}](${agent.url})`)
 const count = kind => agents.filter(agent => agent.kind === kind).length
-const EXTENSIONS = new Set(['skill', 'plugin', 'mcp'])
+const EXTENSIONS = new Set(['skill', 'plugin', 'mod', 'mcp'])
 const agentCount = agents.filter(agent => !EXTENSIONS.has(agent.kind)).length
 
 const HOST_LABELS = { 'claude-code': 'Claude Code', paperclip: 'Paperclip', codex: 'Codex', cursor: 'Cursor', 'gemini-cli': 'Gemini CLI', opencode: 'OpenCode', copilot: 'Copilot', openclaw: 'OpenClaw' }
@@ -74,6 +74,8 @@ const skillSources = table(['#', 'Repository', 'Stars', 'Growth', 'Skills', 'For
   cell(group.slice(0, 3).map(skill => skill.name).join(', ')), dayOf(repos[group[0].repo]?.pushed),
 ]))
 
+const mods = byStars('mod').filter((mod, index, list) => list.findIndex(other => other.repo === mod.repo) === index).slice(0, 20)
+  .map(mod => `- [${mod.name}](https://github.com/${mod.repo}): ${cell(mod.description)} · ★ ${compact.format(starsOf(mod))}`)
 const marketplaces = bySource('plugin').slice(0, 20)
   .map(group => `- [${group[0].from.name}](https://github.com/${group[0].repo}): ${group.length} ${group.length === 1 ? 'plugin' : 'plugins'}, ★ ${compact.format(starsOf(group[0]))}`)
 
@@ -98,18 +100,19 @@ const readme = `<div align="center">
 # Awesome Agents
 
 **Every AI agent, skill and plugin, ranked.**<br>
-${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, frameworks, tools and top projects, plus ${count('skill').toLocaleString('en')} skills, ${count('plugin').toLocaleString('en')} plugins and ${count('mcp').toLocaleString('en')} MCP servers, filterable by where they run and sorted by stars, growth and activity.
+${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, frameworks, tools and top projects, plus ${count('skill').toLocaleString('en')} skills, ${count('plugin').toLocaleString('en')} plugins, ${count('mod').toLocaleString('en')} mods and ${count('mcp').toLocaleString('en')} MCP servers, filterable by where they run and sorted by stars, growth and activity.
 
 [![Agents](https://img.shields.io/badge/agents-${agentCount}-0f766e)](${SITE})
 [![Skills](https://img.shields.io/badge/skills-${count('skill')}-a16207)](${SITE}?kind=skill)
 [![Plugins](https://img.shields.io/badge/plugins-${count('plugin')}-4d7c0f)](${SITE}?kind=plugin)
+[![Mods](https://img.shields.io/badge/mods-${count('mod')}-b91c1c)](${SITE}?kind=mod)
 [![MCP servers](https://img.shields.io/badge/MCP_servers-${count('mcp')}-0e7490)](${SITE}?kind=mcp)
-[![Updated weekly](https://img.shields.io/badge/updated-weekly-0f766e)](#how-it-works)
+[![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-### [Browse all ${agentCount.toLocaleString('en')} agents →](${SITE}) &nbsp; [Browse skills, plugins and MCP servers →](${SITE}?group=extend)
+### [Browse all ${agentCount.toLocaleString('en')} agents →](${SITE}) &nbsp; [Browse skills, plugins, mods and MCP servers →](${SITE}?group=extend)
 
-[Runs in Claude Code](${SITE}?runs=claude-code) &nbsp;·&nbsp; [Runs in Paperclip](${SITE}?runs=paperclip) &nbsp;·&nbsp; [Runtimes](#runtimes) &nbsp;·&nbsp; [Adapters](#paperclip-adapters) &nbsp;·&nbsp; [Frameworks](#frameworks) &nbsp;·&nbsp; [Tools](#tools) &nbsp;·&nbsp; [Top projects](#top-projects) &nbsp;·&nbsp; [Skills](#skills) &nbsp;·&nbsp; [Plugins](#plugins) &nbsp;·&nbsp; [MCP servers](#mcp-servers)
+[Runs in Claude Code](${SITE}?runs=claude-code) &nbsp;·&nbsp; [Runs in Paperclip](${SITE}?runs=paperclip) &nbsp;·&nbsp; [Runtimes](#runtimes) &nbsp;·&nbsp; [Adapters](#paperclip-adapters) &nbsp;·&nbsp; [Frameworks](#frameworks) &nbsp;·&nbsp; [Tools](#tools) &nbsp;·&nbsp; [Top projects](#top-projects) &nbsp;·&nbsp; [Skills](#skills) &nbsp;·&nbsp; [Plugins](#plugins) &nbsp;·&nbsp; [Mods](#mods) &nbsp;·&nbsp; [MCP servers](#mcp-servers)
 
 </div>
 
@@ -126,6 +129,7 @@ ${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, framewo
 | [Projects](${SITE}?kind=project) | ${count('project')} | The top 100 GitHub repositories for AI Agents, Claude, Claude Code and Paperclip | Read the project |
 | [Skills](${SITE}?kind=skill) | ${count('skill')} | Agent Skills folders that teach an agent one job, for Claude Code, Codex, Cursor and more | \`npx skills add <repo> --skill <name>\` |
 | [Plugins](${SITE}?kind=plugin) | ${count('plugin')} | Claude Code plugins that bundle agents, skills, commands and hooks | \`/plugin marketplace add <repo>\`, then \`/plugin install <plugin>@<marketplace>\` |
+| [Mods](${SITE}?kind=mod) | ${count('mod')} | Claude Code plugins with a hooks module that change Claude Code itself: panes, status lines, themes, commands | \`/plugin marketplace add <repo>\`, then \`/plugin install <mod>@<marketplace>\` |
 | [MCP servers](${SITE}?kind=mcp) | ${count('mcp')} | Servers that give agents tools and data over the Model Context Protocol | \`claude mcp add <name> -- npx -y <package>\`, or the same server in any other MCP client |
 
 Every entry on the site has its command ready to copy.
@@ -168,6 +172,12 @@ Claude Code plugin marketplaces with the most stars. The site marks plugins that
 
 ${marketplaces.join('\n')}
 
+## Mods
+
+Claude Code plugins whose hooks module changes Claude Code itself, one per repository. [See all ${count('mod').toLocaleString('en')} mods →](${SITE}?kind=mod&sort=-stars)
+
+${mods.join('\n')}
+
 ## MCP servers
 
 The most-starred MCP servers, one per repository. [See all ${count('mcp').toLocaleString('en')} MCP servers →](${SITE}?kind=mcp&sort=-stars)
@@ -186,7 +196,7 @@ ${companies.join('\n')}
 
 ## How it works
 
-A weekly GitHub Action collects everything again and publishes the site.
+A GitHub Action collects everything again every night and publishes the site. Every hour it also refreshes stars, forks, open issues and the last push.
 
 - **Roles** come from the companies listed by [Awesome Paperclip Companies](https://t-ai-labs.github.io/awesome-paperclip-companies/), which import-tests each one.
 - **Subagents** come from openly licensed Claude Code collections in [\`data/collections.json\`](data/collections.json).
@@ -194,8 +204,9 @@ A weekly GitHub Action collects everything again and publishes the site.
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [\`data/rankings.json\`](data/rankings.json).
 - **Skills** and **plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json), and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${discovery.minStars.toLocaleString('en')} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.
+- **Mods** are plugins whose \`hooks/hooks.json\` names a hooks module. They are found like plugins, and also by the GitHub topics in [\`data/mods.json\`](data/mods.json) and by searching GitHub for such \`hooks.json\` files. Their repositories need ${discovery.minStars.toLocaleString('en')} stars as well.
 - **MCP servers** come from the [official MCP registry](https://registry.modelcontextprotocol.io) and from repositories with the GitHub topics in [\`data/mcp.json\`](data/mcp.json). Their repositories need ${mcpConfig.minStars.toLocaleString('en')} stars, and each adds up to ${mcpConfig.perRepo} servers. The registry supplies the packages and hosted addresses the install commands are built from.
-- **Checks** read each plugin's hook scripts and its agent, skill and command files for calls to the internet and tracking links. Corrections by hand go in [\`data/checks.json\`](data/checks.json).
+- **Checks** read each plugin's hook scripts, a mod's hooks module, and its agent, skill and command files for calls to the internet and tracking links. Corrections by hand go in [\`data/checks.json\`](data/checks.json).
 - **Growth** is measured from star snapshots kept in [\`data/history.json\`](data/history.json), because GitHub no longer shares when a star was given. **Activity** counts weekly commits on the default branch; **downloads** come from npm and PyPI.
 
 "Runs in" is exact for roles, subagents, runtimes, adapters and plugins. MCP servers are listed for every agent here that speaks MCP. Skills follow the open Agent Skills format, so they are listed for every agent the skills CLI installs into. For tools and projects it is read from their description and topics.
@@ -204,7 +215,7 @@ A weekly GitHub Action collects everything again and publishes the site.
 
 [Open an issue](${REPO}/issues/new?template=suggest-agent.yml) with the repository, or a pull request that adds it to one of the files in \`data/\`.
 
-Anything that fits one of the kinds can be added, whatever its size. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
+Two rules decide what is listed. Repositories with at least ${discovery.minStars.toLocaleString('en')} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the kinds. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
 
 ## License
 

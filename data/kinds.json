@@ -1,12 +1,13 @@
 [
   { "id": "role", "group": "agents", "label": "Roles", "one": "Role", "description": "Job-ready agents from Paperclip companies. Import one into your company with a single command." },
   { "id": "subagent", "group": "agents", "label": "Subagents", "one": "Subagent", "description": "Specialist agent files for Claude Code. Drop one into .claude/agents and it is ready." },
-  { "id": "runtime", "group": "agents", "label": "Runtimes", "one": "Runtime", "description": "Agents you run: coding CLIs and assistants. Many power Paperclip employees through an adapter." },
+  { "id": "runtime", "group": "build", "label": "Runtimes", "one": "Runtime", "description": "Coding CLIs and assistants that run agents. Skills, subagents and MCP servers work inside them, and many power Paperclip employees through an adapter." },
   { "id": "adapter", "group": "build", "label": "Adapters", "one": "Adapter", "description": "Community plugins that connect more runtimes and models to Paperclip." },
   { "id": "framework", "group": "build", "label": "Frameworks", "one": "Framework", "description": "Libraries and SDKs for building your own agents." },
   { "id": "tool", "group": "build", "label": "Tools", "one": "Tool", "description": "Software that runs, hosts, routes or watches agents without being one: agent workspaces, gateways, sandboxes and observability." },
   { "id": "project", "group": "agents", "label": "Projects", "one": "Project", "description": "The most-starred agent projects on GitHub that are not listed as a runtime, skill or plugin." },
   { "id": "skill", "group": "extend", "label": "Skills", "one": "Skill", "description": "Folders with a SKILL.md that teach an agent one job. They follow the open Agent Skills format, so one skill works in Claude Code, Codex, Cursor and more." },
   { "id": "plugin", "group": "extend", "label": "Plugins", "one": "Plugin", "description": "Claude Code plugins from public marketplaces. One plugin can bring agents, skills, commands, hooks and MCP servers at once." },
+  { "id": "mod", "group": "extend", "label": "Mods", "one": "Mod", "description": "Claude Code plugins with a hooks module that change Claude Code itself: panes, status lines, themes, slash commands and hooks on tool calls." },
   { "id": "mcp", "group": "extend", "label": "MCP servers", "one": "MCP server", "description": "Servers that give an agent tools and data through the Model Context Protocol. One server works in Claude Code, Codex, Cursor and every other agent that speaks MCP." }
 ]
