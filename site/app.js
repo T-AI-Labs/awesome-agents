@@ -479,8 +479,8 @@ const COLUMNS = {
 
 const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
 
-// Lowers a label for use inside a sentence without breaking acronyms such as MCP.
-const inText = label => label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase())
+// Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
+const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const columnsFor = kind => (PACKAGED.has(kind)
