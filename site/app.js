@@ -650,7 +650,7 @@ const renderFacets = () => {
   const ownCategories = ['orca', 'bot', 'mod'].includes(state.kind)
 
   $('facet-list').replaceChildren(...[
-    facetSection('kind', 'Kind', [
+    facetSection('kind', 'Category', [
       { label: 'All', checked: state.kind === 'all', count: kindCounts.get('*'), keep: true, onclick: () => setKind('all') },
       ...Object.entries(KIND_GROUPS).flatMap(([group, heading]) => [
         { heading },
@@ -663,7 +663,7 @@ const renderFacets = () => {
     facetSection('host', 'Runs in', HOSTS.map(host => ({
       label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
     })).sort(byCount)),
-    ownCategories ? null : facetSection('category', 'Category', categories.map(category => ({
+    ownCategories ? null : facetSection('category', 'Topic', categories.map(category => ({
       label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
     facetSection('stars', 'Stars', [
@@ -1303,7 +1303,7 @@ const renderDrawer = agent => {
       el('div', {},
         el('p', { class: 'd-desc' }, agent.description),
         el('div', { class: 'd-tags' },
-          el('span', { class: 'host', style: 'border-style:dashed' }, categoryOf[agent.category]?.label ?? agent.category),
+          el('span', { class: 'host', style: 'border-style:dashed', title: 'Topic' }, categoryOf[agent.category]?.label ?? agent.category),
           (agent.worksWith ?? []).map(hostChip))),
       gallerySection(agent),
       orcaSection(agent),

@@ -120,7 +120,7 @@ ${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, framewo
 
 ## What is in here
 
-| Kind | Count | What it is | How you use it |
+| Category | Count | What it is | How you use it |
 | :--- | ---: | :--- | :--- |
 | [Roles](${SITE}?kind=role) | ${count('role')} | Agents with a job, from import-tested Paperclip companies | \`npx companies.sh add <company> --target existing --agents <role>\` |
 | [Subagents](${SITE}?kind=subagent) | ${count('subagent')} | Specialist agent files for Claude Code | Save the file to \`.claude/agents/\` |
@@ -221,7 +221,7 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 
 [Open an issue](${REPO}/issues/new?template=suggest-agent.yml) with the repository, or a pull request that adds it to one of the files in \`data/\`.
 
-Two rules decide what is listed. Repositories with at least ${discovery.minStars.toLocaleString('en')} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the kinds. Orca plugins and bots are added whatever their stars. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
+Two rules decide what is listed. Repositories with at least ${discovery.minStars.toLocaleString('en')} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the categories. Orca plugins and bots are added whatever their stars. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
 
 ## License
 

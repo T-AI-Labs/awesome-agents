@@ -25,7 +25,7 @@
 
 ## What is in here
 
-| Kind | Count | What it is | How you use it |
+| Category | Count | What it is | How you use it |
 | :--- | ---: | :--- | :--- |
 | [Roles](https://t-ai-labs.github.io/awesome-agents/?kind=role) | 1454 | Agents with a job, from import-tested Paperclip companies | `npx companies.sh add <company> --target existing --agents <role>` |
 | [Subagents](https://t-ai-labs.github.io/awesome-agents/?kind=subagent) | 794 | Specialist agent files for Claude Code | Save the file to `.claude/agents/` |
@@ -401,7 +401,7 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 
 [Open an issue](https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml) with the repository, or a pull request that adds it to one of the files in `data/`.
 
-Two rules decide what is listed. Repositories with at least 1,000 stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the kinds. Orca plugins and bots are added whatever their stars. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
+Two rules decide what is listed. Repositories with at least 1,000 stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the categories. Orca plugins and bots are added whatever their stars. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
 
 ## License
 
