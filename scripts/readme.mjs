@@ -19,7 +19,7 @@ const short = (text, max = 100) => (text.length > max ? `${text.slice(0, text.la
 const starsOf = agent => repos[agent.repo]?.stars ?? -1
 const urlOf = agent => (agent.repo ? `https://github.com/${agent.repo}` : agent.url ?? `${SITE}?agent=${encodeURIComponent(agent.id)}`)
 const count = kind => agents.filter(agent => agent.kind === kind).length
-const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?kind=${kind}&sort=${sort})`
+const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?category=${kind}&sort=${sort})`
 
 const pick = (name, url, stars, text) => `- **[${cell(name)}](${url})**${stars >= 0 ? ` ★ ${compact.format(stars)}` : ''}${text ? ` · ${cell(short(text))}` : ''}`
 const pickAgent = agent => pick(agent.name, urlOf(agent), starsOf(agent), agent.description)
@@ -75,7 +75,7 @@ const categoryTable = [
   '| :--- | ---: | :--- |',
   ...Object.entries(GROUPS).flatMap(([group, heading]) => [
     `| **${heading}** | | |`,
-    ...kinds.filter(kind => kind.group === group).map(kind => `| [${kind.label}](${SITE}?kind=${kind.id}) | ${whole(count(kind.id))} | ${SHORT[kind.id]} |`),
+    ...kinds.filter(kind => kind.group === group).map(kind => `| [${kind.label}](${SITE}?category=${kind.id}) | ${whole(count(kind.id))} | ${SHORT[kind.id]} |`),
   ]),
 ].join('\n')
 
@@ -99,7 +99,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}?kind=skill) &nbsp;·&nbsp; [Claude Code plugins](${SITE}?kind=plugin) &nbsp;·&nbsp; [MCP servers](${SITE}?kind=mcp) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
+**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}?category=skill) &nbsp;·&nbsp; [Claude Code plugins](${SITE}?category=plugin) &nbsp;·&nbsp; [MCP servers](${SITE}?category=mcp) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
 <a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: filters for category, where it runs and topic on the left, ranked cards with stars and growth on the right"></a>
 
@@ -146,7 +146,7 @@ ${section('Paperclip adapters', 'The most downloaded on npm. Install one in Pape
 
 ${section('Top projects', 'The most-starred projects from GitHub\'s top 100 searches for AI Agents, Claude, Claude Code and Paperclip.', tops.project, seeAll('project', 'projects'))}
 
-${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${SITE}?kind=orca)\n\n` : ''}## How it works
+${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${SITE}?category=orca)\n\n` : ''}## How it works
 
 A GitHub Action collects everything again every night and publishes the site. Every hour it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
