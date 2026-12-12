@@ -646,6 +646,70 @@ for (const source of sources.filter(one => one.market)) {
 }
 
 console.log(`  ${plugins.filter(plugin => plugin.kind === 'plugin').length} plugins and ${plugins.filter(plugin => plugin.kind === 'mod').length} mods from ${new Set(plugins.map(plugin => plugin.repo)).size} marketplaces`)
+console.log('Mods from the Claude Code Mods Gallery')
+
+const galleryFile = async file => {
+  const response = await steadyFetch(`${modConfig.gallery}data/${file}`)
+
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`)
+
+  return response.json()
+}
+let gallery = []
+
+try {
+  const [galleryMods, galleryResults, galleryStats] = await Promise.all(['mods.json', 'results.json', 'stats.json'].map(galleryFile))
+
+  // The gallery itself shows only mods whose tests ran and passed validation.
+  gallery = galleryMods
+    .map(mod => ({ ...mod, result: galleryResults.mods?.[mod.id], stats: galleryStats.mods?.[mod.id] }))
+    .filter(mod => mod.result?.validated && mod.result?.tested)
+} catch (error) {
+  warn(`Mods gallery: ${error.message}`)
+}
+
+const galleryOf = mod => ({
+  url: `${modConfig.gallery}mods/${mod.id}/`,
+  tagline: mod.tagline,
+  where: mod.where,
+  benefits: mod.benefits ?? [],
+  images: (mod.images ?? []).slice(0, 3),
+  category: mod.category,
+  tests: mod.result.pass,
+  access: { tokens: mod.result.usesTokens, network: mod.result.usesNetwork, commands: mod.result.runsCommands, files: mod.result.writesFiles },
+})
+
+for (const mod of gallery) {
+  const known = plugins.find(entry => entry.repo.toLowerCase() === mod.repo.toLowerCase() && entry.plugin.name === mod.name)
+
+  if (known) {
+    known.kind = 'mod'
+    known.id = known.id.replace(/^plugin\./, 'mod.')
+    known.gallery = galleryOf(mod)
+    continue
+  }
+
+  plugins.push({
+    id: `mod.${slugify(mod.repo.replace('/', '-'))}.${slugify(mod.name)}`,
+    kind: 'mod',
+    name: titleOf(mod.name),
+    description: mod.tagline,
+    category: categoryOf(`${mod.name} ${mod.tagline}`) ?? 'general',
+    repo: mod.repo,
+    from: { name: mod.marketplace, url: `https://github.com/${mod.repo}` },
+    file: `https://github.com/${mod.repo}/tree/${mod.commit}${mod.path === '.' ? '' : `/${mod.path}`}`,
+    license: mod.license,
+    plugin: { name: mod.name, marketplace: mod.marketplace },
+    paperclip: null,
+    gallery: galleryOf(mod),
+    install: [
+      { label: 'Add the marketplace in Claude Code', command: `/plugin marketplace add ${mod.repo}` },
+      { label: 'Then install the mod', command: `/plugin install ${mod.name}@${mod.marketplace}` },
+    ],
+  })
+}
+
+console.log(`  ${gallery.length} mods from the gallery, ${plugins.filter(plugin => plugin.gallery).length} of them with a recording`)
 
 applyFixes([...skills, ...plugins], readJson('data/checks.json'))
 
@@ -843,14 +907,229 @@ const mcpNpm = await npmDownloadsFor([...new Set(mcps.map(entry => entry.package
 for (const entry of mcps) if (entry.packages.npm) entry.downloads = mcpNpm.get(entry.packages.npm) ?? null
 
 
-// A repository that ships skills, plugins or MCP servers is listed under them, not again as an agent project.
-const extensionRepos = new Set([...skills, ...plugins, ...mcps].map(entry => entry.repo.toLowerCase()))
+console.log('Orca plugins from the Orca catalogs')
+
+const orcaConfig = readJson('data/orca.json')
+const ORCA_CATEGORIES = { themes: 'creative', 'terminal-themes': 'creative', icons: 'creative', games: 'creative', 'language-packs': 'general' }
+const orcaPlugins = []
+
+for (const catalog of orcaConfig.catalogs) {
+  const head = (await api(`repos/${catalog.repo}/commits/HEAD`))?.sha
+  let listed = []
+
+  try {
+    listed = head ? JSON.parse(await raw(catalog.repo, head, catalog.file)).plugins ?? [] : []
+  } catch (error) {
+    warn(`${catalog.repo}/${catalog.file}: ${error.message}`)
+  }
+
+  for (const plugin of listed) {
+    const release = plugin.releases?.at(-1)
+
+    if (!release || typeof plugin.id !== 'string') continue
+
+    const repo = catalog.official ? catalog.repo : githubRepoOf(release.repository) ?? catalog.repo
+    // Orca's pages follow the mirror tag: owner/repo, plus the plugin folder when one repository holds several.
+    const tagged = (plugin.source?.ref ?? '').replace(/^refs\/tags\//, '').split('/').slice(0, -1).join('/')
+    const page = `https://orca.dev/plugins/${catalog.official ? `${catalog.repo}/${plugin.id.replace(/^[^.]+\./, '')}` : tagged || repo.toLowerCase()}`
+    const image = path => (typeof path === 'string' ? rawUrl(catalog.repo, head, path) : undefined)
+    const types = (plugin.categories ?? []).filter(type => type !== 'official')
+
+    orcaPlugins.push({
+      id: `orca.${slugify(plugin.id)}`,
+      kind: 'orca',
+      name: text(release.name) || titleOf(plugin.id.split('.').at(-1)),
+      description: shorten(plain(text(plugin.description))) || 'No description in the catalog.',
+      category: ORCA_CATEGORIES[types[0]] ?? 'software',
+      repo,
+      from: { name: catalog.official ? 'Orca' : plugin.id.split('.')[0], url: page },
+      file: catalog.official && plugin.source?.path ? `https://github.com/${catalog.repo}/tree/${release.commit}/${plugin.source.path}` : `https://github.com/${repo}`,
+      license: release.license ?? null,
+      orca: {
+        official: catalog.official,
+        types,
+        version: release.version,
+        updated: release.updatedAt ?? null,
+        capabilities: release.capabilities ?? [],
+        cover: image(release.images?.cover?.path),
+        icon: image(release.images?.icon?.path),
+        page,
+      },
+      paperclip: null,
+      install: [],
+    })
+  }
+}
+
+console.log(`  ${orcaPlugins.length} Orca plugins, ${orcaPlugins.filter(plugin => plugin.orca.official).length} of them official`)
+console.log('Bots from SOUL.md folders and the Orca templates')
+
+const botConfig = readJson('data/bots.json')
+const botRepos = new Set(botConfig.extra.map(repo => repo.toLowerCase()))
+const botSkip = new Set(botConfig.skip.map(repo => repo.toLowerCase()))
+
+for (const query of botConfig.searches) {
+  for (let page = 1; page <= 3; page++) {
+    // The code search API allows 10 requests a minute.
+    await pause(6500)
+
+    let items = []
+
+    try {
+      items = (await api(`search/code?q=${encodeURIComponent(query)}&per_page=100&page=${page}`))?.items ?? []
+    } catch (error) {
+      warn(`Code search for bots: ${error.message}`)
+    }
+
+    for (const item of items.filter(one => /(^|\/)SOUL\.md$/.test(one.path))) botRepos.add(item.repository.full_name.toLowerCase())
+    if (items.length < 100) break
+  }
+}
+
+const botInfo = []
+const botList = [...botRepos].filter(repo => !botSkip.has(repo))
+
+for (let start = 0; start < botList.length; start += 25) {
+  const batch = botList.slice(start, start + 25)
+  const data = await graphql(`{ ${batch.map((repo, index) => {
+    const [owner, name] = repo.split('/')
+
+    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { ${SOURCE_FIELDS} }`
+  }).join('\n')} }`)
+
+  batch.forEach((_, index) => {
+    const answer = data[`r${index}`]
+
+    if (answer?.defaultBranchRef && !answer.isFork && !answer.isArchived) botInfo.push(answer)
+  })
+}
+
+const GENERIC_SOUL = /^(soul|soul\.md|who you are|identity|about|overview|agent|bot)$/i
+
+const botName = (meta, body, folder) => {
+  const heading = /^#\s+(.+)$/m.exec(body)?.[1]
+  const name = plain(text(meta?.name) || text(heading)).replace(/^(agent|soul)\s*[:\-–—]\s*/i, '').replace(/\s*[\-–—]\s*soul$/i, '').replace(/\s+export$/i, '')
+
+  return name && name.length <= 48 && !GENERIC_SOUL.test(name) ? name : titleOf(folder)
+}
+
+const soulBots = (await each(botInfo, async info => {
+  const repo = info.nameWithOwner
+  const commit = info.defaultBranchRef.target.oid
+  let files = null
+
+  try {
+    files = await blobsAt(repo, commit)
+  } catch (error) {
+    warn(`${repo}: ${error.message}`)
+  }
+
+  if (!files) return []
+
+  const souls = files.filter(path => /(^|\/)SOUL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.') || part === 'node_modules') && !NOT_SKILL_FOLDER.test(path)).slice(0, botConfig.perRepo)
+  const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
+  const label = titleOf(info.name)
+
+  return each(souls, async path => {
+    const { meta, body } = split(await cachedRaw(repo, commit, path))
+    const folder = posix.dirname(path)
+    const slug = folder === '.' ? info.name : folder.split('/').at(-1)
+    const name = botName(meta, body, slug)
+    const description = shorten(plain(text(meta?.description))) || summaryOf(body).replace(/^(role|description|purpose):\s*"?([^"]*)"?$/i, '$2') || `${name} from ${label}.`
+    const group = /^agents\/([^/]+)\/[^/]+\/SOUL\.md$/.exec(path)?.[1]
+
+    return {
+      id: `bot.${slugify(repo.replace('/', '-'))}.${slugify(folder === '.' ? info.name : folder)}`,
+      kind: 'bot',
+      name,
+      description,
+      category: categoryOf(`${name} ${description}`) ?? 'general',
+      repo,
+      from: { name: label, url: `https://github.com/${repo}` },
+      file: `https://github.com/${repo}/blob/${commit}/${path}`,
+      license,
+      bot: {
+        group: group ? titleOf(group) : null,
+        folder,
+        skills: files.filter(one => (folder === '.' || one.startsWith(`${folder}/`)) && /(^|\/)SKILL\.md$/.test(one)).length,
+      },
+      about: `${info.name} ${info.description ?? ''}`,
+      paperclip: null,
+      install: [{ label: 'Copy the bot folder', command: `npx degit ${repo}${folder === '.' ? '' : `/${folder}`} ${slugify(slug)}` }],
+    }
+  }, 8)
+}, 4)).flat()
+
+// Many repositories are uploaded copies of a bot collection, so each bot stays only in the most-starred one.
+const botStars = new Map(botInfo.map(info => [info.nameWithOwner, info.stargazerCount]))
+const bestBots = new Map()
+
+for (const bot of soulBots) {
+  const key = `${bot.name}|${bot.description}`.toLowerCase()
+  const kept = bestBots.get(key)
+
+  if (!kept || botStars.get(bot.repo) > botStars.get(kept.repo)) bestBots.set(key, bot)
+}
+
+const bots = [...bestBots.values()]
+
+console.log(`  ${soulBots.length - bots.length} copies of the same bot left out`)
+
+const templateRepo = botConfig.orcaTemplates.repo
+const templateHead = (await api(`repos/${templateRepo}/commits/HEAD`))?.sha
+const templateFiles = templateHead ? (await api(`repos/${templateRepo}/contents/${botConfig.orcaTemplates.folder}?ref=${templateHead}`)) ?? [] : []
+const TEMPLATE = /id: '([a-z0-9-]+)',\s*category: '([a-z-]+)',\s*name: '([^']+)',\s*line:\s*'([^']+)'/g
+const CONNECTORS = { github: 'GitHub', slack: 'Slack', linear: 'Linear', google: 'Google', composio: 'Apps' }
+let templates = []
+
+for (const file of templateFiles.filter(one => one.name.endsWith('.ts'))) {
+  const source = await cachedRaw(templateRepo, templateHead, file.path)
+
+  for (const [found, id, group, name, line] of source.matchAll(TEMPLATE)) {
+    const rest = source.slice(source.indexOf(found))
+    const connectors = (/connectors: \[([^\]]*)\]/.exec(rest)?.[1].match(/'([a-z]+)'/g) ?? []).map(one => one.slice(1, -1))
+
+    templates.push({
+      id: `bot.orca.${id}`,
+      kind: 'bot',
+      name: name.replace(/’/g, "'"),
+      description: line.replace(/’/g, "'"),
+      category: categoryOf(`${name} ${line}`) ?? 'software',
+      repo: templateRepo,
+      from: { name: 'Orca', url: 'https://orca.dev/bots' },
+      file: `https://github.com/${templateRepo}/blob/${templateHead}/${file.path}`,
+      license: 'MIT',
+      bot: { group: titleOf(group), template: true, connectors: connectors.map(one => CONNECTORS[one] ?? one) },
+      paperclip: null,
+      install: [],
+    })
+  }
+}
+
+// The templates live in Orca's source rather than a catalog, so a refactor there keeps the last ones that parsed.
+if (templates.length === 0) {
+  warn('No Orca bot templates parsed, keeping the published ones')
+
+  try {
+    const published = await (await steadyFetch('https://t-ai-labs.github.io/awesome-agents/data/agents.json')).json()
+
+    templates = published.agents.filter(agent => agent.kind === 'bot' && agent.bot?.template).map(({ worksWith, ...agent }) => agent)
+  } catch (error) {
+    warn(`Published bot templates: ${error.message}`)
+  }
+}
+
+bots.push(...templates)
+console.log(`  ${bots.length} bots from ${new Set(bots.map(bot => bot.repo)).size} repositories, ${templates.length} of them Orca templates`)
+
+// A repository that ships skills, plugins, MCP servers or bots is listed under them, not again as an agent project.
+const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo.toLowerCase()))
 const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
 
 console.log(`  ${projects.length - agentProjects.length} projects moved to skills, plugins and MCP servers`)
 projects.splice(0, projects.length, ...agentProjects)
 
-const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects, ...skills, ...plugins, ...mcps]
+const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects, ...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots]
 
 console.log('Downloads from PyPI')
 
@@ -976,17 +1255,22 @@ const HOSTS = [
   ['gemini-cli', 'google-gemini/gemini-cli', /gemini[\s-]?cli/i],
   ['opencode', 'anomalyco/opencode', /\bopen[\s-]?code\b/i],
   ['copilot', 'github/copilot-cli', /copilot/i],
-  ['openclaw', 'openclaw/openclaw', /openclaw/i],
+  ['openclaw', 'openclaw/openclaw', /openclaw|clawdbot|moltbot/i],
+  ['hermes', 'NousResearch/hermes-agent', /\bhermes\b/i],
+  ['orca', 'stablyai/orca', /orca\.dev|stablyai\/orca|\borca (bots?|ide|plugins?)\b/i],
 ]
 
 // Skills follow the open Agent Skills format, which these hosts load and the skills CLI installs into; all of them also speak MCP.
-const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], plugin: ['claude-code'], mod: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'] }
+const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], plugin: ['claude-code'], mod: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], orca: ['orca'], bot: ['orca'] }
 
 for (const entry of all) {
   const hosts = new Set(FIXED_HOSTS[entry.kind] ?? [])
 
   if (entry.paperclip) hosts.add('paperclip')
   if (entry.subagents) hosts.add('claude-code')
+
+  // Orca imports any bot folder; OpenClaw and Hermes only count where the repository names them.
+  if (entry.kind === 'bot' && entry.about) for (const [host, , words] of HOSTS) if ((host === 'openclaw' || host === 'hermes') && words.test(entry.about)) hosts.add(host)
 
   if (entry.kind === 'project' || entry.kind === 'tool') {
     const about = `${entry.name} ${entry.description} ${(repos[entry.repo]?.topics ?? []).join(' ')}`
@@ -996,6 +1280,7 @@ for (const entry of all) {
 
   entry.worksWith = HOSTS.map(([host]) => host).filter(host => hosts.has(host))
   delete entry.subagents
+  delete entry.about
 }
 
 const ids = new Set()

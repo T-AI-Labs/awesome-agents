@@ -1,0 +1,21 @@
+{
+  "searches": ["filename:SOUL.md path:bots", "filename:SOUL.md path:agents", "filename:SOUL.md orca", "filename:SOUL.md openclaw", "filename:SOUL.md hermes"],
+  "perRepo": 300,
+  "extra": [
+    "mergisi/awesome-openclaw-agents",
+    "cft0808/edict",
+    "jeffweisbein/openclaw-starter-kit",
+    "posaune0423/pstack-orca",
+    "g761007/orca-bot-team",
+    "ngoclinh93qt/orca-bot-factory",
+    "stone16/orca-bot-starter",
+    "mariano-aguero/orca-bots",
+    "Kyo1M/orca-bot-recipes",
+    "jdflament/orca-bots",
+    "Satcomx00-x00/OrcaBots",
+    "lncitador/orquestra",
+    "aOrz/bot-market"
+  ],
+  "skip": [],
+  "orcaTemplates": { "repo": "stablyai/orca", "folder": "src/shared/bots/bot-template-catalog/" }
+}
