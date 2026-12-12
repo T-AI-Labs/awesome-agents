@@ -131,6 +131,7 @@ const remember = (key, value) => {
   } catch {}
 }
 let view = remembered('view') === 'table' ? 'table' : 'grid'
+let compactList = remembered('compact') === '1'
 
 const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null)
 const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()])
@@ -650,7 +651,7 @@ const renderFacets = () => {
   const ownCategories = ['orca', 'bot', 'mod'].includes(state.kind)
 
   $('facet-list').replaceChildren(...[
-    facetSection('kind', 'Kind', [
+    facetSection('kind', 'Category', [
       { label: 'All', checked: state.kind === 'all', count: kindCounts.get('*'), keep: true, onclick: () => setKind('all') },
       ...Object.entries(KIND_GROUPS).flatMap(([group, heading]) => [
         { heading },
@@ -663,7 +664,7 @@ const renderFacets = () => {
     facetSection('host', 'Runs in', HOSTS.map(host => ({
       label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
     })).sort(byCount)),
-    ownCategories ? null : facetSection('category', 'Category', categories.map(category => ({
+    ownCategories ? null : facetSection('category', 'Topic', categories.map(category => ({
       label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
     facetSection('stars', 'Stars', [
@@ -996,6 +997,32 @@ const bundleCard = item => {
       : null)
 }
 
+const lineDot = kind => el('span', { class: 'facet-dot', style: `background: var(--k-${kind})`, 'aria-hidden': 'true' })
+
+const agentLine = (agent, member = false) => el('div', { class: `line${member ? ' member' : ''}${state.open === agent.id ? ' is-open' : ''}`, 'data-id': agent.id, style: kindStyle(agent.kind) },
+  lineDot(agent.kind),
+  el('span', { class: 'line-name' }, openLink(agent, agent.name)),
+  el('span', { class: 'line-desc' }, agent.gallery?.tagline ?? agent.description),
+  member ? null : starsOf(agent))
+
+const bundleLines = item => {
+  const { lead, members } = item
+  const open = isExpanded(item)
+  const plugin = bundlePlugin(item)
+  const listed = members.filter(member => member !== plugin)
+  const shownMembers = allMembers.has(item.id) ? listed : listed.slice(0, MEMBER_PAGE)
+  const head = el('div', { class: 'line bundle', 'data-toggle': item.id },
+    lineDot(lead.kind),
+    el('span', { class: 'line-name' }, el('button', { type: 'button', 'aria-expanded': String(open) }, bundleName(item))),
+    el('span', { class: 'line-desc' }, tallyOf(members), plugin?.description ? ` · ${plugin.description}` : ''),
+    lead.bot?.template ? null : starsOf(lead))
+
+  if (!open) return [head]
+
+  return [head, ...(plugin ? [agentLine(plugin, true)] : []), ...shownMembers.map(member => agentLine(member, true)),
+    listed.length > MEMBER_PAGE ? el('button', { class: 'facet-more line-more', type: 'button', 'data-all': item.id }, allMembers.has(item.id) ? 'Show fewer' : `Show all ${listed.length}`) : null].filter(Boolean)
+}
+
 const emptyCard = () => el('div', { class: 'empty card' },
   el('h2', {}, 'No agent matches all of this'),
   el('p', {}, 'Try fewer words, another place it runs in, or clear the filters.'),
@@ -1004,11 +1031,15 @@ const emptyCard = () => el('div', { class: 'empty card' },
 const renderRows = () => {
   const items = list.slice(0, shown)
 
-  $('grid').hidden = view !== 'grid'
-  $('frame').hidden = view !== 'table'
-  for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view))
+  $('grid').hidden = !compactList && view !== 'grid'
+  $('frame').hidden = compactList || view !== 'table'
+  $('grid').classList.toggle('compact', compactList)
+  $('compact').setAttribute('aria-pressed', String(compactList))
+  for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(!compactList && button.dataset.view === view))
 
-  if (view === 'grid') {
+  if (compactList) {
+    $('grid').replaceChildren(...(items.length > 0 ? items.flatMap(item => (item.members ? bundleLines(item) : [agentLine(item)])) : [emptyCard()]))
+  } else if (view === 'grid') {
     $('grid').replaceChildren(...(items.length > 0 ? items.map(item => (item.members ? bundleCard(item) : agentCard(item))) : [emptyCard()]))
   } else {
     const columns = columnsFor(state.kind)
@@ -1303,7 +1334,7 @@ const renderDrawer = agent => {
       el('div', {},
         el('p', { class: 'd-desc' }, agent.description),
         el('div', { class: 'd-tags' },
-          el('span', { class: 'host', style: 'border-style:dashed' }, categoryOf[agent.category]?.label ?? agent.category),
+          el('span', { class: 'host', style: 'border-style:dashed', title: 'Topic' }, categoryOf[agent.category]?.label ?? agent.category),
           (agent.worksWith ?? []).map(hostChip))),
       gallerySection(agent),
       orcaSection(agent),
@@ -1363,7 +1394,7 @@ const showDrawer = () => {
   document.title = `${agent.name} · Awesome Agents`
   askGitHub(agent)
 
-  for (const row of document.querySelectorAll('#rows tr, #grid .card[data-id]')) row.classList.toggle('is-open', row.dataset.id === agent.id)
+  for (const row of document.querySelectorAll('#rows tr, #grid .card[data-id], #grid .line[data-id]')) row.classList.toggle('is-open', row.dataset.id === agent.id)
 }
 
 const hideDrawer = () => {
@@ -1373,7 +1404,7 @@ const hideDrawer = () => {
   $('scrim').classList.remove('is-in')
   document.body.style.overflow = ''
   document.title = 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
-  for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card.is-open')) row.classList.remove('is-open')
+  for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card.is-open, #grid .line.is-open')) row.classList.remove('is-open')
   setTimeout(() => {
     if (!drawer.classList.contains('is-in')) {
       drawer.hidden = true
@@ -1643,10 +1674,18 @@ $('expand').addEventListener('click', () => {
   renderRows()
 })
 
+$('compact').addEventListener('click', () => {
+  compactList = !compactList
+  remember('compact', compactList ? '1' : '0')
+  renderRows()
+})
+
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click', () => {
     view = button.dataset.view
+    compactList = false
     remember('view', view)
+    remember('compact', '0')
     renderRows()
   })
 }
