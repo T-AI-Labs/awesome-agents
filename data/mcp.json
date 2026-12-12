@@ -2,6 +2,6 @@
   "topics": ["mcp-server", "mcp-servers"],
   "minStars": 1000,
   "perRepo": 30,
-  "extra": [],
+  "extra": ["ij8055563-wq/Autocat-mec"],
   "skip": ["modelcontextprotocol/registry"]
 }
