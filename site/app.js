@@ -132,6 +132,12 @@ const remember = (key, value) => {
 }
 let view = remembered('view') === 'table' ? 'table' : 'grid'
 let compactList = remembered('compact') === '1'
+const VIEWS = ['cards', 'table', 'compact']
+const currentView = () => (compactList ? 'compact' : view === 'table' ? 'table' : 'cards')
+const setView = id => {
+  compactList = id === 'compact'
+  if (id !== 'compact') view = id === 'table' ? 'table' : 'grid'
+}
 
 const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null)
 const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()])
@@ -479,8 +485,8 @@ const COLUMNS = {
 
 const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
 
-// Lowers a label for use inside a sentence without breaking acronyms such as MCP.
-const inText = label => label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase())
+// Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
+const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const columnsFor = kind => (PACKAGED.has(kind)
@@ -1063,10 +1069,10 @@ const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWher
 const syncUrl = () => {
   const params = new URLSearchParams()
 
-  if (state.kind !== DEFAULTS.kind) params.set('kind', state.kind)
+  if (state.kind !== DEFAULTS.kind) params.set('category', state.kind)
   if (state.query) params.set('q', state.query)
   if (state.host.length > 0) params.set('runs', state.host.join(','))
-  if (state.category.length > 0) params.set('category', state.category.join(','))
+  if (state.category.length > 0) params.set('topic', state.category.join(','))
   if (state.list !== DEFAULTS.list) params.set('list', state.list)
   if (state.stars !== DEFAULTS.stars) params.set('stars', state.stars)
   if (state.updated !== DEFAULTS.updated) params.set('updated', state.updated)
@@ -1077,6 +1083,7 @@ const syncUrl = () => {
   const listDefault = state.list !== 'any' && state.sort === 'rank' && !state.descending
 
   if (!listDefault && (state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
+  if (currentView() !== 'cards') params.set('view', currentView())
   if (state.open) params.set('agent', state.open)
 
   const query = params.toString().replaceAll('%2C', ',')
@@ -1432,8 +1439,12 @@ const readUrl = () => {
   const id = sort.replace(/^-/, '')
 
   Object.assign(state, DEFAULTS, { open: null })
-  if (params.get('kind') in kindOf) state.kind = params.get('kind')
   const listOf = (name, valid) => [...new Set((params.get(name) ?? '').split(',').filter(Boolean).filter(valid))]
+  // Older links used kind= for the category and category= for topics; kind and topic ids never overlap.
+  const legacy = listOf('category', id => id in kindOf || id in categoryOf)
+  const kindId = [...legacy, params.get('kind')].find(id => id in kindOf)
+
+  if (kindId) state.kind = kindId
 
   state.orcaSource = listOf('orcaSource', id => ORCA_SOURCES.some(source => source.id === id))
   state.orcaType = listOf('orcaType', id => ORCA_TYPES.some(type => type.id === id))
@@ -1445,7 +1456,7 @@ const readUrl = () => {
   if (UNRANKED.has(state.kind)) state.sort = 'updated'
 
   state.host = listOf('runs', id => HOSTS.some(host => host.id === id))
-  state.category = listOf('category', id => id in categoryOf)
+  state.category = [...new Set([...listOf('topic', id => id in categoryOf), ...legacy.filter(id => id in categoryOf)])]
   state.license = listOf('license', id => LICENSES.some(license => license.id === id))
   state.lang = listOf('lang', lang => agents.some(agent => agent.lang === lang))
   state.hide = listOf('hide', id => HIDES.some(hide => hide.id === id))
@@ -1463,6 +1474,7 @@ const readUrl = () => {
   }
 
   if (byId.has(params.get('agent'))) state.open = params.get('agent')
+  if (VIEWS.includes(params.get('view'))) setView(params.get('view'))
   $('search').value = state.query
 }
 
@@ -1678,6 +1690,7 @@ $('compact').addEventListener('click', () => {
   compactList = !compactList
   remember('compact', compactList ? '1' : '0')
   renderRows()
+  history.replaceState(history.state, '', syncUrl())
 })
 
 for (const button of document.querySelectorAll('[data-view]')) {
@@ -1687,6 +1700,7 @@ for (const button of document.querySelectorAll('[data-view]')) {
     remember('view', view)
     remember('compact', '0')
     renderRows()
+    history.replaceState(history.state, '', syncUrl())
   })
 }
 

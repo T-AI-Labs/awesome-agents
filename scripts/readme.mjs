@@ -19,7 +19,7 @@ const short = (text, max = 100) => (text.length > max ? `${text.slice(0, text.la
 const starsOf = agent => repos[agent.repo]?.stars ?? -1
 const urlOf = agent => (agent.repo ? `https://github.com/${agent.repo}` : agent.url ?? `${SITE}?agent=${encodeURIComponent(agent.id)}`)
 const count = kind => agents.filter(agent => agent.kind === kind).length
-const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?kind=${kind}&sort=${sort})`
+const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?category=${kind}&sort=${sort})`
 
 const pick = (name, url, stars, text) => `- **[${cell(name)}](${url})**${stars >= 0 ? ` ★ ${compact.format(stars)}` : ''}${text ? ` · ${cell(short(text))}` : ''}`
 const pickAgent = agent => pick(agent.name, urlOf(agent), starsOf(agent), agent.description)
@@ -54,10 +54,10 @@ const tops = {
 
 const SHORT = {
   skill: 'Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more',
-  plugin: 'Claude Code plugins that bundle agents, skills, commands, hooks and MCP servers',
+  plugin: 'Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces',
   mcp: 'Servers that give any MCP-speaking agent tools and data',
   subagent: 'Specialist agent files for Claude Code, ready in `.claude/agents/`',
-  mod: 'Claude Code plugins that change Claude Code itself: panes, status lines, themes, games',
+  mod: 'Plugins that change Claude Code itself: panes, status lines, themes, games',
   orca: 'Themes, panels, commands and languages for the Orca agent IDE',
   bot: 'Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes',
   runtime: 'Coding CLIs and assistants that run agents',
@@ -75,7 +75,7 @@ const categoryTable = [
   '| :--- | ---: | :--- |',
   ...Object.entries(GROUPS).flatMap(([group, heading]) => [
     `| **${heading}** | | |`,
-    ...kinds.filter(kind => kind.group === group).map(kind => `| [${kind.label}](${SITE}?kind=${kind.id}) | ${whole(count(kind.id))} | ${SHORT[kind.id]} |`),
+    ...kinds.filter(kind => kind.group === group).map(kind => `| [${kind.label}](${SITE}?category=${kind.id}) | ${whole(count(kind.id))} | ${SHORT[kind.id]} |`),
   ]),
 ].join('\n')
 
@@ -99,7 +99,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}?kind=skill) &nbsp;·&nbsp; [Plugins](${SITE}?kind=plugin) &nbsp;·&nbsp; [MCP servers](${SITE}?kind=mcp) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
+**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}?category=skill) &nbsp;·&nbsp; [Claude Code plugins](${SITE}?category=plugin) &nbsp;·&nbsp; [MCP servers](${SITE}?category=mcp) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
 <a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: filters for category, where it runs and topic on the left, ranked cards with stars and growth on the right"></a>
 
@@ -124,13 +124,13 @@ The five most-starred of each category. The site ranks all of them, by stars, gr
 
 ${section('Skills', 'Repositories with the most-starred skills. Install one with `npx skills add <repo> --skill <name>`.', tops.skill, seeAll('skill', 'skills'))}
 
-${section('Plugins', 'Claude Code plugin marketplaces. Add one with `/plugin marketplace add <repo>`, then `/plugin install <plugin>@<marketplace>`.', tops.plugin, seeAll('plugin', 'plugins'))}
-
 ${section('MCP servers', 'One per repository. Add one with `claude mcp add <name> -- npx -y <package>`, or in any other MCP client.', tops.mcp, seeAll('mcp', 'MCP servers'))}
 
-${section('Mods', 'Claude Code plugins whose hooks module changes Claude Code itself.', tops.mod, seeAll('mod', 'mods'))}
-
 ${section('Subagents', 'Openly licensed collections. Save a file to `.claude/agents/` and it is ready.', tops.subagent, seeAll('subagent', 'subagents'))}
+
+${section('Claude Code plugins', 'Plugin marketplaces. Add one with `/plugin marketplace add <repo>`, then `/plugin install <plugin>@<marketplace>`.', tops.plugin, seeAll('plugin', 'Claude Code plugins'))}
+
+${section('Claude Code mods', 'Plugins whose hooks module changes Claude Code itself.', tops.mod, seeAll('mod', 'Claude Code mods'))}
 
 ${section('Bots', 'SOUL.md folders. In Orca: New bot → Import from another app.', tops.bot, seeAll('bot', 'bots'))}
 
@@ -146,11 +146,11 @@ ${section('Paperclip adapters', 'The most downloaded on npm. Install one in Pape
 
 ${section('Top projects', 'The most-starred projects from GitHub\'s top 100 searches for AI Agents, Claude, Claude Code and Paperclip.', tops.project, seeAll('project', 'projects'))}
 
-${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${SITE}?kind=orca)\n\n` : ''}## How it works
+${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${SITE}?category=orca)\n\n` : ''}## How it works
 
 A GitHub Action collects everything again every night and publishes the site. Every hour it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
-- **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, plugins, mods or MCP servers, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
+- **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
 - **Picked by hand:** runtimes, frameworks, tools and subagent collections, in [\`data/\`](data).
 - **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json), because GitHub no longer shares when a star was given.
 
@@ -162,8 +162,8 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 - **Runtimes**, **frameworks** and **tools** are picked by hand in [\`data/runtimes.json\`](data/runtimes.json), [\`data/frameworks.json\`](data/frameworks.json) and [\`data/tools.json\`](data/tools.json).
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [\`data/rankings.json\`](data/rankings.json).
-- **Skills** and **plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json), and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${whole(discovery.minStars)} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.
-- **Mods** are plugins whose \`hooks/hooks.json\` names a hooks module. They are found like plugins, and also by the GitHub topics in [\`data/mods.json\`](data/mods.json) and by searching GitHub for such \`hooks.json\` files. Their repositories need ${whole(discovery.minStars)} stars as well. Every mod in the [Claude Code Mods Gallery](https://t-ai-labs.github.io/awesome-claude-code-mods/) is added too, with its recording, what it may do and its weekly test result.
+- **Skills** and **Claude Code plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json), and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${whole(discovery.minStars)} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.
+- **Claude Code mods** are plugins whose \`hooks/hooks.json\` names a hooks module. They are found like plugins, and also by the GitHub topics in [\`data/mods.json\`](data/mods.json) and by searching GitHub for such \`hooks.json\` files. Their repositories need ${whole(discovery.minStars)} stars as well. Every mod in the [Claude Code Mods Gallery](https://t-ai-labs.github.io/awesome-claude-code-mods/) is added too, with its recording, what it may do and its weekly test result.
 - **Orca plugins** are every plugin in Orca's [official](https://github.com/stablyai/orca-plugins) and [community](https://github.com/stablyai/orca-community-plugins) catalogs, whatever their stars.
 - **Bots** are folders with a \`SOUL.md\`, found by the GitHub code searches in [\`data/bots.json\`](data/bots.json) plus the repositories listed there, whatever their stars, and the templates built into Orca. Orca imports OpenClaw, Hermes and OpenBot bots and any plain folder, so every bot is listed for Orca.
 - **MCP servers** come from the [official MCP registry](https://registry.modelcontextprotocol.io) and from repositories with the GitHub topics in [\`data/mcp.json\`](data/mcp.json). Their repositories need ${whole(mcpConfig.minStars)} stars, and each adds up to ${mcpConfig.perRepo} servers. Registry repositories with fewer than half that many stars are checked once a week, so one that passes the bar can take up to a week to show up. The registry supplies the packages and hosted addresses the install commands are built from.
