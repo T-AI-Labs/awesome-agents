@@ -1,3 +1,4 @@
 {
-  "topics": ["claude-code-mod", "claude-code-mods", "claude-mod"]
+  "topics": ["claude-code-mod", "claude-code-mods", "claude-mod"],
+  "gallery": "https://t-ai-labs.github.io/awesome-claude-code-mods/"
 }

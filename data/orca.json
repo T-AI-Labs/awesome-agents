@@ -1,0 +1,6 @@
+{
+  "catalogs": [
+    { "repo": "stablyai/orca-plugins", "file": "orca-catalog.json", "official": true },
+    { "repo": "stablyai/orca-community-plugins", "file": "orca-catalog.json", "official": false }
+  ]
+}

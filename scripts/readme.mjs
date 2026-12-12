@@ -20,10 +20,10 @@ const growthOf = agent => {
 const dayOf = date => (date ? date.slice(0, 10) : '–')
 const link = agent => (agent.repo ? `[${cell(agent.name)}](https://github.com/${agent.repo})` : `[${cell(agent.name)}](${agent.url})`)
 const count = kind => agents.filter(agent => agent.kind === kind).length
-const EXTENSIONS = new Set(['skill', 'plugin', 'mod', 'mcp'])
+const EXTENSIONS = new Set(['skill', 'plugin', 'mod', 'mcp', 'orca', 'bot'])
 const agentCount = agents.filter(agent => !EXTENSIONS.has(agent.kind)).length
 
-const HOST_LABELS = { 'claude-code': 'Claude Code', paperclip: 'Paperclip', codex: 'Codex', cursor: 'Cursor', 'gemini-cli': 'Gemini CLI', opencode: 'OpenCode', copilot: 'Copilot', openclaw: 'OpenClaw' }
+const HOST_LABELS = { 'claude-code': 'Claude Code', paperclip: 'Paperclip', codex: 'Codex', cursor: 'Cursor', 'gemini-cli': 'Gemini CLI', opencode: 'OpenCode', copilot: 'Copilot', openclaw: 'OpenClaw', hermes: 'Hermes', orca: 'Orca' }
 const PAPERCLIP = { 'built-in': 'built-in adapter', community: 'community adapter', plugin: 'adapter plugin', company: 'as a company', import: 'import' }
 
 const table = (header, rows) => [
@@ -100,17 +100,19 @@ const readme = `<div align="center">
 # Awesome Agents
 
 **Every AI agent, skill and plugin, ranked.**<br>
-${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, frameworks, tools and top projects, plus ${count('skill').toLocaleString('en')} skills, ${count('plugin').toLocaleString('en')} plugins, ${count('mod').toLocaleString('en')} mods and ${count('mcp').toLocaleString('en')} MCP servers, filterable by where they run and sorted by stars, growth and activity.
+${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, frameworks, tools and top projects, plus ${count('skill').toLocaleString('en')} skills, ${count('plugin').toLocaleString('en')} plugins, ${count('mod').toLocaleString('en')} mods, ${count('mcp').toLocaleString('en')} MCP servers, ${count('orca').toLocaleString('en')} Orca plugins and ${count('bot').toLocaleString('en')} bots, filterable by where they run and sorted by stars, growth and activity.
 
 [![Agents](https://img.shields.io/badge/agents-${agentCount}-0f766e)](${SITE})
 [![Skills](https://img.shields.io/badge/skills-${count('skill')}-a16207)](${SITE}?kind=skill)
 [![Plugins](https://img.shields.io/badge/plugins-${count('plugin')}-4d7c0f)](${SITE}?kind=plugin)
 [![Mods](https://img.shields.io/badge/mods-${count('mod')}-b91c1c)](${SITE}?kind=mod)
 [![MCP servers](https://img.shields.io/badge/MCP_servers-${count('mcp')}-0e7490)](${SITE}?kind=mcp)
+[![Orca plugins](https://img.shields.io/badge/Orca_plugins-${count('orca')}-a21caf)](${SITE}?kind=orca)
+[![Bots](https://img.shields.io/badge/bots-${count('bot')}-c2410c)](${SITE}?kind=bot)
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-### [Browse all ${agentCount.toLocaleString('en')} agents →](${SITE}) &nbsp; [Browse skills, plugins, mods and MCP servers →](${SITE}?group=extend)
+### [Browse all ${agentCount.toLocaleString('en')} agents →](${SITE}) &nbsp; [Browse skills, plugins, mods and MCP servers →](${SITE}?kind=skill)
 
 [Runs in Claude Code](${SITE}?runs=claude-code) &nbsp;·&nbsp; [Runs in Paperclip](${SITE}?runs=paperclip) &nbsp;·&nbsp; [Runtimes](#runtimes) &nbsp;·&nbsp; [Adapters](#paperclip-adapters) &nbsp;·&nbsp; [Frameworks](#frameworks) &nbsp;·&nbsp; [Tools](#tools) &nbsp;·&nbsp; [Top projects](#top-projects) &nbsp;·&nbsp; [Skills](#skills) &nbsp;·&nbsp; [Plugins](#plugins) &nbsp;·&nbsp; [Mods](#mods) &nbsp;·&nbsp; [MCP servers](#mcp-servers)
 
@@ -131,6 +133,8 @@ ${agentCount.toLocaleString('en')} roles, subagents, runtimes, adapters, framewo
 | [Plugins](${SITE}?kind=plugin) | ${count('plugin')} | Claude Code plugins that bundle agents, skills, commands and hooks | \`/plugin marketplace add <repo>\`, then \`/plugin install <plugin>@<marketplace>\` |
 | [Mods](${SITE}?kind=mod) | ${count('mod')} | Claude Code plugins with a hooks module that change Claude Code itself: panes, status lines, themes, commands | \`/plugin marketplace add <repo>\`, then \`/plugin install <mod>@<marketplace>\` |
 | [MCP servers](${SITE}?kind=mcp) | ${count('mcp')} | Servers that give agents tools and data over the Model Context Protocol | \`claude mcp add <name> -- npx -y <package>\`, or the same server in any other MCP client |
+| [Orca plugins](${SITE}?kind=orca) | ${count('orca')} | Themes, panels, commands and languages for the Orca agent IDE, from its official and community catalogs | Orca → Plugins, or the plugin's page on orca.dev |
+| [Bots](${SITE}?kind=bot) | ${count('bot')} | Ready-made bots as SOUL.md folders from OpenClaw, Hermes and Orca collections, plus the templates built into Orca | Orca → New bot → Import from another app, or pick a template |
 
 Every entry on the site has its command ready to copy.
 
@@ -204,7 +208,9 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [\`data/rankings.json\`](data/rankings.json).
 - **Skills** and **plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json), and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${discovery.minStars.toLocaleString('en')} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.
-- **Mods** are plugins whose \`hooks/hooks.json\` names a hooks module. They are found like plugins, and also by the GitHub topics in [\`data/mods.json\`](data/mods.json) and by searching GitHub for such \`hooks.json\` files. Their repositories need ${discovery.minStars.toLocaleString('en')} stars as well.
+- **Mods** are plugins whose \`hooks/hooks.json\` names a hooks module. They are found like plugins, and also by the GitHub topics in [\`data/mods.json\`](data/mods.json) and by searching GitHub for such \`hooks.json\` files. Their repositories need ${discovery.minStars.toLocaleString('en')} stars as well. Every mod in the [Claude Code Mods Gallery](https://t-ai-labs.github.io/awesome-claude-code-mods/) is added too, with its recording, what it may do and its weekly test result.
+- **Orca plugins** are every plugin in Orca's [official](https://github.com/stablyai/orca-plugins) and [community](https://github.com/stablyai/orca-community-plugins) catalogs, whatever their stars.
+- **Bots** are folders with a \`SOUL.md\`, found by the GitHub code searches in [\`data/bots.json\`](data/bots.json) plus the repositories listed there, whatever their stars, and the templates built into Orca. Orca imports OpenClaw, Hermes and OpenBot bots and any plain folder, so every bot is listed for Orca.
 - **MCP servers** come from the [official MCP registry](https://registry.modelcontextprotocol.io) and from repositories with the GitHub topics in [\`data/mcp.json\`](data/mcp.json). Their repositories need ${mcpConfig.minStars.toLocaleString('en')} stars, and each adds up to ${mcpConfig.perRepo} servers. Registry repositories with fewer than half that many stars are checked once a week, so one that passes the bar can take up to a week to show up. The registry supplies the packages and hosted addresses the install commands are built from.
 - **Checks** read each plugin's hook scripts, a mod's hooks module, and its agent, skill and command files for calls to the internet and tracking links. Corrections by hand go in [\`data/checks.json\`](data/checks.json).
 - **Growth** is measured from star snapshots kept in [\`data/history.json\`](data/history.json), because GitHub no longer shares when a star was given. **Activity** counts weekly commits on the default branch; **downloads** come from npm and PyPI.
@@ -215,7 +221,7 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 
 [Open an issue](${REPO}/issues/new?template=suggest-agent.yml) with the repository, or a pull request that adds it to one of the files in \`data/\`.
 
-Two rules decide what is listed. Repositories with at least ${discovery.minStars.toLocaleString('en')} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the kinds. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
+Two rules decide what is listed. Repositories with at least ${discovery.minStars.toLocaleString('en')} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the kinds. Orca plugins and bots are added whatever their stars. The rankings sort it by stars, growth and activity, and the Stars filter on the site hides small projects if you prefer.
 
 ## License
 
