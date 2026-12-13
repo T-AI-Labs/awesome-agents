@@ -1,0 +1,536 @@
+[
+  {
+    "repo": "openaccountant/skills",
+    "path": "paperclip",
+    "commit": "f5abe381f24b5b7d59f1d0b4a825b14494ff2034",
+    "category": "business"
+  },
+  {
+    "repo": "L1l1thLY/AgentCompany",
+    "path": "packages/templates/solo-pack",
+    "commit": "e691e1015fe5bcf6e6b842e790ae1cc67631ef14",
+    "category": "business"
+  },
+  {
+    "repo": "L1l1thLY/AgentCompany",
+    "path": "packages/templates/hybrid-team",
+    "commit": "e691e1015fe5bcf6e6b842e790ae1cc67631ef14",
+    "category": "software"
+  },
+  {
+    "repo": "L1l1thLY/AgentCompany",
+    "path": "packages/templates/small-dev-team",
+    "commit": "e691e1015fe5bcf6e6b842e790ae1cc67631ef14",
+    "category": "software"
+  },
+  {
+    "repo": "dekhtyarev/devoops-paperclip",
+    "path": ".",
+    "commit": "6dfa03418c79ea22867e34f5baeedb41ab7f2869",
+    "category": "software"
+  },
+  {
+    "repo": "iamfiscus/agent-companies",
+    "path": "compound-engineering-co",
+    "commit": "aad1dff2fe3b8f9f78e1b7ac1c777b8faba0ca7e",
+    "category": "software"
+  },
+  {
+    "repo": "radikkhaziev/triathlon-agent",
+    "path": ".paperclip",
+    "commit": "ce8fe5aa0bf948798861d96bf3e37355e9093e25",
+    "category": "business"
+  },
+  {
+    "repo": "stubbi/companies",
+    "path": "financial-services",
+    "commit": "416b781ae319c601c21975e429cac4cc7b2dbe56",
+    "category": "business"
+  },
+  {
+    "repo": "stubbi/companies",
+    "path": "legal-services",
+    "commit": "416b781ae319c601c21975e429cac4cc7b2dbe56",
+    "category": "business"
+  },
+  {
+    "repo": "stubbi/companies",
+    "path": "bell-labs",
+    "commit": "416b781ae319c601c21975e429cac4cc7b2dbe56",
+    "category": "software"
+  },
+  {
+    "repo": "dasein108/slope-studio",
+    "path": "paperclip/company",
+    "commit": "ea8277fc12cbf63f4342dd6ed9a8a65e31f99484",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/ever-starter",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/atlas-engineering",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/aurora-creative",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/summit-ventures",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/brightloop-marketing",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/ledgerline-capital",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/bulwark-security",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "security"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/pixelforge-game-studio",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/talentforge-recruiting",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/citadel-audit",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "security"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/metaframe-agency",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/polyglot-consultancy",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/helix-research-institute",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "research"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/launchpad-saas",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/beacon-agency",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/pocket-academy",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/meridian-research-lab",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "research"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/sentinel-review-board",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "security"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/helios-intelligence",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "research"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/episodic-video-studio",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/greenroute-home-services",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/flowsmith",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/loyalty-desk",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/content-engine",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/storefront-ops",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/quillhouse-media",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/relay-engineering",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/northstar-consulting",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/prism-digital-studio",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/forgeline-engineering",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/stackwise-engineering",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/short-form-studio",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "creative"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/craftsman-dev-shop",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "software"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/constellation-agency",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/cornerstone-people",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "ever-works/orgs",
+    "path": "companies/harborline-realty",
+    "commit": "619b9e5316d62115ffa7082b64eb5103bfd3769d",
+    "category": "business"
+  },
+  {
+    "repo": "alvarosanchez/micronaut-agent-company",
+    "path": ".",
+    "commit": "96f6f60c7317678d97dd2e5b541c8b6a541cc2b3",
+    "category": "software"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/promptforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "software"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/infraforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/knowledgeforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "software"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/qualityforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "software"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/saasforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "software"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/integrateforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "software"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/devforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/mobileforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/execforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/voiceforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/contentforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/loopy-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "creative"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/domainforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "software"
+  },
+  {
+    "repo": "LucasSantana-Dev/forgekit",
+    "path": "packages/core/companies/agency",
+    "commit": "4081c4af3adf7955205b04e1f4a7eb3cebaea9f6",
+    "category": "business"
+  },
+  {
+    "repo": "LucasSantana-Dev/forgekit",
+    "path": "packages/core/companies/solopreneur",
+    "commit": "4081c4af3adf7955205b04e1f4a7eb3cebaea9f6",
+    "category": "business"
+  },
+  {
+    "repo": "LucasSantana-Dev/forgekit",
+    "path": "packages/core/companies/open-source-maintainer",
+    "commit": "4081c4af3adf7955205b04e1f4a7eb3cebaea9f6",
+    "category": "business"
+  },
+  {
+    "repo": "LucasSantana-Dev/forgekit",
+    "path": "packages/core/companies/startup-mvp",
+    "commit": "4081c4af3adf7955205b04e1f4a7eb3cebaea9f6",
+    "category": "software"
+  },
+  {
+    "repo": "nicsins/x403-harbinger",
+    "path": "paperclip-harbinger-desk",
+    "commit": "c24ee365999233c02b393a3a8839704a1ba26918",
+    "category": "business"
+  },
+  {
+    "repo": "TechTrader86/companies-ZunoBot",
+    "path": "hooklift",
+    "commit": "090682c34b50a206b40b4bee64cbf7c03425d8ca",
+    "category": "software"
+  },
+  {
+    "repo": "00PZ/oopz-inc",
+    "path": "companies/shoshin",
+    "commit": "b1558e431c6f97b211da0b28ad186a17d772366f",
+    "category": "creative"
+  },
+  {
+    "repo": "boosey/gclip",
+    "path": ".",
+    "commit": "3ad864991881c8f6c1d87b955cd424754f370022",
+    "category": "software"
+  },
+  {
+    "repo": "cellarwood/figurio",
+    "path": ".",
+    "commit": "7b41087d2ea5f73d60e8ab1f553940cc1fed29c4",
+    "category": "business"
+  },
+  {
+    "repo": "cffrank/paperclip-governance",
+    "path": ".",
+    "commit": "860865a74b49ad6347b9c27329b26fa3659329d0",
+    "category": "business"
+  },
+  {
+    "repo": "golfballnut/mcmforge",
+    "path": "companies/mcm-forge",
+    "commit": "caeab9f2c6d8cc84aa48ed56ab38badb7767e790",
+    "category": "software"
+  },
+  {
+    "repo": "jkentjnr/relocation",
+    "path": ".",
+    "commit": "7d92c463d979d8d5dbdb7621f2874dd63cad4d36",
+    "category": "business"
+  },
+  {
+    "repo": "nic-southern/gaming-monitor-intel",
+    "path": ".",
+    "commit": "f959cb6a146562aed28dc673303cfd38337b5aab",
+    "category": "research"
+  },
+  {
+    "repo": "NickkyJimmy/cio-research-team-framework",
+    "path": "research-corp",
+    "commit": "ccf828d2dc03a024b109299982d60e5b3f88602d",
+    "category": "research"
+  },
+  {
+    "repo": "okokkoko4414/paperclip-company-v2",
+    "path": "product-compass-consulting-v2",
+    "commit": "71713650dd88743913ef5d45e570fa7769889ea5",
+    "category": "business"
+  },
+  {
+    "repo": "papersflow-ai/papersflow-company",
+    "path": "papersflow",
+    "commit": "499202e60b47b8842c78472d22947f3368df1f6e",
+    "category": "research"
+  },
+  {
+    "repo": "pierrecorbay/temp-companies",
+    "path": "product-studio",
+    "commit": "3ffcb0430b6caf0f339fd685e29ae55819a949cb",
+    "category": "software"
+  },
+  {
+    "repo": "pierrecorbay/temp-companies",
+    "path": "paperclip-forge",
+    "commit": "3ffcb0430b6caf0f339fd685e29ae55819a949cb",
+    "category": "business"
+  },
+  {
+    "repo": "rolandtritsch/pcc-aoc-solver-2025-python",
+    "path": ".",
+    "commit": "0ee8f52478c55b278f2d6ec13ea5ee3e44f58662",
+    "category": "software"
+  },
+  {
+    "repo": "rolandtritsch/pcc-aoc-solver-2025-scala",
+    "path": ".",
+    "commit": "17892a8635442c7feb6570f276dad7a183185395",
+    "category": "software"
+  },
+  {
+    "repo": "slbailey/gratifire-game-studio",
+    "path": ".",
+    "commit": "20cd46e19b78ca95dd9b22feac3bf0607e112dff",
+    "category": "creative"
+  },
+  {
+    "repo": "slbailey/retro-studio",
+    "path": ".",
+    "commit": "7e3292cb677b67d41114fa53860618e122187861",
+    "category": "software"
+  },
+  {
+    "repo": "stubbi/companies-legal",
+    "path": "legal-and-contracts",
+    "commit": "ebfa59a086f70d8675108cc263e6d876881a9495",
+    "category": "business"
+  },
+  {
+    "repo": "sweetatech-a11y/zerotohero",
+    "path": "paperclip-company",
+    "commit": "5ade0bba43271e45c2903b9a1fc8d0a7caaaa3f7",
+    "category": "business"
+  },
+  {
+    "repo": "Teck-Lab/Teck.Agents",
+    "path": "companies/teck-monorepo",
+    "commit": "b2f85cd4515781b6e6817bc03df6fd82341f3af6",
+    "category": "software"
+  },
+  {
+    "repo": "Teck-Lab/Teck.Agents",
+    "path": ".",
+    "commit": "b2f85cd4515781b6e6817bc03df6fd82341f3af6",
+    "category": "software"
+  },
+  {
+    "repo": "tretail/paperdev",
+    "path": "doc/solo-cto/company",
+    "commit": "65fabeb90a14be162e0aa3efe571888305e6a0aa",
+    "category": "software"
+  },
+  {
+    "repo": "VishnuByrraju/stackryze-paperclip",
+    "path": ".",
+    "commit": "9bf445ef1fc58a9091e30942ae9b3109dc86b83f",
+    "category": "software"
+  }
+]
