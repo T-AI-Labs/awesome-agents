@@ -27,8 +27,10 @@ jobs:
       contents: read
     timeout-minutes: 60
     steps:
+      # Main as it is now, not the commit that started the run: a run waits for the one before, whose bot commit it builds on.
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: false
 
       - uses: actions/setup-node@v4
@@ -84,7 +86,10 @@ jobs:
     env:
       LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' }}
     steps:
+      # Main as it is now: README.md and data/history.json are written anew in full, so a run built on an older commit conflicts with the bot commit of the run before.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
