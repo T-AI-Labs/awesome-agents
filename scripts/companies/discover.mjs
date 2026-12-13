@@ -17,11 +17,27 @@ const known = existsSync(FOUND) ? readJson(FOUND) : []
 
 const NOT_A_RELEASE = /(^|\/)(tests?|fixtures?|__misc__|samples?|examples?|worked-examples|exports?|backups?|temp|tmp|locales?|[^/]*\.bak)(\/|$)/i
 
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// The code search API allows 10 requests a minute, and in CI it answered the first one with HTTP 429 twice in a row.
+const searchPage = async (page, attempt = 1) => {
+  await pause(6500)
+
+  try {
+    return await api(`search/code?q=${encodeURIComponent(QUERY)}&per_page=100&page=${page}`)
+  } catch (error) {
+    if (attempt >= 4 || !/HTTP (403|429)/.test(error.message)) throw error
+    await pause(60_000 * attempt)
+
+    return searchPage(page, attempt + 1)
+  }
+}
+
 const search = async () => {
   const hits = []
 
   for (let page = 1; page <= PAGES; page++) {
-    const answer = await api(`search/code?q=${encodeURIComponent(QUERY)}&per_page=100&page=${page}`)
+    const answer = await searchPage(page)
     const items = answer?.items ?? []
 
     hits.push(...items.map(item => ({ repo: item.repository.full_name, file: item.path })).filter(hit => /(^|\/)COMPANY\.md$/.test(hit.file)))
