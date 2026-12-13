@@ -2,6 +2,6 @@
   "topics": ["mcp-server", "mcp-servers"],
   "minStars": 1000,
   "perRepo": 30,
-  "extra": ["ij8055563-wq/Autocat-mec"],
+  "extra": ["ij8055563-wq/Autocat-mec", "sipyourdrink-ltd/yople"],
   "skip": ["modelcontextprotocol/registry"]
 }
