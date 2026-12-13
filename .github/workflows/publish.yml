@@ -19,9 +19,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  companies:
+    if: github.event.schedule != '17 * * * *'
     runs-on: ubuntu-latest
-    # Writes back data/history.json, which holds the star snapshots growth is measured from.
+    # The packages are third-party files, so this job holds no secrets and a read-only token.
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - name: Find new Paperclip companies on GitHub
+        # A failed search leaves data/companies/found.json as it is, and the known companies are still checked.
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run companies:discover
+
+      - name: Install Paperclip
+        run: npm install --global paperclipai@latest
+
+      - name: Start a throwaway Paperclip
+        env:
+          PAPERCLIP_HOME: ${{ runner.temp }}/paperclip
+        run: |
+          nohup paperclipai onboard --yes --bind loopback -d "$PAPERCLIP_HOME" > "$RUNNER_TEMP/paperclip.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:3100/api/health > /dev/null; then exit 0; fi
+            sleep 5
+          done
+          cat "$RUNNER_TEMP/paperclip.log"
+          exit 1
+
+      - name: Import every company as a dry run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PAPERCLIP_HOME: ${{ runner.temp }}/paperclip
+        run: npm run companies:check
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: companies
+          path: |
+            results/companies-check.json
+            data/companies/found.json
+
+  build:
+    needs: companies
+    # Also when the companies job was skipped, hourly, or failed: then the companies published last stay.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    # Writes back data/history.json, which holds the star snapshots growth is measured from, and the companies found.
     permissions:
       contents: write
     timeout-minutes: 120
@@ -35,6 +91,22 @@ jobs:
           node-version: 24
 
       - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        if: needs.companies.result == 'success'
+        with:
+          name: companies
+          path: .
+
+      - name: Read the companies that passed
+        if: needs.companies.result == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run companies:fetch
+
+      - name: Take the companies from the published site
+        if: needs.companies.result != 'success'
+        run: curl -fsSL --retry 3 --create-dirs -o results/companies.json https://t-ai-labs.github.io/awesome-agents/data/companies.json
 
       # Stars of MCP registry repositories from earlier runs, so most of them are looked up only once a week.
       - uses: actions/cache@v6
@@ -61,18 +133,19 @@ jobs:
         run: |
           cp -r site public
           curl -fsSL --retry 3 --create-dirs -o public/data/agents.json https://t-ai-labs.github.io/awesome-agents/data/agents.json
+          cp results/companies.json public/data/companies.json
 
       - name: Refresh the live numbers
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run live
 
-      - name: Keep the star snapshots and the README
+      - name: Keep the star snapshots, the companies found and the README
         if: env.LIVE_ONLY != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.json README.md
+          git add data/history.json data/companies/found.json README.md
           git diff --cached --quiet || git commit -m "Update star snapshots and README"
           git pull -q --rebase
           git push
@@ -83,6 +156,8 @@ jobs:
 
   publish:
     needs: build
+    # The companies job is skipped every hour, and a skipped job skips the jobs after it unless they say otherwise.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -157,7 +157,7 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 <details>
 <summary><b>Where each category comes from</b></summary>
 
-- **Roles** come from the companies listed by [Awesome Paperclip Companies](https://t-ai-labs.github.io/awesome-paperclip-companies/), which import-tests each one.
+- **Roles** come from Paperclip companies found on GitHub, each with a license file and import-tested every night in a throwaway Paperclip. The companies themselves are in [data/companies.json](https://t-ai-labs.github.io/awesome-agents/data/companies.json).
 - **Subagents** come from openly licensed Claude Code collections in [\`data/collections.json\`](data/collections.json).
 - **Runtimes**, **frameworks** and **tools** are picked by hand in [\`data/runtimes.json\`](data/runtimes.json), [\`data/frameworks.json\`](data/frameworks.json) and [\`data/tools.json\`](data/tools.json).
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.

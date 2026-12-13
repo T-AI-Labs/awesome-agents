@@ -1,0 +1,23 @@
+[
+  {
+    "repo": "paperclipai/companies",
+    "companies": {
+      "aeon-intelligence": "research",
+      "agency-agents": "business",
+      "agentsys-engineering": "software",
+      "clawteam-capital": "business",
+      "clawteam-engineering": "software",
+      "clawteam-research-lab": "research",
+      "donchitos-game-studio": "creative",
+      "fullstack-forge": "software",
+      "gstack": "software",
+      "kdense-science-lab": "research",
+      "minimax-studio": "creative",
+      "product-compass-consulting": "business",
+      "redoak-review": "software",
+      "superpowers": "software",
+      "taches-creative": "creative",
+      "trail-of-bits-security": "security"
+    }
+  }
+]

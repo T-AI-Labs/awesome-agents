@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, posix } from 'node:path'
 
 import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } from './checks.mjs'
+import { packageUrl } from './companies/lib.mjs'
 import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
 
-const [outPath = 'results/agents.json'] = process.argv.slice(2)
-const COMPANIES = 'https://t-ai-labs.github.io/awesome-paperclip-companies/'
+const [outPath = 'results/agents.json', companiesPath = 'results/companies.json'] = process.argv.slice(2)
 const HISTORY = 'data/history.json'
 const WEEKS = 12
 const DAY = 86_400_000
@@ -79,11 +79,9 @@ for (const [word, written] of [['devops', 'DevOps'], ['graphql', 'GraphQL'], ['j
 
 const titleOf = slug => (/[A-Z ]/.test(slug) ? slug.trim() : slug.split(/[-_]+/).filter(Boolean).map(word => ACRONYMS.get(word) ?? `${word[0].toUpperCase()}${word.slice(1)}`).join(' '))
 
-const companiesSite = `${COMPANIES}data/companies.json`
-
 console.log('Roles from Paperclip companies')
 
-const { companies } = await (await steadyFetch(companiesSite)).json()
+const { companies } = readJson(companiesPath)
 
 const roles = await each(companies.flatMap(company => company.agents.map(agent => ({ company, agent }))), async ({ company, agent }) => {
   const prefix = company.path === '.' ? '' : `${company.path}/`
@@ -109,7 +107,7 @@ const roles = await each(companies.flatMap(company => company.agents.map(agent =
     description: summaryOf(body) || `${title || agent.name} at ${company.name}.`,
     category: categoryOf(`${agent.name} ${title}`) ?? company.category,
     repo: company.source?.repo ?? company.repo,
-    from: { name: company.name, url: `${COMPANIES}companies/${company.id}/` },
+    from: { name: company.name, url: packageUrl(company) },
     file: `https://github.com/${company.repo}/blob/${company.commit}/${file}`,
     license: company.license,
     skills: Array.isArray(meta?.skills) ? meta.skills.length : 0,
