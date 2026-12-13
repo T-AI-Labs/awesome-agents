@@ -37,7 +37,17 @@ const search = async () => {
   const hits = []
 
   for (let page = 1; page <= PAGES; page++) {
-    const answer = await searchPage(page)
+    let answer
+
+    // A later page lost to the limit keeps the pages before it; the night run, which rarely hits the limit, finds the rest.
+    try {
+      answer = await searchPage(page)
+    } catch (error) {
+      if (page === 1) throw error
+      console.warn(`Stopped at page ${page}: ${error.message}`)
+      break
+    }
+
     const items = answer?.items ?? []
 
     hits.push(...items.map(item => ({ repo: item.repository.full_name, file: item.path })).filter(hit => /(^|\/)COMPANY\.md$/.test(hit.file)))
