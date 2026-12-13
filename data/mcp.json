@@ -1,7 +1,16 @@
 {
-  "topics": ["mcp-server", "mcp-servers"],
+  "topics": [
+    "mcp-server",
+    "mcp-servers"
+  ],
   "minStars": 1000,
   "perRepo": 30,
-  "extra": ["ij8055563-wq/Autocat-mec", "sipyourdrink-ltd/yople"],
-  "skip": ["modelcontextprotocol/registry"]
+  "extra": [
+    "ij8055563-wq/Autocat-mec",
+    "sipyourdrink-ltd/yople",
+    "95xp4qk8y5-code/axivault-mcp-toolkit"
+  ],
+  "skip": [
+    "modelcontextprotocol/registry"
+  ]
 }
