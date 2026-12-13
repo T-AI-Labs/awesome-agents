@@ -6,10 +6,10 @@
 
 ### Every AI agent, skill and plugin, ranked.
 
-**12,409 agents, skills, plugins, MCP servers and bots**, ranked by live GitHub numbers,<br>
+**12,414 agents, skills, plugins, MCP servers and bots**, ranked by live GitHub numbers,<br>
 refreshed every night, filterable by where they run, each with a command ready to copy.
 
-[![Entries](https://img.shields.io/badge/entries-12409-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
+[![Entries](https://img.shields.io/badge/entries-12414-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
@@ -33,11 +33,11 @@ refreshed every night, filterable by where they run, each with a command ready t
 | Category | Entries | What it is |
 | :--- | ---: | :--- |
 | **Add to your agent** | | |
-| [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) | 6,715 | Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more |
+| [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) | 6,717 | Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more |
 | [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) | 579 | Servers that give any MCP-speaking agent tools and data |
 | [Subagents](https://t-ai-labs.github.io/awesome-agents/?category=subagent) | 800 | Specialist agent files for Claude Code, ready in `.claude/agents/` |
-| [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) | 1,112 | Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces |
-| [Claude Code mods](https://t-ai-labs.github.io/awesome-agents/?category=mod) | 49 | Plugins that change Claude Code itself: panes, status lines, themes, games |
+| [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) | 1,113 | Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces |
+| [Claude Code mods](https://t-ai-labs.github.io/awesome-agents/?category=mod) | 51 | Plugins that change Claude Code itself: panes, status lines, themes, games |
 | [Orca plugins](https://t-ai-labs.github.io/awesome-agents/?category=orca) | 1,038 | Themes, panels, commands and languages for the Orca agent IDE |
 | **Run and build agents** | | |
 | [Bots](https://t-ai-labs.github.io/awesome-agents/?category=bot) | 333 | Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes |
@@ -63,13 +63,13 @@ Repositories with the most-starred skills. Install one with `npx skills add <rep
 - **[Firecrawl](https://github.com/firecrawl/firecrawl)** ★ 220K · 5 skills, for example Firecrawl Build Interact, Firecrawl Build Onboarding, Firecrawl Build Scrape
 - **[Ponytail](https://github.com/DietrichGebert/ponytail)** ★ 211.7K · 7 skills, for example Ponytail Audit, Ponytail Debt, Ponytail Gain
 
-[See all 6,715 skills →](https://t-ai-labs.github.io/awesome-agents/?category=skill&sort=-stars)
+[See all 6,717 skills →](https://t-ai-labs.github.io/awesome-agents/?category=skill&sort=-stars)
 
 ### MCP servers
 
 One per repository. Add one with `claude mcp add <name> -- npx -y <package>`, or in any other MCP client.
 
-- **[REA](https://github.com/morluto/rea)** ★ 498.2K · Reverse engineer anything from your terminal or agent with one CLI and MCP server.
+- **[REA](https://github.com/morluto/rea)** ★ 498.3K · Reverse engineer anything from your terminal or agent with one CLI and MCP server.
 - **[N8n](https://github.com/n8n-io/n8n)** ★ 214K · Fair-code workflow automation platform with native AI capabilities. Combine visual building with…
 - **[AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)** ★ 188.5K · Find, build and run your AutoGPT agents from any AI assistant.
 - **[Browser Use](https://github.com/browser-use/browser-use)** ★ 123.4K · Stealth browser infrastructure for AI agents: run web tasks, fill forms, extract data.
@@ -99,7 +99,7 @@ Plugin marketplaces. Add one with `/plugin marketplace add <repo>`, then `/plugi
 - **[ponytail](https://github.com/DietrichGebert/ponytail)** ★ 211.7K · Forces the laziest solution that works. YAGNI, stdlib first, one line over fifty.
 - **[anthropic-agent-skills](https://github.com/anthropics/skills)** ★ 207.7K · 5 plugins, for example Document Skills, Example Skills, Claude API
 
-[See all 1,112 Claude Code plugins →](https://t-ai-labs.github.io/awesome-agents/?category=plugin&sort=-stars)
+[See all 1,113 Claude Code plugins →](https://t-ai-labs.github.io/awesome-agents/?category=plugin&sort=-stars)
 
 ### Claude Code mods
 
@@ -111,7 +111,7 @@ Plugins whose hooks module changes Claude Code itself.
 - **[Headroom Snip](https://github.com/headroomlabs-ai/headroom)** ★ 82K · Claude Code mod: watch Headroom snip tokens off every request, with an animated band, a /headroom…
 - **[Claude Security](https://github.com/anthropics/claude-plugins-official)** ★ 49.8K · Find and fix vulnerabilities before attackers exploit them. A team of agents maps your code, hunts…
 
-[See all 49 Claude Code mods →](https://t-ai-labs.github.io/awesome-agents/?category=mod&sort=-stars)
+[See all 51 Claude Code mods →](https://t-ai-labs.github.io/awesome-agents/?category=mod&sort=-stars)
 
 ### Bots
 
