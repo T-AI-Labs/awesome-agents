@@ -532,5 +532,65 @@
     "path": ".",
     "commit": "9bf445ef1fc58a9091e30942ae9b3109dc86b83f",
     "category": "software"
+  },
+  {
+    "repo": "micronaut-projects/micronaut-agent-company",
+    "path": ".",
+    "commit": "0919559e516c1ead60ebcc3c52af793769c4fffb",
+    "category": "business"
+  },
+  {
+    "repo": "Construct-AI-primary/agent-companies-paperclip",
+    "path": "hermes_agent/docs-paperclip/companies/learningforge-ai",
+    "commit": "2a469ab7baba6334abcc2e64100f4267b92f586a",
+    "category": "research"
+  },
+  {
+    "repo": "Trojan-Boy/The_Clip_Project-",
+    "path": "ai-software-incubator",
+    "commit": "63e14f3ffc4862f9311fdb0fc70aaf2c44f54613",
+    "category": "software"
+  },
+  {
+    "repo": "Uplift-Foundation/Orbweaver",
+    "path": "paperclip/bugfix-org",
+    "commit": "738cd5a1a7d09da93746d6af7fdcd3be41b838d8",
+    "category": "business"
+  },
+  {
+    "repo": "Uplift-Foundation/Orbweaver",
+    "path": "paperclip/triage-org",
+    "commit": "738cd5a1a7d09da93746d6af7fdcd3be41b838d8",
+    "category": "business"
+  },
+  {
+    "repo": "DoanNgocQuang/House-Design",
+    "path": "integrations/studio-nha-3d",
+    "commit": "95bd0c023580cc45eaa68e5ab60e4fdabbf77518",
+    "category": "business"
+  },
+  {
+    "repo": "fberger1/agent-catalog",
+    "path": "companies/lean-saas-venture",
+    "commit": "3453269bd5f285913d854b2fb1d4fea495aaf337",
+    "category": "business"
+  },
+  {
+    "repo": "fberger1/agent-catalog",
+    "path": "companies/platform-operations",
+    "commit": "3453269bd5f285913d854b2fb1d4fea495aaf337",
+    "category": "software"
+  },
+  {
+    "repo": "fberger1/agent-catalog",
+    "path": "companies/corporate-venture",
+    "commit": "3453269bd5f285913d854b2fb1d4fea495aaf337",
+    "category": "business"
+  },
+  {
+    "repo": "rolandtritsch/pcc-aoc-solver-scala",
+    "path": ".",
+    "commit": "01874cbffaca162743371d6ab901ece90abe3f64",
+    "category": "software"
   }
 ]
