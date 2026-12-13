@@ -6,10 +6,10 @@
 
 ### Every AI agent, skill and plugin, ranked.
 
-**12,914 agents, skills, plugins, MCP servers and bots**, ranked by live GitHub numbers,<br>
+**12,799 agents, skills, plugins, MCP servers and bots**, ranked by live GitHub numbers,<br>
 refreshed every night, filterable by where they run, each with a command ready to copy.
 
-[![Entries](https://img.shields.io/badge/entries-12914-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
+[![Entries](https://img.shields.io/badge/entries-12799-0f766e)](https://t-ai-labs.github.io/awesome-agents/)
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
@@ -33,17 +33,17 @@ refreshed every night, filterable by where they run, each with a command ready t
 | Category | Entries | What it is |
 | :--- | ---: | :--- |
 | **Add to your agent** | | |
-| [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) | 6,727 | Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more |
-| [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) | 577 | Servers that give any MCP-speaking agent tools and data |
+| [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) | 6,707 | Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more |
+| [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) | 579 | Servers that give any MCP-speaking agent tools and data |
 | [Subagents](https://t-ai-labs.github.io/awesome-agents/?category=subagent) | 800 | Specialist agent files for Claude Code, ready in `.claude/agents/` |
-| [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) | 1,140 | Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces |
-| [Claude Code mods](https://t-ai-labs.github.io/awesome-agents/?category=mod) | 124 | Plugins that change Claude Code itself: panes, status lines, themes, games |
-| [Orca plugins](https://t-ai-labs.github.io/awesome-agents/?category=orca) | 1,025 | Themes, panels, commands and languages for the Orca agent IDE |
+| [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) | 1,111 | Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces |
+| [Claude Code mods](https://t-ai-labs.github.io/awesome-agents/?category=mod) | 127 | Plugins that change Claude Code itself: panes, status lines, themes, games |
+| [Orca plugins](https://t-ai-labs.github.io/awesome-agents/?category=orca) | 1,029 | Themes, panels, commands and languages for the Orca agent IDE |
 | **Run and build agents** | | |
-| [Bots](https://t-ai-labs.github.io/awesome-agents/?category=bot) | 740 | Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes |
+| [Bots](https://t-ai-labs.github.io/awesome-agents/?category=bot) | 664 | Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes |
 | [Runtimes](https://t-ai-labs.github.io/awesome-agents/?category=runtime) | 40 | Coding CLIs and assistants that run agents |
 | [Frameworks](https://t-ai-labs.github.io/awesome-agents/?category=framework) | 33 | Libraries and SDKs for building your own agents |
-| [Tools](https://t-ai-labs.github.io/awesome-agents/?category=tool) | 31 | Workspaces, gateways, sandboxes and observability around agents |
+| [Tools](https://t-ai-labs.github.io/awesome-agents/?category=tool) | 32 | Workspaces, gateways, sandboxes and observability around agents |
 | [Projects](https://t-ai-labs.github.io/awesome-agents/?category=project) | 146 | The most-starred agent projects on GitHub not listed elsewhere |
 | **For Paperclip** | | |
 | [Roles](https://t-ai-labs.github.io/awesome-agents/?category=role) | 1,454 | Job-ready agents from import-tested Paperclip companies |
@@ -57,25 +57,25 @@ The five most-starred of each category. The site ranks all of them, by stars, gr
 
 Repositories with the most-starred skills. Install one with `npx skills add <repo> --skill <name>`.
 
-- **[Superpowers](https://github.com/obra/superpowers)** ★ 337K · 15 skills, for example Brainstorming, Diagnosing Superpowers, Dispatching Parallel Agents
-- **[ECC](https://github.com/affaan-m/ECC)** ★ 322.1K · 30 skills, for example API Design, Backend Patterns, Coding Standards
+- **[Superpowers](https://github.com/obra/superpowers)** ★ 337.1K · 15 skills, for example Brainstorming, Diagnosing Superpowers, Dispatching Parallel Agents
+- **[ECC](https://github.com/affaan-m/ECC)** ★ 322.2K · 30 skills, for example API Design, Backend Patterns, Coding Standards
 - **[Andrej Karpathy Skills](https://github.com/multica-ai/andrej-karpathy-skills)** ★ 240.8K · Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or…
-- **[Firecrawl](https://github.com/firecrawl/firecrawl)** ★ 219.9K · 5 skills, for example Firecrawl Build Interact, Firecrawl Build Onboarding, Firecrawl Build Scrape
-- **[Ponytail](https://github.com/DietrichGebert/ponytail)** ★ 211.2K · 7 skills, for example Ponytail Audit, Ponytail Debt, Ponytail Gain
+- **[Firecrawl](https://github.com/firecrawl/firecrawl)** ★ 220K · 5 skills, for example Firecrawl Build Interact, Firecrawl Build Onboarding, Firecrawl Build Scrape
+- **[Ponytail](https://github.com/DietrichGebert/ponytail)** ★ 211.4K · 7 skills, for example Ponytail Audit, Ponytail Debt, Ponytail Gain
 
-[See all 6,727 skills →](https://t-ai-labs.github.io/awesome-agents/?category=skill&sort=-stars)
+[See all 6,707 skills →](https://t-ai-labs.github.io/awesome-agents/?category=skill&sort=-stars)
 
 ### MCP servers
 
 One per repository. Add one with `claude mcp add <name> -- npx -y <package>`, or in any other MCP client.
 
-- **[REA](https://github.com/morluto/rea)** ★ 497.9K · Reverse engineer anything from your terminal or agent with one CLI and MCP server.
+- **[REA](https://github.com/morluto/rea)** ★ 498K · Reverse engineer anything from your terminal or agent with one CLI and MCP server.
 - **[N8n](https://github.com/n8n-io/n8n)** ★ 214K · Fair-code workflow automation platform with native AI capabilities. Combine visual building with…
 - **[AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)** ★ 188.5K · Find, build and run your AutoGPT agents from any AI assistant.
-- **[Browser Use](https://github.com/browser-use/browser-use)** ★ 123.3K · Stealth browser infrastructure for AI agents: run web tasks, fill forms, extract data.
-- **[Scrapling MCP Server](https://github.com/D4Vinci/Scrapling)** ★ 109.2K · Web scraping with stealth HTTP, real browsers, and Cloudflare bypass. CSS selectors supported.
+- **[Browser Use](https://github.com/browser-use/browser-use)** ★ 123.4K · Stealth browser infrastructure for AI agents: run web tasks, fill forms, extract data.
+- **[Scrapling MCP Server](https://github.com/D4Vinci/Scrapling)** ★ 109.3K · Web scraping with stealth HTTP, real browsers, and Cloudflare bypass. CSS selectors supported.
 
-[See all 577 MCP servers →](https://t-ai-labs.github.io/awesome-agents/?category=mcp&sort=-stars)
+[See all 579 MCP servers →](https://t-ai-labs.github.io/awesome-agents/?category=mcp&sort=-stars)
 
 ### Subagents
 
@@ -93,25 +93,25 @@ Openly licensed collections. Save a file to `.claude/agents/` and it is ready.
 
 Plugin marketplaces. Add one with `/plugin marketplace add <repo>`, then `/plugin install <plugin>@<marketplace>`.
 
-- **[superpowers-dev](https://github.com/obra/superpowers)** ★ 337K · Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques
-- **[ecc](https://github.com/affaan-m/ECC)** ★ 322.1K · Harness-native ECC operator layer - 72 agents, 328 skills, 99 legacy command shims, reusable hooks,…
+- **[superpowers-dev](https://github.com/obra/superpowers)** ★ 337.1K · Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques
+- **[ecc](https://github.com/affaan-m/ECC)** ★ 322.2K · Harness-native ECC operator layer - 72 agents, 328 skills, 99 legacy command shims, reusable hooks,…
 - **[karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)** ★ 240.8K · Behavioral guidelines to reduce common LLM coding mistakes: Think Before Coding, Simplicity First,…
-- **[ponytail](https://github.com/DietrichGebert/ponytail)** ★ 211.2K · Forces the laziest solution that works. YAGNI, stdlib first, one line over fifty.
+- **[ponytail](https://github.com/DietrichGebert/ponytail)** ★ 211.4K · Forces the laziest solution that works. YAGNI, stdlib first, one line over fifty.
 - **[anthropic-agent-skills](https://github.com/anthropics/skills)** ★ 207.6K · 5 plugins, for example Document Skills, Example Skills, Claude API
 
-[See all 1,140 Claude Code plugins →](https://t-ai-labs.github.io/awesome-agents/?category=plugin&sort=-stars)
+[See all 1,111 Claude Code plugins →](https://t-ai-labs.github.io/awesome-agents/?category=plugin&sort=-stars)
 
 ### Claude Code mods
 
 Plugins whose hooks module changes Claude Code itself.
 
-- **[Claude Mem](https://github.com/thedotmack/claude-mem)** ★ 122.7K · Persistent memory for Claude Code: the next session starts where the last one left off.
+- **[Claude Mem](https://github.com/thedotmack/claude-mem)** ★ 122.8K · Persistent memory for Claude Code: the next session starts where the last one left off.
 - **[Ruview Live](https://github.com/ruvnet/RuView)** ★ 107.2K · Claude Code mod: /ruview opens a live pane with your CSI nodes (ESP32, Realtek) and ESPHome radar…
 - **[Ruflo DeepSeek Harness](https://github.com/ruvnet/ruflo)** ★ 84.2K · DeepSeek model harness with focused agents, commands, and skills for swarm-backed reasoning…
 - **[Headroom Snip](https://github.com/headroomlabs-ai/headroom)** ★ 82K · Claude Code mod: watch Headroom snip tokens off every request, with an animated band, a /headroom…
 - **[Claude Security](https://github.com/anthropics/claude-plugins-official)** ★ 49.8K · Find and fix vulnerabilities before attackers exploit them. A team of agents maps your code, hunts…
 
-[See all 124 Claude Code mods →](https://t-ai-labs.github.io/awesome-agents/?category=mod&sort=-stars)
+[See all 127 Claude Code mods →](https://t-ai-labs.github.io/awesome-agents/?category=mod&sort=-stars)
 
 ### Bots
 
@@ -123,7 +123,7 @@ SOUL.md folders. In Orca: New bot → Import from another app.
 - **[FinClaw](https://github.com/aifinlab/FinClaw)** ★ 282 · 上海财经大学开发的 FinClaw 金融机器人，专注金融数据投研领域。 专业、严谨、有条理。不做平庸空洞的输出，每一份分析都力求有数据支撑、有逻辑闭环、有明确结论。
 - **[Spawn](https://github.com/OpenRouterLabs/spawn)** ★ 252 · You have the spawn CLI for creating child cloud VMs with AI agents. Use spawn --headless --output…
 
-[See all 740 bots →](https://t-ai-labs.github.io/awesome-agents/?category=bot&sort=-stars)
+[See all 664 bots →](https://t-ai-labs.github.io/awesome-agents/?category=bot&sort=-stars)
 
 ### Runtimes
 
@@ -132,7 +132,7 @@ Coding CLIs and assistants that run agents.
 - **[OpenClaw](https://github.com/openclaw/openclaw)** ★ 396.1K · Personal AI assistant you run yourself, reachable from the chat apps you already use.
 - **[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)** ★ 294.3K · DeepSeek's agent harness, in the terminal and the browser, where everything is a plugin.
 - **[Hermes Agent](https://github.com/NousResearch/hermes-agent)** ★ 271.4K · Nous Research's self-improving personal agent with memory, skills and many messaging gateways.
-- **[OpenCode](https://github.com/anomalyco/opencode)** ★ 232.7K · Open-source coding agent for the terminal that works with any model provider.
+- **[OpenCode](https://github.com/anomalyco/opencode)** ★ 232.8K · Open-source coding agent for the terminal that works with any model provider.
 - **[AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)** ★ 188.5K · Platform to build, deploy and run continuous AI agents that automate workflows.
 
 [See all 40 runtimes →](https://t-ai-labs.github.io/awesome-agents/?category=runtime&sort=-stars)
@@ -142,9 +142,9 @@ Coding CLIs and assistants that run agents.
 Libraries and SDKs for building your own agents.
 
 - **[Dify](https://github.com/langgenius/dify)** ★ 163K · Production-ready platform for agentic workflows, with a visual builder.
-- **[Langflow](https://github.com/langflow-ai/langflow)** ★ 157.2K · Visual builder for agents and AI workflows.
+- **[Langflow](https://github.com/langflow-ai/langflow)** ★ 157.3K · Visual builder for agents and AI workflows.
 - **[LangChain](https://github.com/langchain-ai/langchain)** ★ 150.7K · The widely used framework for building LLM apps and agents from composable parts.
-- **[Browser Use](https://github.com/browser-use/browser-use)** ★ 123.3K · Make websites accessible to agents and automate tasks in the browser.
+- **[Browser Use](https://github.com/browser-use/browser-use)** ★ 123.4K · Make websites accessible to agents and automate tasks in the browser.
 - **[MetaGPT](https://github.com/FoundationAgents/MetaGPT)** ★ 71.6K · Multi-agent framework that turns one requirement into a software company's output.
 
 [See all 33 frameworks →](https://t-ai-labs.github.io/awesome-agents/?category=framework&sort=-stars)
@@ -153,20 +153,20 @@ Libraries and SDKs for building your own agents.
 
 Software that runs, hosts, routes or watches agents without being one.
 
-- **[Orca](https://github.com/stablyai/orca)** ★ 178.7K · Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop,…
+- **[Orca](https://github.com/stablyai/orca)** ★ 179K · Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop,…
 - **[CC Switch](https://github.com/farion1231/cc-switch)** ★ 160.9K · Desktop app that manages providers, settings and MCP servers for Claude Code, Codex, OpenCode and…
 - **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** ★ 60.6K · Serves coding CLIs such as Codex and Claude Code as an OpenAI-, Gemini- and Claude-compatible API.
 - **[Multica](https://github.com/multica-ai/multica)** ★ 60.3K · Self-hostable workspace where people and agents share tasks and work as one team.
 - **[herdr](https://github.com/herdrdev/herdr)** ★ 55.3K · Terminal workspace that runs and supervises many coding agents side by side.
 
-[See all 31 tools →](https://t-ai-labs.github.io/awesome-agents/?category=tool&sort=-stars)
+[See all 32 tools →](https://t-ai-labs.github.io/awesome-agents/?category=tool&sort=-stars)
 
 ### Paperclip roles
 
 Companies with the most-starred source projects. Import a role with `npx companies.sh add <company> --target existing --agents <role>`.
 
-- **[Superpowers Dev Shop](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/superpowers/)** ★ 337K · 4 roles, for example Chief Executive Officer, Senior Code Reviewer, Lead Software Engineer
-- **[Agency Agents](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/agency-agents/)** ★ 174.7K · 167 roles, for example Anthropologist, Geographer, Historian
+- **[Superpowers Dev Shop](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/superpowers/)** ★ 337.1K · 4 roles, for example Chief Executive Officer, Senior Code Reviewer, Lead Software Engineer
+- **[Agency Agents](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/agency-agents/)** ★ 174.8K · 167 roles, for example Anthropologist, Geographer, Historian
 - **[GStack](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/gstack/)** ★ 143.8K · 5 roles, for example Chief Executive Officer, Chief Technology Officer, QA Engineer
 - **[K-Dense Science Lab](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/kdense-science-lab/)** ★ 60.4K · 54 roles, for example Director of Bioinformatics & Genomics, Biochemistry Specialist, Biomedical…
 - **[Donchitos Game Studio](https://t-ai-labs.github.io/awesome-paperclip-companies/companies/donchitos-game-studio/)** ★ 43.1K · 49 roles, for example Accessibility Specialist, AI Programmer, Analytics Engineer
@@ -189,15 +189,15 @@ The most downloaded on npm. Install one in Paperclip → Settings → Adapters.
 
 The most-starred projects from GitHub's top 100 searches for AI Agents, Claude, Claude Code and Paperclip.
 
-- **[agency-agents](https://github.com/msitarzewski/agency-agents)** ★ 174.7K · A complete AI agency at your fingertips - From frontend wizards to Reddit community ninjas, from…
-- **[system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools)** ★ 145.1K · FULL Augment Code, Claude Code, Cluely, CodeBuddy, Comet, Cursor, Devin AI, Junie, Kiro, Leap.new,…
-- **[autoresearch](https://github.com/karpathy/autoresearch)** ★ 102.1K · AI agents running research on single-GPU nanochat training automatically
+- **[agency-agents](https://github.com/msitarzewski/agency-agents)** ★ 174.8K · A complete AI agency at your fingertips - From frontend wizards to Reddit community ninjas, from…
+- **[system-prompts-and-models-of-ai-tools](https://github.com/x1xhlol/system-prompts-and-models-of-ai-tools)** ★ 145.2K · FULL Augment Code, Claude Code, Cluely, CodeBuddy, Comet, Cursor, Devin AI, Junie, Kiro, Leap.new,…
+- **[autoresearch](https://github.com/karpathy/autoresearch)** ★ 102.2K · AI agents running research on single-GPU nanochat training automatically
 - **[NextChat](https://github.com/ChatGPTNextWeb/NextChat)** ★ 89K · ✨ Zero-config AI chat assistant. No API key needed — sign up and instantly chat with GPT-5, Claude…
 - **[crawl4ai](https://github.com/unclecode/crawl4ai)** ★ 88.9K · Official Crawl4AI Cloud: a hosted web scraping, extraction, and search API for AI agents. Free API…
 
 [See all 146 projects →](https://t-ai-labs.github.io/awesome-agents/?category=project&sort=-stars)
 
-[Browse all 1,025 Orca plugins →](https://t-ai-labs.github.io/awesome-agents/?category=orca)
+[Browse all 1,029 Orca plugins →](https://t-ai-labs.github.io/awesome-agents/?category=orca)
 
 ## How it works
 
