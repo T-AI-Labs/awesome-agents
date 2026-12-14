@@ -9,6 +9,7 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const { generatedAt, repos, agents } = readJson(agentsPath)
 const kinds = readJson('data/kinds.json')
 const discovery = readJson('data/skills.json')
+const agentSearch = readJson('data/agent-search.json')
 const mcpConfig = readJson('data/mcp.json')
 
 const TOP = 5
@@ -60,7 +61,7 @@ const SHORT = {
   mod: 'Plugins that change Claude Code itself: panes, status lines, themes, games',
   orca: 'Themes, panels, commands and languages for the Orca agent IDE',
   bot: 'Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes',
-  runtime: 'Coding and personal agents you run yourself',
+  runtime: 'Agents you run yourself, for coding, support, SEO and more',
   framework: 'Libraries and SDKs for building your own agents',
   tool: 'Tools that run, route, sandbox or watch your agents',
   project: 'The most-starred AI repos on GitHub not listed elsewhere',
@@ -134,7 +135,7 @@ ${section('Claude Code mods', 'Plugins whose hooks module changes Claude Code it
 
 ${section('Bots', 'SOUL.md folders. In Orca: New bot → Import from another app.', tops.bot, seeAll('bot', 'bots'))}
 
-${section('AI agents', 'Coding and personal agents you run yourself.', tops.runtime, seeAll('runtime', 'AI agents'))}
+${section('AI agents', 'Agents you run yourself, for coding, support, SEO and more.', tops.runtime, seeAll('runtime', 'AI agents'))}
 
 ${section('Frameworks', 'Libraries and SDKs for building your own agents.', tops.framework, seeAll('framework', 'frameworks'))}
 
@@ -150,8 +151,8 @@ ${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${S
 
 A GitHub Action collects everything again every night and publishes the site. Every hour it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
-- **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
-- **Picked by hand:** AI agents, frameworks, agent tools and subagent collections, in [\`data/\`](data).
+- **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, repositories with an agent topic and at least ${whole(agentSearch.minStars)} stars, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
+- **Picked by hand:** well-known AI agents, frameworks, agent tools and subagent collections, in [\`data/\`](data).
 - **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json), because GitHub no longer shares when a star was given.
 
 <details>
@@ -159,7 +160,8 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 
 - **Paperclip agents** come from Paperclip companies found on GitHub, each with a license file and import-tested every night in a throwaway Paperclip. The companies themselves are in [data/companies.json](https://t-ai-labs.github.io/awesome-agents/data/companies.json).
 - **Subagents** come from openly licensed Claude Code collections in [\`data/collections.json\`](data/collections.json).
-- **AI agents**, **frameworks** and **agent tools** are picked by hand in [\`data/runtimes.json\`](data/runtimes.json), [\`data/frameworks.json\`](data/frameworks.json) and [\`data/tools.json\`](data/tools.json).
+- **AI agents** are picked by hand in [\`data/runtimes.json\`](data/runtimes.json). Every repository with at least ${whole(agentSearch.minStars)} stars and one of the topics in [\`data/agent-search.json\`](data/agent-search.json) joins on its own, unless it is a list, a course, a prompt collection or a library.
+- **Frameworks** and **agent tools** are picked by hand in [\`data/frameworks.json\`](data/frameworks.json) and [\`data/tools.json\`](data/tools.json).
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [\`data/rankings.json\`](data/rankings.json).
 - **Skills** and **Claude Code plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json), and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${whole(discovery.minStars)} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.

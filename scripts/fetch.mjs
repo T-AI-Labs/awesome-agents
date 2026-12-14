@@ -362,6 +362,56 @@ console.log(`  ${adapters.length} adapters from ${adapterCandidates.length} cand
 console.log('Top 100 rankings from GitHub search')
 
 const rankings = readJson('data/rankings.json')
+console.log('AI agents on GitHub')
+
+const agentSearch = readJson('data/agent-search.json')
+// Lists, courses and prompt collections carry agent topics without being an agent to run.
+const NOT_A_RUNNABLE_AGENT = /\b(awesome|curated|list of|collection of|tutorials?|courses?|lessons|for beginners|from scratch|cookbook|recipes|handbook|guides?\b|book\b|roadmap|survey|resources|interview questions|dataset|leaderboard|prompts?\b|system prompts|jailbreak|boilerplate|starter kit)/i
+// Libraries, protocols and infrastructure for building agents are not agents to run.
+const AGENT_LIBRARY = /\b(sdk|library|framework|toolkit|python package|npm package|building blocks|protocol|memory (layer|hub|engine|system)|agent memory|sandbox(es)? (runtime|for)|infrastructure|build (your own |custom )?(ai )?agents|create (ai )?agents|develop(ing)? (ai )?agents|agent development)\b/i
+// The topic alone is no proof, so the name or description has to speak of an agent too.
+const AGENT_WORDS = /\b(agents?|agentic|assistants?|autonomous|bots?|copilot|harness|claw)\b/i
+const curatedRepos = new Set([...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
+const foundAgents = new Map()
+
+for (const topic of agentSearch.topics) {
+  for (let page = 1; page <= 10; page++) {
+    await pause(2500)
+
+    const items = (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${agentSearch.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+
+    for (const item of items) {
+      const key = item.full_name.toLowerCase()
+      const about = `${item.name.replace(/[-_]/g, ' ')} ${item.description ?? ''}`
+
+      if (foundAgents.has(key) || curatedRepos.has(key) || item.fork || item.archived || NOT_A_RUNNABLE_AGENT.test(about) || AGENT_LIBRARY.test(about) || !AGENT_WORDS.test(about)) continue
+
+      const description = shorten(plain(text(item.description))) || 'No description on GitHub.'
+
+      foundAgents.set(key, {
+        id: `gh.${slugify(item.full_name.replace('/', '-'))}`,
+        kind: 'runtime',
+        name: item.name,
+        description,
+        category: categoryOf(item.name) ?? categoryOf(description) ?? 'general',
+        repo: item.full_name,
+        url: null,
+        packages: { npm: null, pypi: null },
+        paperclip: null,
+        install: [{ label: 'Clone', command: `git clone https://github.com/${item.full_name}` }],
+        license: null,
+        licenseKind: null,
+      })
+    }
+
+    if (items.length < 100) break
+  }
+
+  console.log(`  topic:${topic}: ${foundAgents.size} agents so far`)
+}
+
+runtimes.push(...foundAgents.values())
+
 const projects = []
 const RANKED = 100
 const byRepo = new Map([...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
@@ -1137,9 +1187,11 @@ console.log(`  ${bots.length} bots from ${new Set(bots.map(bot => bot.repo)).siz
 // A repository that ships skills, plugins, MCP servers or bots is listed under them, not again as an agent project.
 const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo.toLowerCase()))
 const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
+const keptAgents = runtimes.filter(runtime => !foundAgents.has(runtime.repo.toLowerCase()) || !extensionRepos.has(runtime.repo.toLowerCase()))
 
-console.log(`  ${projects.length - agentProjects.length} projects moved to skills, plugins and MCP servers`)
+console.log(`  ${projects.length - agentProjects.length} projects and ${runtimes.length - keptAgents.length} found agents moved to skills, plugins and MCP servers`)
 projects.splice(0, projects.length, ...agentProjects)
+runtimes.splice(0, runtimes.length, ...keptAgents)
 
 const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects, ...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots]
 
