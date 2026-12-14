@@ -62,13 +62,25 @@ const summaryOf = body => {
   return shorten(rest.length >= 40 ? rest : text)
 }
 
+// The first topic that matches wins, so narrow fields come before broad ones like coding.
 const CATEGORY_WORDS = [
-  ['security', /\b(secur|pentest|penetration|vulnerab|threat|exploit|malware|forensic|appsec|red.?team|blue.?team|incident.respon|compliance|gdpr|hipaa|privacy|fuzz|reverse.?engineer|cryptograph|smart.contract.audit)/i],
-  ['research', /\b(research|scien|academic|papers?\b|literature|biolog|bioinform|chemi|clinical|genom|physic|scholar|lab\b)/i],
-  ['creative', /\b(design|ux\b|ui\b|brand|content|writer|writing|copywrit|editor|video|game|artist|art.director|music|audio|media|storytell|illustrat|animat|podcast|journalis|narrative)/i],
-  ['business', /\b(ceo|cfo|coo|cmo|cro|chief (executive|financial|operating|marketing|revenue|people)|market|sales|seo|growth|financ|accounti|accountant|legal|lawyer|counsel|contract|hr\b|recruit|talent|customer|support|success|product (manager|owner|lead|strateg)|strateg|operations|business|consult|advisor|investor|venture|pricing|procurement|real.estate|e-?commerce|founder|executive|partnership)/i],
-  ['data', /\b(data|analytic|machine.?learning|ml\b|mlops|ai.engineer|llm|prompt|nlp|database|sql|postgres|etl|warehouse|statistic|rag\b|embedding)/i],
-  ['software', /\b(engineer|developer|devops|sre\b|frontend|front-end|backend|back-end|full.?stack|code|coding|programm|architect|debug|test|qa\b|quality|kubernetes|docker|cloud|terraform|api|mobile|ios|android|react|python|rust|golang|java|typescript|deploy|release|infra|cto\b|expert|cli\b|refactor)/i],
+  ['health', /\b(health ?care|medical|medicine|clinical|clinician|patients?\b|physicians?\b|nurs(e|ing)\b|pharma|hospital|medical diagnos|mental health|fitness|nutrition|biomedic|fhir\b|hl7\b|radiolog)/i],
+  ['security', /\b(secur|pentest|penetration|vulnerab|threat|exploit|malware|forensic|appsec|red.?team|blue.?team|incident.respon|privacy|fuzz|reverse.?engineer|cryptograph|smart.contract.audit|cyber|osint)/i],
+  ['legal', /\b(legal|lawyers?|attorney|counsel\b|litigat|contract (draft|review|negotiat|clause|lifecycle)|drafting contracts|nda\b|compliance|gdpr|hipaa|ccpa|soc ?2|regulat|patent|trademark|terms of service)/i],
+  ['finance', /\b(financ|fintech|trading|traders?\b|stocks?\b|crypto(currenc\w*)?\b|bitcoin|ethereum|defi\b|blockchain|web3|quant\b|quantitative|portfolio|invest(or|ors|ing|ment|ments)?\b|accounting\b(?! for)|accountants?\b|bookkeep|invoic|tax(es)?\b|payroll|cfo\b|banking|forex|hedge fund|equity research|payments?\b|stripe|billing)/i],
+  ['education', /\b(educat|teachers?\b|teaching|tutor|students?\b|courses?\b|lesson plan|curricul|classroom|schools?\b|homework|quiz|flashcard|e-?learning|learning path|language learning)/i],
+  ['sales', /\b(sales|crm\b|salesforce|hubspot|lead gen|leads\b|outreach|prospect|cold (email|call)|customer (support|service|success|care)|support (agent|ticket|team)|help ?desk|call.?cent(er|re)|zendesk|intercom|account exec|cro\b|chief revenue)/i],
+  ['marketing', /\b(marketing|seo\b|geo\b|growth hack|social media|twitter|linkedin|instagram|tiktok|newsletter|ads\b|advertis|campaign|brand(ing)?\b|cmo\b|copywrit|influencer|landing pages?|go.to.market|gtm\b|viral|word.of.mouth|attribution|conversion rate)/i],
+  ['media', /\b(video|youtube|film|movie|animat|music|audio|podcast|voice|speech|tts\b|text.to.speech|image gen|image generat|image edit|photo|midjourney|stable diffusion|comfyui|3d\b|blender|games?\b|gaming|unity\b|unreal|godot|remotion|manim)/i],
+  ['design', /\b((?<!(system|api|database|schema|software|test) )design|figma|ux\b|ui\b|user interface|tailwind|typograph|icons?\b|illustrat|logo|wireframe|prototyp|accessibility|a11y|shadcn|frontend aesthetic)/i],
+  ['writing', /\b(writer\b|creative writing|content writing|writing (style|voice|assistant|skill)|fiction|poe(m|try)|screenplay|blog|articles?\b|essay|technical writ|documentation|translat|proofread|grammar|novel|storytell|journalis|ghostwrit|editorial|prose|humaniz|copy ?edit)/i],
+  ['research', /\b(research|(?<!data )scien|academic|papers?\b|literature|biolog|bioinform|chemi|genom|physic|scholar|arxiv|mathemat|lab\b)/i],
+  ['productivity', /\b(e-?mails?\b|gmail|outlook|calendar|meetings?\b|notion|obsidian|todo|to-do|task manag|personal assistant|office|word doc|excel|powerpoint|pptx|docx|pdf|slides|presentation|browser automat|browser use|scrap(e|er|ing)|crawl|zapier|n8n|workflow automat|slack|discord|telegram|whatsapp|feishu|lark|wechat|note.?taking)/i],
+  ['devops', /\b(devops|sre\b|kubernetes|k8s|docker|containers?\b|terraform|ansible|helm\b|ci\/cd|github actions|deploy|infra|infrastructure|cloud|aws\b|gcp\b|azure|serverless|monitoring|observab|logging|on.call|release engineer|platform engineer|linux|sysadmin|vercel|cloudflare|supabase)/i],
+  ['ai', /\b(llms?\b|prompt|rag\b|embedding|machine.?learning|ml\b|mlops|deep learning|neural|fine.?tun|model training|nlp\b|computer vision|pytorch|tensorflow|hugging ?face|evals?\b|evaluation|ai engineer|multi.?agent|agent (framework|sdk|builder)|build(ing)? (ai )?agents|context engineer|memory)/i],
+  ['data', /\b(data|analytic|database|sql|postgres|mysql|mongo|etl\b|warehouse|snowflake|bigquery|dbt\b|statistic|dashboard|bi\b|tableau|spreadsheet|pandas|csv\b|visuali[sz]ation|charts?\b)/i],
+  ['software', /\b(engineer|developer|code|coding|programm|debug|tests?\b|testing|refactor|frontend|front-end|backend|back-end|full.?stack|react|next\.?js|vue|python|rust|golang|java|typescript|javascript|swift|kotlin|apis?\b|mobile|ios|android|git\b|github|pull requests?|commits?\b|review|lint|architect|sdk\b|cli\b|ide\b|vs ?code|neovim|terminal|tdd|qa\b|cto\b|repo)/i],
+  ['business', /\b(ceo\b|coo\b|chief|strateg|operations|product (manager|owner|lead)|project manag|hr\b|recruit|hiring|talent|people ops|consult|founder|startup|e-?commerce|real.?estate|procurement|executive|okr|kpi|business|company|team lead|management|advisor)/i],
 ]
 
 const categoryOf = value => CATEGORY_WORDS.find(([, words]) => words.test(value))?.[0]
@@ -105,7 +117,8 @@ const roles = await each(companies.flatMap(company => company.agents.map(agent =
     name: agent.name,
     title,
     description: summaryOf(body) || `${title || agent.name} at ${company.name}.`,
-    category: categoryOf(`${agent.name} ${title}`) ?? company.category,
+    // Companies keep Paperclip's own category ids, which have creative where this list splits it up.
+    category: categoryOf(`${agent.name} ${title}`) ?? (company.category === 'creative' ? 'media' : company.category),
     repo: company.source?.repo ?? company.repo,
     from: { name: company.name, url: packageUrl(company) },
     file: `https://github.com/${company.repo}/blob/${company.commit}/${file}`,
@@ -194,7 +207,7 @@ const curated = (kind, list) => list.map(entry => ({
   kind,
   name: entry.name,
   description: entry.description,
-  category: entry.category ?? 'general',
+  category: entry.category ?? (kind === 'framework' ? 'ai' : 'general'),
   repo: entry.repo,
   url: entry.url ?? null,
   packages: { npm: entry.npm ?? null, pypi: entry.pypi ?? null },
