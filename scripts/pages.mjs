@@ -42,6 +42,37 @@ const byRepo = new Map()
 
 for (const agent of agents) if (agent.repo) byRepo.set(agent.repo, [...(byRepo.get(agent.repo) ?? []), agent])
 
+const baseTitle = agent => {
+  const source = agent.from?.name
+
+  return `${agent.name}: ${kindOf[agent.kind].one}${source && source !== agent.name ? ` from ${source}` : ''}`
+}
+const NAMES = [agent => agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1], agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
+const filePartsOf = agent => (agent.file?.match(/\/blob\/[^/]+\/(.+)$/)?.[1] ?? '').split('/')
+// Entries that would share a title get the part that tells them apart: their repository or package, or else the folders their files differ in.
+const distinctOf = group => {
+  const name = NAMES.find(nameOf => group.every(nameOf) && new Set(group.map(nameOf)).size === group.length)
+
+  if (name) return group.map(name)
+
+  const parts = group.map(filePartsOf)
+  const shortest = Math.min(...parts.map(one => one.length))
+  let head = 0
+  let tail = 0
+
+  while (head < shortest && parts.every(one => one[head] === parts[0][head])) head++
+  while (tail < shortest - head && parts.every(one => one.at(-1 - tail) === parts[0].at(-1 - tail))) tail++
+
+  return parts.map((one, index) => one.slice(head, one.length - tail).join('/').replace(/\.md$/i, '') || group[index].id)
+}
+const titleOf = new Map()
+const byTitle = Map.groupBy(agents, baseTitle)
+
+for (const [title, group] of byTitle) {
+  if (group.length === 1) titleOf.set(group[0].id, title)
+  else distinctOf(group).forEach((part, index) => titleOf.set(group[index].id, `${title} (${part})`))
+}
+
 const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
 
 const page = ({ path, title, description, body, data }) => {
@@ -104,7 +135,7 @@ const entryPage = agent => {
   const repo = repoOf(agent)
   const path = agentPath(agent)
   const source = agent.from?.name
-  const title = `${agent.name}: ${kind.one}${source && source !== agent.name ? ` from ${source}` : ''} | Awesome Agents`
+  const title = `${titleOf.get(agent.id)} | Awesome Agents`
   const description = shorten(`${agent.title ? `${agent.title}. ` : ''}${agent.description}`, 155)
   const homepage = agent.url ?? repo?.homepage ?? null
   const facts = [
