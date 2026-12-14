@@ -34,7 +34,4 @@ writeFileSync(join(out, 'data', 'agents.json'), JSON.stringify({
 // Paperclip Studio reads this file for its templates; each company is pinned to the commit the import check passed.
 cpSync('results/companies.json', join(out, 'data', 'companies.json'))
 
-const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
-
-writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}</loc></url>\n</urlset>\n`)
 console.log(`Site with ${agents.length} agents assembled in ${out}`)
