@@ -13,7 +13,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-**[Open the site →](https://t-ai-labs.github.io/awesome-agents/)** &nbsp;·&nbsp; [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) &nbsp;·&nbsp; [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) &nbsp;·&nbsp; [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) &nbsp;·&nbsp; [Runs in Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code)
+**[Open the site →](https://t-ai-labs.github.io/awesome-agents/)** &nbsp;·&nbsp; [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) &nbsp;·&nbsp; [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) &nbsp;·&nbsp; [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) &nbsp;·&nbsp; [Works with Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code)
 
 <a href="https://t-ai-labs.github.io/awesome-agents/"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: filters for category, where it runs and topic on the left, ranked cards with stars and growth on the right"></a>
 
@@ -223,7 +223,7 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 - **Checks** read each plugin's hook scripts, a mod's hooks module, and its agent, skill and command files for calls to the internet and tracking links. Corrections by hand go in [`data/checks.json`](data/checks.json).
 - **Activity** counts weekly commits on the default branch; **downloads** come from npm and PyPI.
 
-"Runs in" is exact for roles, subagents, runtimes, adapters and plugins. MCP servers are listed for every agent here that speaks MCP. Skills follow the open Agent Skills format, so they are listed for every agent the skills CLI installs into. For tools and projects it is read from their description and topics.
+"Platform" is exact for roles, subagents, runtimes, adapters and plugins. MCP servers are listed for every agent here that speaks MCP. Skills follow the open Agent Skills format, so they are listed for every agent the skills CLI installs into. For tools and projects it is read from their description and topics. Entries that run on their own are listed as Standalone.
 
 </details>
 
