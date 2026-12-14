@@ -1735,6 +1735,7 @@ $('grid').addEventListener('click', event => {
   if (event.target.closest('button, a:not([data-open]), code')) return
 
   const target = event.target.closest('[data-id]')
+$('search').placeholder = `Search ${whole.format(agents.length)} skills, plugins, MCP servers and agents`
 
   if (!target) return
 

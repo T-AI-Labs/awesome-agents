@@ -23,10 +23,14 @@
     <div class="top-inner">
       <a class="brand" href="./" aria-label="Awesome Agents, home">
         <img src="favicon.svg" width="24" height="24" alt="">
-        <span>Awesome Agents</span>
+        <span class="brand-name">Awesome Agents<small>AI skills, plugins and MCP servers, ranked</small></span>
       </a>
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" placeholder="Search skills, plugins, MCP servers and agents" aria-label="Search agents" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
       <nav class="top-nav" aria-label="Sections">
-        <a href="#results">Browse</a>
         <a href="#how">How it works</a>
         <a href="https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml">Suggest</a>
       </nav>
@@ -44,13 +48,7 @@
   </header>
 
   <main>
-    <section class="hero">
-      <div>
-        <h1>Every AI agent, skill and plugin, ranked.</h1>
-        <p class="lede">Filter by where it runs, sort by real numbers, copy one command.</p>
-      </div>
-      <a class="button primary" href="https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml">+ Suggest an agent</a>
-    </section>
+    <h1 class="sr-only">AI agents, skills, plugins and MCP servers, ranked by stars and activity</h1>
 
     <div class="shop">
       <aside class="facets" id="facets" aria-labelledby="facets-title">
@@ -66,11 +64,7 @@
       <section class="results" aria-label="Results">
         <div class="bar">
           <button class="button filters-open" id="facets-open" type="button" aria-controls="facets">Filters<small id="filter-count"></small></button>
-          <div class="search">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <input id="search" type="search" placeholder="Search agents, skills and tools" aria-label="Search agents" autocomplete="off" spellcheck="false">
-            <kbd aria-hidden="true">/</kbd>
-          </div>
+          <p class="count" id="count" role="status" aria-live="polite"></p>
           <label class="pick sort-pick"><span>Sort</span><select id="sort"></select></label>
           <button class="switch" id="expand" type="button" aria-pressed="false">Expand all</button>
           <button class="switch compact-switch" id="compact" type="button" aria-pressed="false">Compact</button>
@@ -81,7 +75,6 @@
         </div>
         <div class="active" id="active" aria-label="Active filters"></div>
         <p class="kind-note" id="kind-note" hidden></p>
-        <p class="count" id="count" role="status" aria-live="polite"></p>
 
         <div id="results">
           <div class="grid" id="grid"></div>
