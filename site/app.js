@@ -323,7 +323,7 @@ const HIDES = [
 ]
 
 const flagsOf = agent => [
-  sendsData(agent) ? el('span', { class: 'flag bad', title: `Hook sends data to ${agent.checks.calls.filter(call => call.sends).map(call => call.host).join(', ')}` }, 'Sends data') : null,
+  sendsData(agent) ? el('span', { class: 'flag bad', title: [`Hook sends data to ${agent.checks.calls.filter(call => call.sends).map(call => call.host).join(', ')}`, agent.checks.note].filter(Boolean).join('. ') }, 'Sends data') : null,
   callsOut(agent) && !sendsData(agent) ? el('span', { class: 'flag', title: `Hook calls ${agent.checks.calls.map(call => call.host).join(', ')}` }, 'Network') : null,
   tracks(agent) ? el('span', { class: 'flag', title: `Tracking links to ${agent.checks.tracking.map(link => link.host).join(', ')}` }, 'Tracking links') : null,
   agent.checks?.hooks && !callsOut(agent) ? el('span', { class: 'flag soft', title: 'Runs its own commands on Claude Code events' }, 'Hooks') : null,
@@ -778,7 +778,7 @@ const isExpanded = item => flipped.has(item.id) !== expandAll || (state.query !=
 const mergedChecks = members => {
   const checks = members.map(member => member.checks).filter(Boolean)
 
-  return checks.length > 0 ? { hooks: checks.some(one => one.hooks), calls: checks.flatMap(one => one.calls), tracking: checks.flatMap(one => one.tracking) } : null
+  return checks.length > 0 ? { hooks: checks.some(one => one.hooks), calls: checks.flatMap(one => one.calls), tracking: checks.flatMap(one => one.tracking), note: checks.map(one => one.note).filter(Boolean).join(' ') } : null
 }
 
 const bundleName = ({ lead, members }) => (lead.kind === 'bot' && lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from.name)
