@@ -1,0 +1,41 @@
+export const installOf = agent => {
+  if (agent.install) return agent.install
+
+  if (agent.kind === 'role') {
+    const [, repo, , folder, slug] = /github\.com\/([^/]+\/[^/]+)\/blob\/([^/]+)\/(?:(.*)\/)?agents\/([^/]+)\/AGENTS\.md$/.exec(agent.file) ?? []
+    const pack = folder ? `${repo}/${folder}` : repo
+
+    return [
+      { label: 'Add it to a Paperclip company you have', command: `npx companies.sh add ${pack} --target existing --agents ${slug}` },
+      { label: 'Or start a new company with it', command: `npx companies.sh add ${pack} --target new --agents ${slug}` },
+    ]
+  }
+
+  if (agent.kind === 'subagent') {
+    const raw = agent.file.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/')
+    const file = decodeURIComponent(agent.file.split('/').at(-1))
+
+    return [
+      { label: 'Add it to Claude Code in this project', command: `curl -fsSL --create-dirs -o .claude/agents/${file} ${raw}` },
+      { label: 'Or for all your projects', command: `curl -fsSL --create-dirs -o ~/.claude/agents/${file} ${raw}` },
+    ]
+  }
+
+  if (agent.kind === 'skill') {
+    return [
+      { label: 'Add it to the agents in this project', command: `npx skills add ${agent.repo} --skill ${agent.slug}` },
+      { label: 'Or for all your projects', command: `npx skills add ${agent.repo} --skill ${agent.slug} -g` },
+    ]
+  }
+
+  if (isPluginKind(agent.kind)) {
+    return [
+      { label: 'Add the marketplace in Claude Code', command: `/plugin marketplace add ${agent.repo}` },
+      { label: `Then install the ${agent.kind === 'mod' ? 'mod' : 'plugin'}`, command: `/plugin install ${agent.plugin.name}@${agent.plugin.marketplace}` },
+    ]
+  }
+
+  return []
+}
+
+export const isPluginKind = kind => kind === 'plugin' || kind === 'mod'

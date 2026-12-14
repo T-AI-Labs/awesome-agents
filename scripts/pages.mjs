@@ -1,0 +1,198 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { installOf } from '../site/install.js'
+
+const [site = 'public'] = process.argv.slice(2)
+const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
+const LISTED = 200
+// app.js holds the same list, but it runs only in the browser.
+const HOSTS = { 'claude-code': 'Claude Code', paperclip: 'Paperclip', codex: 'Codex', cursor: 'Cursor', 'gemini-cli': 'Gemini CLI', opencode: 'OpenCode', copilot: 'Copilot', openclaw: 'OpenClaw', hermes: 'Hermes', orca: 'Orca' }
+
+const { generatedAt, kinds, categories, repos, agents } = JSON.parse(readFileSync(join(site, 'data', 'agents.json'), 'utf8'))
+const kindOf = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
+const categoryOf = Object.fromEntries(categories.map(category => [category.id, category]))
+const whole = new Intl.NumberFormat('en')
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
+const longDate = value => new Date(value).toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })
+const day = value => new Date(value).toISOString().slice(0, 10)
+
+const escape = text => String(text ?? '').replace(/[&<>"']/g, letter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[letter])
+const slugOf = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const shorten = (text, length) => {
+  const plain = String(text ?? '').replace(/\s+/g, ' ').trim()
+
+  if (plain.length <= length) return plain
+
+  const space = plain.lastIndexOf(' ', length - 1)
+
+  return `${plain.slice(0, space > length / 2 ? space : length - 1).replace(/[,.;:–—-]+$/, '')}…`
+}
+const jsonLd = value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`
+
+const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
+const kindPath = kind => `${slugOf(kind.label)}/`
+const agentPath = agent => `agent/${agent.id}/`
+const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
+const starsOf = agent => repoOf(agent)?.stars ?? -1
+const byStars = (a, b) => starsOf(b) - starsOf(a) || a.name.localeCompare(b.name)
+
+const byRepo = new Map()
+
+for (const agent of agents) if (agent.repo) byRepo.set(agent.repo, [...(byRepo.get(agent.repo) ?? []), agent])
+
+const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
+
+const page = ({ path, title, description, body, data }) => {
+  const root = rootOf(path)
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${SITE}${path}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Awesome Agents">
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${SITE}${path}">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="${root}style.css">
+  <script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch {}</script>
+  ${data.map(jsonLd).join('\n  ')}
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="${root}" aria-label="Awesome Agents, home"><img src="${root}favicon.svg" width="24" height="24" alt=""><span>Awesome Agents</span></a>
+      <nav class="top-nav" aria-label="Sections"><a href="${root}">Search all agents</a><a href="${root}#how">How it works</a></nav>
+    </div>
+  </header>
+  <main class="page">
+${body}
+  </main>
+  <footer class="bottom">
+    <p>An independent list, not affiliated with Anthropic, Paperclip, Orca or any project listed. Names, texts and images belong to their authors and stay under their licenses. Data from ${escape(longDate(generatedAt))}.</p>
+  </footer>
+</body>
+</html>
+`
+}
+
+const crumbs = trail => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: trail.map(([name, path], index) => ({ '@type': 'ListItem', position: index + 1, name, item: `${SITE}${path}` })),
+})
+
+const crumbLinks = (trail, root) => `    <nav class="crumbs" aria-label="Breadcrumb">${trail.map(([name, path], index) => (index === trail.length - 1 ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${root}${path}">${escape(name)}</a>`)).join(' <span aria-hidden="true">›</span> ')}</nav>`
+
+const written = []
+const write = (path, html, lastmod) => {
+  mkdirSync(join(site, path), { recursive: true })
+  writeFileSync(join(site, path, 'index.html'), html)
+  written.push({ path, lastmod })
+}
+
+const entryPage = agent => {
+  const kind = kindOf[agent.kind]
+  const repo = repoOf(agent)
+  const path = agentPath(agent)
+  const source = agent.from?.name
+  const title = `${agent.name}: ${kind.one}${source && source !== agent.name ? ` from ${source}` : ''} | Awesome Agents`
+  const description = shorten(`${agent.title ? `${agent.title}. ` : ''}${agent.description}`, 155)
+  const homepage = agent.url ?? repo?.homepage ?? null
+  const facts = [
+    repo ? ['Stars', whole.format(repo.stars)] : null,
+    repo ? ['Forks', whole.format(repo.forks)] : null,
+    repo?.pushed ? ['Last push', longDate(repo.pushed)] : null,
+    agent.downloads?.last30 ? ['Downloads', `${whole.format(agent.downloads.last30)} in 30 days on ${agent.downloads.registry}`] : null,
+    agent.published?.version ? ['Version', agent.published.version] : null,
+    repo?.language ? ['Language', repo.language] : null,
+    agent.license ?? repo?.license ? ['License', agent.license ?? repo.license] : null,
+    categoryOf[agent.category] ? ['Topic', categoryOf[agent.category].label] : null,
+    agent.worksWith?.length ? ['Platform', agent.worksWith.map(id => HOSTS[id] ?? id).join(', ')] : ['Platform', 'Standalone'],
+  ].filter(Boolean)
+  const steps = installOf(agent)
+  const siblings = (byRepo.get(agent.repo) ?? []).filter(one => one.id !== agent.id).sort(byStars).slice(0, 12)
+  const links = [
+    agent.file ? ['Source', agent.file] : agent.repo ? ['Source', `https://github.com/${agent.repo}`] : null,
+    homepage ? ['Website', homepage] : null,
+  ].filter(Boolean)
+  const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], [agent.name, path]]
+  const root = rootOf(path)
+  const body = `${crumbLinks(trail, root)}
+    <article class="entry">
+      <p class="page-kind">${escape(kind.one)}${source ? ` · ${escape(source)}` : ''}${agent.repo ? ` · <a href="https://github.com/${escape(agent.repo)}">${escape(agent.repo)}</a>` : ''}</p>
+      <h1>${escape(agent.name)}</h1>
+      ${agent.title ? `<p class="page-sub">${escape(agent.title)}</p>` : ''}
+      <p class="page-lede">${escape(agent.description)}</p>
+      <dl class="page-facts">${facts.map(([name, value]) => `<div><dt>${escape(name)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+      ${steps.length > 0 ? `<h2>Install</h2>
+      <ol class="page-steps">${steps.map(step => `<li><p>${escape(step.label)}</p><pre><code>${escape(step.command)}</code></pre></li>`).join('')}</ol>` : ''}
+      <p class="page-links">${links.map(([name, url]) => `<a href="${escape(url)}">${escape(name)}</a>`).join('')}<a class="button primary" href="${root}?agent=${encodeURIComponent(agent.id)}">Open in Awesome Agents</a></p>
+      ${siblings.length > 0 ? `<h2>More from ${escape(agent.repo)}</h2>
+      <ul class="page-list">${siblings.map(one => `<li><a href="${root}${agentPath(one)}">${escape(one.name)}</a> <small>${escape(kindOf[one.kind].one)}</small></li>`).join('')}</ul>` : ''}
+    </article>`
+  const code = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    name: agent.name,
+    description: shorten(agent.description, 300),
+    url: `${SITE}${path}`,
+    ...(agent.repo ? { codeRepository: `https://github.com/${agent.repo}` } : {}),
+    ...(repo?.language ? { programmingLanguage: repo.language } : {}),
+    ...(agent.license ?? repo?.license ? { license: agent.license ?? repo.license } : {}),
+    ...(repo?.pushed ? { dateModified: repo.pushed } : {}),
+  }
+
+  write(path, page({ path, title, description, body, data: [code, crumbs(trail)] }), repo?.pushed)
+}
+
+const kindPage = kind => {
+  const members = agents.filter(agent => agent.kind === kind.id).sort(byStars)
+  const listed = members.slice(0, LISTED)
+  const path = kindPath(kind)
+  const count = `${whole.format(members.length)} ${inText(members.length === 1 ? kind.one : kind.label)}`
+  const title = `${kind.label}: ${whole.format(members.length)} ranked by GitHub stars | Awesome Agents`
+  const trail = [['Awesome Agents', ''], [kind.label, path]]
+  const root = rootOf(path)
+  const body = `${crumbLinks(trail, root)}
+    <h1>${escape(kind.label)}</h1>
+    <p class="page-lede">${escape(kind.description)}</p>
+    <p class="page-sub">${escape(count)}, ${members.length > LISTED ? `the ${LISTED} with the most stars below` : 'by GitHub stars'}. Data from ${escape(longDate(generatedAt))}. <a href="${root}?category=${kind.id}">Search and filter all ${escape(count)}</a></p>
+    <ol class="page-list ranked">${listed.map(agent => `<li><a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>`
+  const list = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: kind.label,
+    description: kind.description,
+    url: `${SITE}${path}`,
+    mainEntity: { '@type': 'ItemList', numberOfItems: members.length, itemListElement: listed.map((agent, index) => ({ '@type': 'ListItem', position: index + 1, url: `${SITE}${agentPath(agent)}`, name: agent.name })) },
+  }
+
+  write(path, page({ path, title, description: shorten(`${count}, ranked by GitHub stars. ${kind.description}`, 155), body, data: [list, crumbs(trail)] }), generatedAt)
+}
+
+for (const agent of agents) entryPage(agent)
+for (const kind of kinds) kindPage(kind)
+
+const home = join(site, 'index.html')
+const browse = kinds.map(kind => `<a href="${kindPath(kind)}">${escape(kind.label)}</a>`).join('\n        ')
+
+writeFileSync(home, readFileSync(home, 'utf8').replace('<!-- categories -->', browse))
+
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${SITE}</loc><lastmod>${day(generatedAt)}</lastmod></url>
+${written.map(({ path, lastmod }) => `  <url><loc>${SITE}${path}</loc>${lastmod ? `<lastmod>${day(lastmod)}</lastmod>` : ''}</url>`).join('\n')}
+</urlset>
+`
+
+writeFileSync(join(site, 'sitemap.xml'), sitemap)
+
+console.log(`${written.length} pages and a sitemap with ${written.length + 1} URLs written to ${site}`)
