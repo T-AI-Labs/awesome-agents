@@ -4,6 +4,7 @@
   { "id": "legal", "label": "Legal & compliance", "description": "law, contracts, compliance and regulation" },
   { "id": "finance", "label": "Finance & trading", "description": "trading, crypto, investing, accounting and payments" },
   { "id": "education", "label": "Education", "description": "teaching, tutoring, courses and students" },
+  { "id": "careers", "label": "Jobs & careers", "description": "job search, interviews, resumes and hiring" },
   { "id": "sales", "label": "Sales & support", "description": "sales, CRM, outreach and customer support" },
   { "id": "marketing", "label": "Marketing & SEO", "description": "SEO, ads, social media, branding and growth" },
   { "id": "media", "label": "Media & games", "description": "video, audio, images, 3D and games" },
