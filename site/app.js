@@ -83,7 +83,8 @@ const LANGUAGES = {
   'Jupyter Notebook': '#da5b0b', Lua: '#000080', Zig: '#ec915c', Elixir: '#6e4a7e', Nix: '#7e7eff',
 }
 
-const KIND_GROUPS = { extend: 'Add to your agent', build: 'Run and build agents', paperclip: 'For Paperclip' }
+// Popular repos is a catch-all, so it has no tab and shows under All and in the search.
+const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'framework']
 
 const ORCA_TYPES = [
   { id: 'panels', label: 'Panels', one: 'Panel' },
@@ -119,7 +120,7 @@ const STAR_STEPS = [10, 100, 1000, 10000, 100000, Infinity]
 const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const DEFAULTS = {
   kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
-  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'popular', descending: true,
+  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
@@ -136,7 +137,7 @@ const remember = (key, value) => {
   } catch {}
 }
 let view = remembered('view') === 'table' ? 'table' : 'grid'
-let compactList = remembered('compact') === '1'
+let compactList = remembered('compact') !== '0'
 const VIEWS = ['cards', 'table', 'compact']
 const currentView = () => (compactList ? 'compact' : view === 'table' ? 'table' : 'cards')
 const setView = id => {
@@ -148,6 +149,12 @@ const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(respo
 const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()])
 const { agents, repos, kinds, categories, rankings } = data
 const kindOf = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
+// The Plugins tab lists the plugins of every app at once.
+const KIND_SETS = {
+  plugins: { id: 'plugins', label: 'Plugins', one: 'Plugin', hint: 'Plugins for every app in one list', description: 'Plugins for Claude Code, Orca and Paperclip, including Claude Code mods.', kinds: ['plugin', 'mod', 'orca', 'adapter'] },
+}
+Object.assign(kindOf, KIND_SETS)
+const kindsIn = id => KIND_SETS[id]?.kinds ?? [id]
 const categoryOf = Object.fromEntries(categories.map(category => [category.id, category]))
 const byId = new Map(agents.map(agent => [agent.id, agent]))
 const byRepo = new Map()
@@ -283,17 +290,17 @@ for (const group of groups.values()) {
 }
 
 const SORTS = {
-  trending: { label: 'Trending', value: agent => agent.growthRate, descending: true, tiered: true },
-  popular: { label: 'Popular', compare: (a, b) => a.tier - b.tier || b.stars - a.stars || b.dl - a.dl },
-  stars: { label: 'Most stars', value: agent => agent.stars, descending: true },
-  growth: { label: 'Fastest growing', value: agent => agent.growthRate, descending: true },
-  downloads: { label: 'Most downloaded', value: agent => agent.dl, descending: true },
-  activity: { label: 'Most active', value: agent => agent.activity, descending: true },
-  forks: { label: 'Most forks', value: agent => agent.forks, descending: true },
-  issues: { label: 'Most open issues', value: agent => agent.issues, descending: true },
-  updated: { label: 'Recently updated', value: agent => agent.updatedAt || -1, descending: true },
-  created: { label: 'Newest', value: agent => agent.createdAt || -1, descending: true },
-  name: { label: 'Name', value: agent => agent.name.toLowerCase(), descending: false },
+  trending: { label: 'Trending', hint: 'Fast growers among the popular ones', value: agent => agent.growthRate, descending: true, tiered: true },
+  popular: { label: 'Popular', hint: 'Top lists first, then stars', compare: (a, b) => a.tier - b.tier || b.stars - a.stars || b.dl - a.dl },
+  growth: { label: 'Fastest growing', hint: 'Most new stars for their size', value: agent => agent.growthRate, descending: true },
+  stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
+  downloads: { label: 'Most downloaded', hint: 'npm and PyPI, last 30 days', value: agent => agent.dl, descending: true },
+  activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
+  forks: { label: 'Most forks', hint: 'Forks on GitHub', value: agent => agent.forks, descending: true },
+  issues: { label: 'Most open issues', hint: 'Open issues on GitHub', value: agent => agent.issues, descending: true },
+  updated: { label: 'Recently updated', hint: 'Last push or release', value: agent => agent.updatedAt || -1, descending: true },
+  created: { label: 'Newest', hint: 'Newest repositories first', value: agent => agent.createdAt || -1, descending: true },
+  name: { label: 'Name', hint: 'A to Z', value: agent => agent.name.toLowerCase(), descending: false },
 }
 
 const missing = value => value === -1 || value === ''
@@ -395,7 +402,7 @@ const rangeLabel = (key, [from, to]) => {
 const matches = (agent, filter, skip = []) => {
   const skips = [].concat(skip)
 
-  if (!skips.includes('kind') && filter.kind !== 'all' && agent.kind !== filter.kind) return false
+  if (!skips.includes('kind') && filter.kind !== 'all' && !kindsIn(filter.kind).includes(agent.kind)) return false
   if (!skips.includes('orcaSource') && filter.orcaSource.length > 0 && !(agent.orca && filter.orcaSource.includes(agent.orca.official ? 'official' : 'community'))) return false
   if (!skips.includes('orcaType') && filter.orcaType.length > 0 && !anyOf(filter.orcaType, agent.orca?.types)) return false
   if (!skips.includes('botGroup') && filter.botGroup.length > 0 && !anyOf(filter.botGroup, agent.bot?.group)) return false
@@ -492,7 +499,7 @@ const COLUMNS = {
         el('div', {},
           el('div', { class: 'agent-head' },
             el('a', { class: 'agent-name', href: `?agent=${encodeURIComponent(agent.id)}`, 'data-open': agent.id }, agent.name),
-            state.kind === 'all' ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null,
+            state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null,
             flagsOf(agent)),
           el('div', { class: 'agent-from' }, fromLine(agent)),
           el('p', { class: 'agent-desc' }, agent.description),
@@ -502,7 +509,7 @@ const COLUMNS = {
     label: 'Stars',
     sort: 'stars',
     num: true,
-    title: 'GitHub stars of the repository. Roles, subagents, skills and plugins show the stars of the repository they come from.',
+    title: 'GitHub stars of the repository. Paperclip agents, subagents, skills and plugins show the stars of the repository they come from.',
     cell: agent => el('td', { class: 'num', 'data-label': 'Stars', 'data-stars': agent.stars >= 0 ? agent.repo : undefined }, agent.stars >= 0 ? el('span', { title: `${whole.format(agent.stars)} stars on ${agent.repo}` }, compact.format(agent.stars)) : none('Not on GitHub')),
   },
   growth: { label: 'Trending', sort: 'trending', num: true, title: 'Stars gained since our earliest snapshot in the past month', cell: agent => el('td', { class: 'num', 'data-label': 'Trending' }, growthCell(agent)) },
@@ -539,7 +546,7 @@ const COLUMNS = {
 const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
 
 // Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
-const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
+const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const columnsFor = kind => (PACKAGED.has(kind)
@@ -747,7 +754,6 @@ const kindFacets = dot => {
 }
 
 const renderFacets = () => {
-  const kindCounts = countBy('kind', agent => agent.kind)
   const hostCounts = countBy('host', platformsOf)
   const categoryCounts = countBy('category', agent => agent.category)
   const licenseCounts = countBy('license', agent => agent.licenseKind)
@@ -756,20 +762,13 @@ const renderFacets = () => {
   const languages = [...langCounts.keys()].filter(lang => lang !== '*').sort((a, b) => langCounts.get(b) - langCounts.get(a) || a.localeCompare(b))
   const dot = color => el('span', { class: 'facet-dot', style: `background: ${color}`, 'aria-hidden': 'true' })
   const ownCategories = ['orca', 'bot', 'mod'].includes(state.kind)
+  // Skills, MCP servers and most other types share one set of platforms, so ticking one would change nothing.
+  const hostNarrows = state.host.length > 0 || [...hostCounts].some(([id, count]) => id !== '*' && count < hostCounts.get('*'))
   const focused = document.activeElement?.closest('.range') ? document.activeElement.id : ''
 
   $('facet-list').replaceChildren(...[
-    facetSection('kind', 'Category', [
-      { label: 'All', checked: state.kind === 'all', count: kindCounts.get('*'), keep: true, onclick: () => setKind('all') },
-      ...Object.entries(KIND_GROUPS).flatMap(([group, heading]) => [
-        { heading },
-        ...kinds.filter(kind => kind.group === group).map(kind => ({
-          label: kind.label, title: kind.description, mark: dot(`var(--k-${kind.id})`), checked: state.kind === kind.id, count: kindCounts.get(kind.id), keep: true, onclick: () => setKind(kind.id),
-        })),
-      ]),
-    ], { radio: true, keepEmpty: true, limit: 40, active: state.kind !== 'all', clear: () => setKind('all') }),
     ...kindFacets(dot),
-    facetSection('host', 'Platform', [
+    !hostNarrows ? null : facetSection('host', 'Platform', [
       ...HOSTS.map(host => ({
         label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
       })).sort(byCount),
@@ -792,6 +791,41 @@ const renderFacets = () => {
   ].filter(Boolean))
   // Keyboard steps on a range slider rebuild the list, so the slider gets its focus back.
   if (focused) $(focused)?.focus()
+}
+
+const tabButton = ({ label, count, current, onclick }) => el('button', {
+  class: current ? 'tab is-current' : 'tab',
+  type: 'button',
+  'aria-pressed': String(current),
+  onclick,
+}, label, el('small', {}, compact.format(count)))
+
+const pickTab = id => setKind(state.kind === id && id !== 'all' ? 'all' : id)
+
+const PLUGIN_APPS = [['plugins', 'All apps'], ['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
+
+const renderAppChips = countOf => {
+  const sub = $('type-sub')
+  const shown = state.kind === 'plugins' || KIND_SETS.plugins.kinds.includes(state.kind)
+
+  sub.hidden = !shown
+  if (!shown) return sub.replaceChildren()
+  sub.replaceChildren(el('span', { class: 'type-sub-label' }, 'For'), ...PLUGIN_APPS.map(([id, label]) => el('button', {
+    class: 'chip',
+    type: 'button',
+    'aria-pressed': String(state.kind === id),
+    onclick: () => setKind(id),
+  }, label, el('small', {}, compact.format(countOf(id))))))
+}
+
+const renderTabs = () => {
+  const kindCounts = countBy('kind', agent => agent.kind)
+  const countOf = id => kindsIn(id).reduce((sum, kind) => sum + (kindCounts.get(kind) ?? 0), 0)
+
+  $('type-tabs').replaceChildren(el('div', { class: 'tabs-row' },
+    tabButton({ label: 'All', count: kindCounts.get('*'), current: state.kind === 'all', onclick: () => pickTab('all') }),
+    TAB_KINDS.map(id => tabButton({ label: kindOf[id].label, count: countOf(id), current: state.kind === id || kindsIn(id).includes(state.kind), onclick: () => pickTab(id) }))))
+  renderAppChips(countOf)
 }
 
 const activeFilters = () => [
@@ -819,11 +853,38 @@ const renderActive = () => {
   $('filter-count').textContent = active.length > 0 ? String(active.length) : ''
 }
 
+let sortOpen = false
+
+const pickSort = id => {
+  state.sort = id
+  state.descending = Boolean(SORTS[id].descending ?? true)
+  sortOpen = false
+  shown = PAGE
+  render()
+  $('sort').focus()
+}
+
 const renderSort = () => {
   const sorts = Object.entries(SORTS).filter(([id]) => (id !== 'downloads' || state.kind === 'all' || PACKAGED.has(state.kind)))
 
-  $('sort').replaceChildren(...sorts.map(([id, sort]) => el('option', { value: id }, sort.label)))
-  $('sort').value = state.sort
+  $('sort-label').textContent = SORTS[state.sort].label
+  $('sort').setAttribute('aria-expanded', String(sortOpen))
+  $('sort-pick').querySelector('.sort-menu')?.remove()
+  if (!sortOpen) return
+
+  $('sort-pick').append(el('div', {
+    class: 'sort-menu',
+    role: 'group',
+    'aria-label': 'Sort by',
+    onkeydown: event => {
+      if (event.key !== 'Escape') return
+      sortOpen = false
+      renderSort()
+      $('sort').focus()
+    },
+  }, sorts.map(([id, sort]) => el('button', { class: 'more-item', type: 'button', 'aria-pressed': String(state.sort === id), onclick: () => pickSort(id) },
+    el('span', { class: 'more-name' }, sort.label), el('span', { class: 'facet-note' }, sort.hint)))))
+  $('sort-pick').querySelector('[aria-pressed="true"]')?.focus()
 }
 
 const isFiltered = () => state.query !== '' || state.kind !== 'all' || activeFilters().length > 0
@@ -862,7 +923,7 @@ const bundle = entries => {
   return [...byKey.values()].map(item => (item.members.length === 1 ? item.lead : item))
 }
 
-const totalOf = item => agents.filter(agent => bundleKeyOf(agent) === item.id && (state.kind === 'all' || agent.kind === state.kind)).length
+const totalOf = item => agents.filter(agent => bundleKeyOf(agent) === item.id && (state.kind === 'all' || kindsIn(state.kind).includes(agent.kind))).length
 const isExpanded = item => flipped.has(item.id) !== expandAll || (state.query !== '' && item.members.length < totalOf(item))
 
 const mergedChecks = members => {
@@ -1010,7 +1071,7 @@ const agentCard = agent => {
         : el('div', { class: 'card-head' },
             media ? null : avatar(agent),
             el('div', { class: 'card-title' },
-              el('h3', {}, openLink(agent, agent.name), badge, state.kind === 'all' ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null),
+              el('h3', {}, openLink(agent, agent.name), badge, state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null),
               el('div', { class: 'card-line' }, fromLine(agent)))),
       gallery ? null : el('p', { class: 'card-desc' }, agent.description),
       factsOf(agent),
@@ -1092,32 +1153,6 @@ const bundleCard = item => {
       : null)
 }
 
-const lineDot = kind => el('span', { class: 'facet-dot', style: `background: var(--k-${kind})`, 'aria-hidden': 'true' })
-
-const agentLine = (agent, member = false) => el('div', { class: `line${member ? ' member' : ''}${state.open === agent.id ? ' is-open' : ''}`, 'data-id': agent.id, style: kindStyle(agent.kind) },
-  lineDot(agent.kind),
-  el('span', { class: 'line-name' }, openLink(agent, agent.name)),
-  el('span', { class: 'line-desc' }, agent.gallery?.tagline ?? agent.description),
-  member ? null : starsOf(agent))
-
-const bundleLines = item => {
-  const { lead, members } = item
-  const open = isExpanded(item)
-  const plugin = bundlePlugin(item)
-  const listed = members.filter(member => member !== plugin)
-  const shownMembers = allMembers.has(item.id) ? listed : listed.slice(0, MEMBER_PAGE)
-  const head = el('div', { class: 'line bundle', 'data-toggle': item.id },
-    lineDot(lead.kind),
-    el('span', { class: 'line-name' }, el('button', { type: 'button', 'aria-expanded': String(open) }, bundleName(item))),
-    el('span', { class: 'line-desc' }, tallyOf(members), plugin?.description ? ` · ${plugin.description}` : ''),
-    lead.bot?.template ? null : starsOf(lead))
-
-  if (!open) return [head]
-
-  return [head, ...(plugin ? [agentLine(plugin, true)] : []), ...shownMembers.map(member => agentLine(member, true)),
-    listed.length > MEMBER_PAGE ? el('button', { class: 'facet-more line-more', type: 'button', 'data-all': item.id }, allMembers.has(item.id) ? 'Show fewer' : `Show all ${listed.length}`) : null].filter(Boolean)
-}
-
 const emptyCard = () => el('div', { class: 'empty card' },
   el('h2', {}, 'No agent matches all of this'),
   el('p', {}, 'Try fewer words, another place it runs in, or clear the filters.'),
@@ -1126,15 +1161,14 @@ const emptyCard = () => el('div', { class: 'empty card' },
 const renderRows = () => {
   const items = list.slice(0, shown)
 
-  $('grid').hidden = !compactList && view !== 'grid'
-  $('frame').hidden = compactList || view !== 'table'
-  $('grid').classList.toggle('compact', compactList)
-  $('compact').setAttribute('aria-pressed', String(compactList))
-  for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(!compactList && button.dataset.view === view))
+  const table = compactList || view === 'table'
 
-  if (compactList) {
-    $('grid').replaceChildren(...(items.length > 0 ? items.flatMap(item => (item.members ? bundleLines(item) : [agentLine(item)])) : [emptyCard()]))
-  } else if (view === 'grid') {
+  $('grid').hidden = table
+  $('frame').hidden = !table
+  $('frame').classList.toggle('dense', compactList)
+  for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === (compactList ? 'compact' : view)))
+
+  if (!table) {
     $('grid').replaceChildren(...(items.length > 0 ? items.map(item => (item.members ? bundleCard(item) : agentCard(item))) : [emptyCard()]))
   } else {
     const columns = columnsFor(state.kind)
@@ -1173,7 +1207,7 @@ const syncUrl = () => {
   if (state.privacy.length > 0) params.set('privacy', state.privacy.join(','))
   for (const key of URL_LISTS) if (state[key].length > 0) params.set(key, state[key].join(','))
   if ((state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
-  if (currentView() !== 'cards') params.set('view', currentView())
+  if (currentView() !== 'compact') params.set('view', currentView())
   if (state.open) params.set('agent', state.open)
 
   const query = params.toString().replaceAll('%2C', ',')
@@ -1197,12 +1231,13 @@ const render = () => {
     list.sort((a, b) => relevanceOf(a) - relevanceOf(b))
   }
   renderFacets()
+  renderTabs()
   renderActive()
   renderSort()
   renderRows()
   $('kind-note').hidden = state.kind === 'all'
   if (state.kind !== 'all') {
-    $('kind-note').replaceChildren(el('span', { class: 'facet-dot', style: `background: var(--k-${state.kind})`, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, kindOf[state.kind].label), ` ${kindOf[state.kind].description}`))
+    $('kind-note').replaceChildren(el('span', { class: 'facet-dot', style: `background: var(--k-${state.kind}, var(--accent))`, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, kindOf[state.kind].label), ` ${kindOf[state.kind].description}`))
   }
   $('facets-done').textContent = `Show ${whole.format(matched)} ${matched === 1 ? 'result' : 'results'}`
 
@@ -1384,7 +1419,7 @@ const useSection = agent => {
   }
 
   if (agent.paperclip?.how === 'company') {
-    parts.push(el('p', { class: 'note' }, 'Ready for ', el('strong', {}, 'Paperclip'), ' as a whole company: ', el('a', { href: agent.paperclip.company.url }, agent.paperclip.company.name), '. Its roles are under Roles.'))
+    parts.push(el('p', { class: 'note' }, 'Ready for ', el('strong', {}, 'Paperclip'), ' as a whole company: ', el('a', { href: agent.paperclip.company.url }, agent.paperclip.company.name), '. Its agents are under Paperclip agents.'))
   }
 
   if (agent.kind !== 'adapter') for (const step of steps) parts.push(codeBlock(step.label, step.command))
@@ -1489,7 +1524,7 @@ const showDrawer = () => {
   document.title = `${agent.name} · Awesome Agents`
   askGitHub(agent)
 
-  for (const row of document.querySelectorAll('#rows tr, #grid .card[data-id], #grid .line[data-id]')) row.classList.toggle('is-open', row.dataset.id === agent.id)
+  for (const row of document.querySelectorAll('#rows tr, #grid .card[data-id]')) row.classList.toggle('is-open', row.dataset.id === agent.id)
 }
 
 const hideDrawer = () => {
@@ -1499,7 +1534,7 @@ const hideDrawer = () => {
   $('scrim').classList.remove('is-in')
   document.body.style.overflow = ''
   document.title = 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
-  for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card.is-open, #grid .line.is-open')) row.classList.remove('is-open')
+  for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card.is-open')) row.classList.remove('is-open')
   setTimeout(() => {
     if (!drawer.classList.contains('is-in')) {
       drawer.hidden = true
@@ -1743,11 +1778,10 @@ $('search').addEventListener('input', event => {
   render()
 })
 
-$('sort').addEventListener('change', event => {
-  state.sort = event.target.value
-  state.descending = Boolean(SORTS[state.sort].descending ?? true)
-  shown = PAGE
-  render()
+$('sort').addEventListener('click', event => {
+  event.stopPropagation()
+  sortOpen = !sortOpen
+  renderSort()
 })
 
 $('reset').addEventListener('click', reset)
@@ -1777,19 +1811,18 @@ $('expand').addEventListener('click', () => {
   renderRows()
 })
 
-$('compact').addEventListener('click', () => {
-  compactList = !compactList
-  remember('compact', compactList ? '1' : '0')
-  renderRows()
-  history.replaceState(history.state, '', syncUrl())
+document.addEventListener('click', event => {
+  if (sortOpen && !event.target.closest('.sort-pick')) {
+    sortOpen = false
+    renderSort()
+  }
 })
 
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click', () => {
-    view = button.dataset.view
-    compactList = false
+    setView(button.dataset.view)
     remember('view', view)
-    remember('compact', '0')
+    remember('compact', compactList ? '1' : '0')
     renderRows()
     history.replaceState(history.state, '', syncUrl())
   })
