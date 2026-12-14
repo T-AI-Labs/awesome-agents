@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="OFAwvmuSmzitfYVb4b7rwKS3o_JTqAcAiRMyjoxv7ks">
   <title>Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use</title>
-  <meta name="description" content="Agent skills, Claude Code plugins and mods, MCP servers, subagents, Orca plugins, bots, runtimes, frameworks, tools, Paperclip roles and adapters and the top agent projects on GitHub. Filter by where they run, sort by stars, growth and activity, and copy the command to use one.">
+  <meta name="description" content="Agent skills, Claude Code plugins and mods, MCP servers, subagents, Orca plugins, bots, runtimes, frameworks, tools, Paperclip agents and adapters and the top agent projects on GitHub. Filter by where they run, sort by stars, growth and activity, and copy the command to use one.">
   <link rel="canonical" href="https://t-ai-labs.github.io/awesome-agents/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Awesome Agents">
@@ -23,10 +23,14 @@
     <div class="top-inner">
       <a class="brand" href="./" aria-label="Awesome Agents, home">
         <img src="favicon.svg" width="24" height="24" alt="">
-        <span>Awesome Agents</span>
+        <span class="brand-name">Awesome Agents<small>AI skills, plugins and MCP servers, ranked</small></span>
       </a>
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" placeholder="Search skills, plugins, MCP servers and agents" aria-label="Search agents" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
       <nav class="top-nav" aria-label="Sections">
-        <a href="#results">Browse</a>
         <a href="#how">How it works</a>
         <a href="https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml">Suggest</a>
       </nav>
@@ -44,13 +48,12 @@
   </header>
 
   <main>
-    <section class="hero">
-      <div>
-        <h1>Every AI agent, skill and plugin, ranked.</h1>
-        <p class="lede">Filter by where it runs, sort by real numbers, copy one command.</p>
-      </div>
-      <a class="button primary" href="https://github.com/T-AI-Labs/awesome-agents/issues/new?template=suggest-agent.yml">+ Suggest an agent</a>
-    </section>
+    <h1 class="sr-only">AI agents, skills, plugins and MCP servers, ranked by stars and activity</h1>
+
+    <nav class="type-tabs" id="type-tabs" aria-label="Type">
+      <div class="tabs-row" aria-hidden="true"><span class="sk sk-tab"></span><span class="sk sk-tab"></span><span class="sk sk-tab"></span><span class="sk sk-tab"></span><span class="sk sk-tab"></span><span class="sk sk-tab"></span></div>
+    </nav>
+    <div class="type-sub" id="type-sub" hidden></div>
 
     <div class="shop">
       <aside class="facets" id="facets" aria-labelledby="facets-title">
@@ -59,32 +62,27 @@
           <button class="text-button" id="reset" type="button" hidden>Clear all</button>
           <button class="d-close facets-close" id="facets-close" type="button" aria-label="Close filters"><span aria-hidden="true">×</span></button>
         </div>
-        <div class="facet-list" id="facet-list"></div>
+        <div class="facet-list" id="facet-list"><div class="sk-facets" aria-hidden="true"><span class="sk sk-head"></span><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-head"></span><span class="sk sk-line"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div></div>
         <div class="facets-foot"><button class="button primary" id="facets-done" type="button">Show results</button></div>
       </aside>
 
       <section class="results" aria-label="Results">
         <div class="bar">
           <button class="button filters-open" id="facets-open" type="button" aria-controls="facets">Filters<small id="filter-count"></small></button>
-          <div class="search">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <input id="search" type="search" placeholder="Search agents, skills and tools" aria-label="Search agents" autocomplete="off" spellcheck="false">
-            <kbd aria-hidden="true">/</kbd>
-          </div>
-          <label class="pick sort-pick"><span>Sort</span><select id="sort"></select></label>
+          <p class="count" id="count" role="status" aria-live="polite">Loading the list…</p>
           <button class="switch" id="expand" type="button" aria-pressed="false">Expand all</button>
-          <button class="switch compact-switch" id="compact" type="button" aria-pressed="false">Compact</button>
           <div class="view" role="group" aria-label="View">
-            <button type="button" data-view="grid" aria-label="Cards" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button>
-            <button type="button" data-view="table" aria-label="Table" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z"/></svg></button>
+            <button type="button" data-view="grid" aria-label="Cards" title="Cards" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button>
+            <button type="button" data-view="table" aria-label="Table" title="Table" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z"/></svg></button>
+            <button type="button" data-view="compact" aria-label="Compact list" title="Compact list" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M1 1.5h14V3H1zM1 5.2h14v1.5H1zM1 8.9h14v1.5H1zM1 12.6h14v1.5H1z"/></svg></button>
           </div>
+          <div class="sort-pick" id="sort-pick"><button class="pick" id="sort" type="button" aria-haspopup="true" aria-expanded="false"><span>Sort</span><b id="sort-label">Trending</b></button></div>
         </div>
         <div class="active" id="active" aria-label="Active filters"></div>
         <p class="kind-note" id="kind-note" hidden></p>
-        <p class="count" id="count" role="status" aria-live="polite"></p>
 
         <div id="results">
-          <div class="grid" id="grid"></div>
+          <div class="grid" id="grid"><div class="sk-list" aria-hidden="true"><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div><div class="sk-row"><span class="sk sk-avatar"></span><span class="sk sk-title"></span><span class="sk sk-num"></span><span class="sk sk-line"></span></div></div></div>
           <div class="frame" id="frame" hidden>
             <table class="ranking">
               <thead><tr id="head"></tr></thead>
@@ -99,9 +97,9 @@
     <section class="how" id="how">
       <h2>How it works</h2>
       <div class="how-grid">
-        <article><h3>Collected nightly</h3><p>Skills and Claude Code plugins come from GitHub repositories with at least 1,000 stars that hold a SKILL.md or a plugin marketplace. Claude Code mods are plugins with a hooks module, plus every mod in the <a href="https://t-ai-labs.github.io/awesome-claude-code-mods/">Claude Code Mods Gallery</a>. MCP servers come from the official MCP registry and GitHub topics. Orca plugins come from Orca's official and community catalogs. Bots are folders with a SOUL.md found on GitHub, plus the templates built into Orca. Roles come from Paperclip companies found on GitHub and import-tested every night, subagents from openly licensed Claude Code collections, adapters from npm, projects from GitHub's top 100 searches. Runtimes, frameworks and tools are picked by hand. Anything suggested by hand is added whatever its size, as long as it fits one of the categories.</p></article>
+        <article><h3>Collected nightly</h3><p>Skills and Claude Code plugins come from GitHub repositories with at least 1,000 stars that hold a SKILL.md or a plugin marketplace. Claude Code mods are plugins with a hooks module, plus every mod in the <a href="https://t-ai-labs.github.io/awesome-claude-code-mods/">Claude Code Mods Gallery</a>. MCP servers come from the official MCP registry and GitHub topics. Orca plugins come from Orca's official and community catalogs. Bots are folders with a SOUL.md found on GitHub, plus the templates built into Orca. Paperclip agents come from Paperclip companies found on GitHub and import-tested every night, subagents from openly licensed Claude Code collections, adapters from npm, popular repos from GitHub's top 100 searches. AI agents are picked by hand and also found by their GitHub topics from 1,000 stars. Agent tools and frameworks are picked by hand. Anything suggested by hand is added whatever its size, as long as it fits one of the categories.</p></article>
         <article><h3>Ranked by real numbers</h3><p>Stars, forks, open issues and the language come from GitHub. Stars, forks, issues and the last push refresh every hour, and an open page picks them up on its own; opening an entry asks GitHub for its numbers right then. Activity counts commits on the default branch per week. Downloads come from npm and PyPI. GitHub no longer shares when a star was given, so growth is measured from our own nightly snapshots.</p></article>
-        <article><h3>Runs in</h3><p>Skills follow the open Agent Skills format, so they run in every agent the skills CLI installs into. MCP servers run in every agent here that speaks MCP. Orca imports bots from OpenClaw, Hermes and OpenBot and any plain folder, so every bot here runs in Orca; OpenClaw and Hermes are named where the repository says so. Paperclip means you can import the role, hire the runtime through an adapter, or install the adapter. For projects this is read from their description and topics, so check before you rely on it.</p></article>
+        <article><h3>Platform</h3><p>Skills follow the open Agent Skills format, so they run in every agent the skills CLI installs into. MCP servers run in every agent here that speaks MCP. Orca imports bots from OpenClaw, Hermes and OpenBot and any plain folder, so every bot here runs in Orca; OpenClaw and Hermes are named where the repository says so. Paperclip means you can import the agent, hire the runtime through an adapter, or install the adapter. For projects this is read from their description and topics, so check before you rely on it. Standalone means it runs on its own, outside these agents.</p></article>
       </div>
       <p class="fine">Stars of a role, subagent, skill, bot or plugin belong to the repository it comes from. A popular repository does not prove that an agent does good work, and nothing here is a security review: agents act with the access you give them, so read one before you use it. The checks on skills, Claude Code plugins and mods only read hook scripts, hooks modules and Markdown files for calls to the internet and tracking links; they can miss things.</p>
     </section>

@@ -1,9 +1,21 @@
 [
-  { "id": "software", "label": "Software", "description": "coding, testing, DevOps and architecture" },
-  { "id": "data", "label": "Data & AI", "description": "data engineering, analytics, ML and prompts" },
-  { "id": "security", "label": "Security", "description": "audits, pentesting and compliance" },
-  { "id": "research", "label": "Research", "description": "science, papers and intelligence" },
-  { "id": "creative", "label": "Design & content", "description": "design, writing, media and games" },
-  { "id": "business", "label": "Business", "description": "product, marketing, sales, finance and leadership" },
-  { "id": "general", "label": "General", "description": "general-purpose assistants and agent building" }
+  { "id": "health", "label": "Health & medicine", "description": "medicine, clinical work, patients and fitness" },
+  { "id": "security", "label": "Security", "description": "audits, pentesting, threats and privacy" },
+  { "id": "legal", "label": "Legal & compliance", "description": "law, contracts, compliance and regulation" },
+  { "id": "finance", "label": "Finance & trading", "description": "trading, crypto, investing, accounting and payments" },
+  { "id": "education", "label": "Education", "description": "teaching, tutoring, courses and students" },
+  { "id": "careers", "label": "Jobs & careers", "description": "job search, interviews, resumes and hiring" },
+  { "id": "sales", "label": "Sales & support", "description": "sales, CRM, outreach and customer support" },
+  { "id": "marketing", "label": "Marketing & SEO", "description": "SEO, ads, social media, branding and growth" },
+  { "id": "media", "label": "Media & games", "description": "video, audio, images, 3D and games" },
+  { "id": "design", "label": "Design", "description": "UI and UX, Figma, icons and visual style" },
+  { "id": "writing", "label": "Writing & docs", "description": "writing, blogs, documentation and translation" },
+  { "id": "research", "label": "Research & science", "description": "science, papers and literature" },
+  { "id": "productivity", "label": "Productivity", "description": "email, calendar, notes, office files and chat apps" },
+  { "id": "devops", "label": "DevOps & cloud", "description": "deployment, cloud, containers and monitoring" },
+  { "id": "ai", "label": "AI & ML", "description": "prompts, RAG, memory, evals and machine learning" },
+  { "id": "data", "label": "Data & analytics", "description": "databases, SQL, analytics and charts" },
+  { "id": "software", "label": "Coding", "description": "coding, testing, reviews and programming languages" },
+  { "id": "business", "label": "Business & ops", "description": "strategy, operations, product, hiring and leadership" },
+  { "id": "general", "label": "General", "description": "general-purpose assistants" }
 ]
