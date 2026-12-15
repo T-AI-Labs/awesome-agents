@@ -24,15 +24,16 @@ const urlOf = agent => (agent.repo ? `https://github.com/${agent.repo}` : agent.
 const count = kind => agents.filter(agent => agent.kind === kind).length
 const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?category=${kind}&sort=${sort})`
 
-const pick = (name, url, stars, text) => `- **[${cell(name)}](${url})**${stars >= 0 ? ` ★ ${compact.format(stars)}` : ''}${text ? ` · ${cell(short(text))}` : ''}`
-const pickAgent = agent => pick(agent.name, urlOf(agent), starsOf(agent), agent.description)
+const face = repo => (repo ? `<img src="https://github.com/${repo.split('/')[0]}.png?size=40" width="20" height="20" alt=""> ` : '')
+const pick = (name, url, stars, text, repo) => `- ${face(repo)}**[${cell(name)}](${url})**${stars >= 0 ? ` ★ ${compact.format(stars)}` : ''}${text ? ` · ${cell(short(text))}` : ''}`
+const pickAgent = agent => pick(agent.name, urlOf(agent), starsOf(agent), agent.description, agent.repo)
 
 const byStars = kind => agents.filter(agent => agent.kind === kind).sort((a, b) => starsOf(b) - starsOf(a))
 const onePerRepo = list => list.filter((agent, index) => list.findIndex(other => other.repo === agent.repo) === index)
 const bySource = kind => Object.values(Object.groupBy(agents.filter(agent => agent.kind === kind), agent => agent.repo))
   .sort((a, b) => starsOf(b[0]) - starsOf(a[0]))
 const sourcePick = (group, many) => pick(group[0].from.name, `https://github.com/${group[0].repo}`, starsOf(group[0]),
-  group.length === 1 ? group[0].description : `${group.length} ${many}, for example ${group.slice(0, 3).map(member => member.name).join(', ')}`)
+  group.length === 1 ? group[0].description : `${group.length} ${many}, for example ${group.slice(0, 3).map(member => member.name).join(', ')}`, group[0].repo)
 
 const tops = {
   skill: bySource('skill').slice(0, TOP).map(group => sourcePick(group, 'skills')),
@@ -48,11 +49,11 @@ const tops = {
   adapter: agents.filter(agent => agent.kind === 'adapter')
     .sort((a, b) => (b.downloads?.last30 ?? 0) - (a.downloads?.last30 ?? 0))
     .slice(0, TOP)
-    .map(agent => `- **[${cell(agent.name)}](${agent.url})** \`${agent.packages.npm}\` · ${compact.format(agent.downloads?.last30 ?? 0)} downloads in 30 days · ${cell(short(agent.description))}`),
+    .map(agent => `- ${face(agent.repo)}**[${cell(agent.name)}](${agent.url})** \`${agent.packages.npm}\` · ${compact.format(agent.downloads?.last30 ?? 0)} downloads in 30 days · ${cell(short(agent.description))}`),
   role: Object.values(Object.groupBy(agents.filter(agent => agent.kind === 'role'), agent => agent.from.url))
     .sort((a, b) => starsOf(b[0]) - starsOf(a[0]) || b.length - a.length)
     .slice(0, TOP)
-    .map(group => pick(group[0].from.name, group[0].from.url, starsOf(group[0]), `${group.length} agents, for example ${group.slice(0, 3).map(role => role.title || role.name).join(', ')}`)),
+    .map(group => pick(group[0].from.name, group[0].from.url, starsOf(group[0]), `${group.length} agents, for example ${group.slice(0, 3).map(role => role.title || role.name).join(', ')}`, group[0].repo)),
 }
 
 const SHORT = {
@@ -104,7 +105,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 
 **[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}${kindPath('skill')}) &nbsp;·&nbsp; [Claude Code plugins](${SITE}${kindPath('plugin')}) &nbsp;·&nbsp; [MCP servers](${SITE}${kindPath('mcp')}) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
-<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: type tabs across the top, filters for platform, topic and stars on the left, and a ranked table with stars, trending, downloads and activity"></a>
+<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: a headline with the number of entries, type tabs, filters on the left, and a compact ranked list with owner avatars, stars, weekly trending and activity"></a>
 
 <sub>If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
