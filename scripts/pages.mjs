@@ -91,6 +91,11 @@ const page = ({ path, title, description, body, data }) => {
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${SITE}${path}">
+  <meta property="og:image" content="${SITE}og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Awesome Agents site: type tabs and a ranked table of AI agents, skills and MCP servers with stars, trending and activity">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="color-scheme" content="dark light">
   <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${root}style.css">
