@@ -35,6 +35,7 @@ const kindPath = kind => pathOfKind(kind.id)
 const agentPath = agent => pathOfAgent(agent.id)
 const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
 const starsOf = agent => repoOf(agent)?.stars ?? -1
+const ownerImage = (agent, size, loading = 'lazy') => (agent.repo ? `<img class="page-avatar" src="https://github.com/${escape(agent.repo.split('/')[0])}.png?size=${size * 2}" width="${size}" height="${size}" alt="" loading="${loading}" onerror="this.remove()">` : '')
 const byStars = (a, b) => starsOf(b) - starsOf(a) || a.name.localeCompare(b.name)
 
 const byRepo = new Map()
@@ -164,7 +165,7 @@ const entryPage = agent => {
   const body = `${crumbLinks(trail, root)}
     <article class="entry">
       <p class="page-kind">${escape(kind.one)}${source ? ` · ${escape(source)}` : ''}${agent.repo ? ` · <a href="https://github.com/${escape(agent.repo)}">${escape(agent.repo)}</a>` : ''}</p>
-      <h1>${escape(agent.name)}</h1>
+      <div class="page-head">${ownerImage(agent, 52, 'eager')}<h1>${escape(agent.name)}</h1></div>
       ${agent.title ? `<p class="page-sub">${escape(agent.title)}</p>` : ''}
       <p class="page-lede">${escape(agent.description)}</p>
       <dl class="page-facts">${facts.map(([name, value]) => `<div><dt>${escape(name)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
@@ -201,7 +202,7 @@ const kindPage = kind => {
     <h1>${escape(kind.label)}</h1>
     <p class="page-lede">${escape(kind.description)}</p>
     <p class="page-sub">${escape(count)}, ${members.length > LISTED ? `the ${LISTED} with the most stars below` : 'by GitHub stars'}. Data from ${escape(longDate(generatedAt))}. <a href="${root}?category=${kind.id}">Search and filter all ${escape(count)}</a></p>
-    <ol class="page-list ranked">${listed.map(agent => `<li><a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>`
+    <ol class="page-list ranked">${listed.map(agent => `<li>${ownerImage(agent, 20)}<a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>`
   const list = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -220,7 +221,12 @@ for (const kind of kinds) kindPage(kind)
 const home = join(site, 'index.html')
 const browse = kinds.map(kind => `<a href="${kindPath(kind)}">${escape(kind.label)}</a>`).join('\n        ')
 
-writeFileSync(home, readFileSync(home, 'utf8').replace('<!-- categories -->', browse))
+writeFileSync(home, readFileSync(home, 'utf8')
+  .replace('<!-- categories -->', browse)
+  .replace('<!-- total -->', whole.format(agents.length))
+  .replace('<!-- entries -->', compact.format(agents.length))
+  .replace('<!-- repositories -->', whole.format(Object.keys(repos).length))
+  .replace('<!-- updated -->', `updated ${new Date(generatedAt).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`))
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

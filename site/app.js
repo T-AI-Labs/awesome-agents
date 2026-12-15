@@ -123,7 +123,7 @@ const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
   kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
-  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending', descending: true,
+  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending-week', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
@@ -140,7 +140,7 @@ const remember = (key, value) => {
   } catch {}
 }
 let view = remembered('view') === 'table' ? 'table' : 'grid'
-let compactList = remembered('compact') === '1'
+let compactList = remembered('compact') !== '0'
 const VIEWS = ['cards', 'table', 'compact']
 const currentView = () => (compactList ? 'compact' : view === 'table' ? 'table' : 'cards')
 const setView = id => {
@@ -438,7 +438,8 @@ const sparkline = (values, { width = 76, height = 24, title } = {}) => {
 }
 
 const kindStyle = kind => `--k: var(--k-${kind})`
-const avatar = agent => el('span', { class: 'avatar', style: kindStyle(agent.kind), 'aria-hidden': 'true' }, agent.initials)
+const ownerImage = repo => (repo ? el('img', { src: `https://github.com/${repo.split('/')[0]}.png?size=96`, alt: '', loading: 'lazy', decoding: 'async', onload: event => event.target.classList.add('is-loaded'), onerror: event => event.target.remove() }) : null)
+const avatar = agent => el('span', { class: 'avatar', style: kindStyle(agent.kind), 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo))
 const hostChip = id => el('span', { class: 'host', style: `--h: var(--h-${id})` }, el('i'), HOSTS.find(host => host.id === id)?.label ?? id)
 const none = (title = 'No data') => el('span', { class: 'none', title }, '—')
 
@@ -930,7 +931,7 @@ const bundleCell = item => {
 
   return el('td', { class: 'cell-agent' },
     el('div', { class: 'agent' },
-      el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item))),
+      el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
       el('div', {},
         el('div', { class: 'agent-head' },
           el('span', { class: 'agent-name' }, bundleName(item)),
@@ -1104,7 +1105,7 @@ const bundleCard = item => {
   return el('article', { class: `card bundle${open ? ' is-open' : ''}`, 'data-bundle': item.id, style: kindStyle(lead.kind) },
     el('div', { class: 'card-body' },
       el('div', { class: 'card-head' },
-        el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item))),
+        el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
         el('div', { class: 'card-title' },
           el('h3', {}, el('span', {}, bundleName(item)), el('span', { class: 'stack' }, tallyOf(members.length < total ? agents.filter(agent => bundleKeyOf(agent) === item.id) : members))),
           el('div', { class: 'card-line' }, lead.repo, members.length < total ? el('em', {}, ` · ${members.length} of ${total} match`) : null))),
@@ -1185,7 +1186,7 @@ const syncUrl = () => {
   if (state.privacy.length > 0) params.set('privacy', state.privacy.join(','))
   for (const key of URL_LISTS) if (state[key].length > 0) params.set(key, state[key].join(','))
   if ((state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
-  if (currentView() !== 'cards') params.set('view', currentView())
+  if (currentView() !== 'compact') params.set('view', currentView())
   if (state.open) params.set('agent', state.open)
 
   const query = params.toString().replaceAll('%2C', ',')
