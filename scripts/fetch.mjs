@@ -514,6 +514,18 @@ for (const topic of discovery.topics) {
   }
 }
 
+// Many skill repositories carry no topic, so a skill in their name or description finds them too.
+for (const word of discovery.keywords) {
+  for (let page = 1; page <= 10; page++) {
+    await pause(2500)
+
+    const items = (await api(`search/repositories?q=${encodeURIComponent(`${word} in:name,description stars:>=${discovery.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+
+    for (const item of items) candidates.add(item.full_name)
+    if (items.length < 100) break
+  }
+}
+
 const SOURCE_FIELDS = 'nameWithOwner name description stargazerCount isFork isArchived licenseInfo { spdxId } defaultBranchRef { target { oid } }'
 const sourceInfo = []
 const candidateList = [...candidates]
