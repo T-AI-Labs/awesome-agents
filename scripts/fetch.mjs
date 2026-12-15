@@ -547,6 +547,8 @@ for (let start = 0; start < candidateList.length; start += 25) {
 
 const extra = new Set(discovery.extra.map(repo => repo.toLowerCase()))
 const NOT_SKILL_FOLDER = /(^|\/)(tests?|examples?|templates?|fixtures?|benchmarks?)\//i
+// Translated copies such as docs/es/skills sort last, so the original wins when skills of the same name are merged.
+const TRANSLATED = /(^|\/)(i18n|l10n|locales?|translations?|docs\/[a-z]{2}(-[a-z]{2,4})?)\//i
 const rawCache = new Map()
 
 const cachedRaw = async (repo, commit, path) => {
@@ -575,6 +577,7 @@ const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isAr
   if (!files) return null
 
   const skillPaths = files.filter(path => /(^|\/)SKILL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.')) && !NOT_SKILL_FOLDER.test(path))
+    .sort((a, b) => TRANSLATED.test(a) - TRANSLATED.test(b))
   const market = files.includes('.claude-plugin/marketplace.json')
   const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
 
