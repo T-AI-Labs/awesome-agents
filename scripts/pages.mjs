@@ -220,7 +220,12 @@ for (const kind of kinds) kindPage(kind)
 const home = join(site, 'index.html')
 const browse = kinds.map(kind => `<a href="${kindPath(kind)}">${escape(kind.label)}</a>`).join('\n        ')
 
-writeFileSync(home, readFileSync(home, 'utf8').replace('<!-- categories -->', browse))
+writeFileSync(home, readFileSync(home, 'utf8')
+  .replace('<!-- categories -->', browse)
+  .replace('<!-- total -->', whole.format(agents.length))
+  .replace('<!-- entries -->', compact.format(agents.length))
+  .replace('<!-- repositories -->', whole.format(Object.keys(repos).length))
+  .replace('<!-- updated -->', `updated ${new Date(generatedAt).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`))
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
