@@ -105,7 +105,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 
 **[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}${kindPath('skill')}) &nbsp;·&nbsp; [Claude Code plugins](${SITE}${kindPath('plugin')}) &nbsp;·&nbsp; [MCP servers](${SITE}${kindPath('mcp')}) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
-<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: type tabs across the top, filters for platform, topic and stars on the left, and a ranked table with stars, trending, downloads and activity"></a>
+<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: a headline with the number of entries, type tabs, filters on the left, and a compact ranked list with owner avatars, stars, weekly trending and activity"></a>
 
 <sub>If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
