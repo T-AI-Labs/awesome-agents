@@ -140,7 +140,7 @@ const remember = (key, value) => {
   } catch {}
 }
 let view = remembered('view') === 'table' ? 'table' : 'grid'
-let compactList = remembered('compact') !== '0'
+let compactList = remembered('compact') === '1'
 const VIEWS = ['cards', 'table', 'compact']
 const currentView = () => (compactList ? 'compact' : view === 'table' ? 'table' : 'cards')
 const setView = id => {
@@ -1185,7 +1185,7 @@ const syncUrl = () => {
   if (state.privacy.length > 0) params.set('privacy', state.privacy.join(','))
   for (const key of URL_LISTS) if (state[key].length > 0) params.set(key, state[key].join(','))
   if ((state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
-  if (currentView() !== 'compact') params.set('view', currentView())
+  if (currentView() !== 'cards') params.set('view', currentView())
   if (state.open) params.set('agent', state.open)
 
   const query = params.toString().replaceAll('%2C', ',')

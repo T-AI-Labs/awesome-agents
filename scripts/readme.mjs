@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
+import { agentPath, kindPath } from './paths.mjs'
+
 const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
 const REPO = 'https://github.com/T-AI-Labs/awesome-agents'
 const SLUG = 'T-AI-Labs/awesome-agents'
@@ -18,7 +20,7 @@ const whole = number => number.toLocaleString('en')
 const cell = text => String(text ?? '').replaceAll('|', '\\|').replace(/\s+/g, ' ').trim()
 const short = (text, max = 100) => (text.length > max ? `${text.slice(0, text.lastIndexOf(' ', max))}…` : text)
 const starsOf = agent => repos[agent.repo]?.stars ?? -1
-const urlOf = agent => (agent.repo ? `https://github.com/${agent.repo}` : agent.url ?? `${SITE}?agent=${encodeURIComponent(agent.id)}`)
+const urlOf = agent => (agent.repo ? `https://github.com/${agent.repo}` : agent.url ?? `${SITE}${agentPath(agent.id)}`)
 const count = kind => agents.filter(agent => agent.kind === kind).length
 const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?category=${kind}&sort=${sort})`
 
@@ -76,7 +78,7 @@ const categoryTable = [
   '| :--- | ---: | :--- |',
   ...Object.entries(GROUPS).flatMap(([group, heading]) => [
     `| **${heading}** | | |`,
-    ...kinds.filter(kind => kind.group === group).map(kind => `| [${kind.label}](${SITE}?category=${kind.id}) | ${whole(count(kind.id))} | ${SHORT[kind.id]} |`),
+    ...kinds.filter(kind => kind.group === group).map(kind => `| [${kind.label}](${SITE}${kindPath(kind.id)}) | ${whole(count(kind.id))} | ${SHORT[kind.id]} |`),
   ]),
 ].join('\n')
 
@@ -100,7 +102,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}?category=skill) &nbsp;·&nbsp; [Claude Code plugins](${SITE}?category=plugin) &nbsp;·&nbsp; [MCP servers](${SITE}?category=mcp) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
+**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}${kindPath('skill')}) &nbsp;·&nbsp; [Claude Code plugins](${SITE}${kindPath('plugin')}) &nbsp;·&nbsp; [MCP servers](${SITE}${kindPath('mcp')}) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
 <a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: type tabs across the top, filters for platform, topic and stars on the left, and a ranked table with stars, trending, downloads and activity"></a>
 

@@ -13,7 +13,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 [![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-**[Open the site →](https://t-ai-labs.github.io/awesome-agents/)** &nbsp;·&nbsp; [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) &nbsp;·&nbsp; [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) &nbsp;·&nbsp; [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) &nbsp;·&nbsp; [Runs in Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code)
+**[Open the site →](https://t-ai-labs.github.io/awesome-agents/)** &nbsp;·&nbsp; [Skills](https://t-ai-labs.github.io/awesome-agents/skills/) &nbsp;·&nbsp; [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/claude-code-plugins/) &nbsp;·&nbsp; [MCP servers](https://t-ai-labs.github.io/awesome-agents/mcp-servers/) &nbsp;·&nbsp; [Runs in Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code)
 
 <a href="https://t-ai-labs.github.io/awesome-agents/"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: type tabs across the top, filters for platform, topic and stars on the left, and a ranked table with stars, trending, downloads and activity"></a>
 
@@ -33,22 +33,22 @@ refreshed every night, filterable by where they run, each with a command ready t
 | Category | Entries | What it is |
 | :--- | ---: | :--- |
 | **Agents** | | |
-| [AI agents](https://t-ai-labs.github.io/awesome-agents/?category=runtime) | 815 | Agents you run yourself, for coding, support, SEO and more |
-| [Agent tools](https://t-ai-labs.github.io/awesome-agents/?category=tool) | 33 | Tools that run, route, sandbox or watch your agents |
-| [Bots](https://t-ai-labs.github.io/awesome-agents/?category=bot) | 3,346 | Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes |
+| [AI agents](https://t-ai-labs.github.io/awesome-agents/ai-agents/) | 815 | Agents you run yourself, for coding, support, SEO and more |
+| [Agent tools](https://t-ai-labs.github.io/awesome-agents/agent-tools/) | 33 | Tools that run, route, sandbox or watch your agents |
+| [Bots](https://t-ai-labs.github.io/awesome-agents/bots/) | 3,346 | Ready-made bots as SOUL.md folders for Orca, OpenClaw and Hermes |
 | **Add to your agent** | | |
-| [Skills](https://t-ai-labs.github.io/awesome-agents/?category=skill) | 9,625 | Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more |
-| [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/?category=plugin) | 1,450 | Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces |
-| [Subagents](https://t-ai-labs.github.io/awesome-agents/?category=subagent) | 800 | Specialist agent files for Claude Code, ready in `.claude/agents/` |
-| [MCP servers](https://t-ai-labs.github.io/awesome-agents/?category=mcp) | 531 | Servers that give any MCP-speaking agent tools and data |
-| [Claude Code mods](https://t-ai-labs.github.io/awesome-agents/?category=mod) | 28 | Plugins that change Claude Code itself: panes, status lines, themes, games |
+| [Skills](https://t-ai-labs.github.io/awesome-agents/skills/) | 9,625 | Folders with a SKILL.md that teach an agent one job; one skill works in Claude Code, Codex, Cursor and more |
+| [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/claude-code-plugins/) | 1,450 | Bundles of agents, skills, commands, hooks and MCP servers from public marketplaces |
+| [Subagents](https://t-ai-labs.github.io/awesome-agents/subagents/) | 800 | Specialist agent files for Claude Code, ready in `.claude/agents/` |
+| [MCP servers](https://t-ai-labs.github.io/awesome-agents/mcp-servers/) | 531 | Servers that give any MCP-speaking agent tools and data |
+| [Claude Code mods](https://t-ai-labs.github.io/awesome-agents/claude-code-mods/) | 28 | Plugins that change Claude Code itself: panes, status lines, themes, games |
 | **For Orca and Paperclip** | | |
-| [Orca plugins](https://t-ai-labs.github.io/awesome-agents/?category=orca) | 1,085 | Themes, panels, commands and languages for the Orca agent IDE |
-| [Paperclip agents](https://t-ai-labs.github.io/awesome-agents/?category=role) | 1,494 | Job-ready agents from import-tested Paperclip companies |
-| [Paperclip adapters](https://t-ai-labs.github.io/awesome-agents/?category=adapter) | 79 | Community plugins that connect more agents and models to Paperclip |
+| [Orca plugins](https://t-ai-labs.github.io/awesome-agents/orca-plugins/) | 1,085 | Themes, panels, commands and languages for the Orca agent IDE |
+| [Paperclip agents](https://t-ai-labs.github.io/awesome-agents/paperclip-agents/) | 1,494 | Job-ready agents from import-tested Paperclip companies |
+| [Paperclip adapters](https://t-ai-labs.github.io/awesome-agents/paperclip-adapters/) | 79 | Community plugins that connect more agents and models to Paperclip |
 | **Build your own** | | |
-| [Frameworks](https://t-ai-labs.github.io/awesome-agents/?category=framework) | 33 | Libraries and SDKs for building your own agents |
-| [Popular repos](https://t-ai-labs.github.io/awesome-agents/?category=project) | 134 | The most-starred AI repos on GitHub not listed elsewhere |
+| [Frameworks](https://t-ai-labs.github.io/awesome-agents/frameworks/) | 33 | Libraries and SDKs for building your own agents |
+| [Popular repos](https://t-ai-labs.github.io/awesome-agents/popular-repos/) | 134 | The most-starred AI repos on GitHub not listed elsewhere |
 
 ## Top picks
 
