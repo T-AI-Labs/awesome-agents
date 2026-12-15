@@ -438,7 +438,8 @@ const sparkline = (values, { width = 76, height = 24, title } = {}) => {
 }
 
 const kindStyle = kind => `--k: var(--k-${kind})`
-const avatar = agent => el('span', { class: 'avatar', style: kindStyle(agent.kind), 'aria-hidden': 'true' }, agent.initials)
+const ownerImage = repo => (repo ? el('img', { src: `https://github.com/${repo.split('/')[0]}.png?size=96`, alt: '', loading: 'lazy', decoding: 'async', onload: event => event.target.classList.add('is-loaded'), onerror: event => event.target.remove() }) : null)
+const avatar = agent => el('span', { class: 'avatar', style: kindStyle(agent.kind), 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo))
 const hostChip = id => el('span', { class: 'host', style: `--h: var(--h-${id})` }, el('i'), HOSTS.find(host => host.id === id)?.label ?? id)
 const none = (title = 'No data') => el('span', { class: 'none', title }, '—')
 
@@ -930,7 +931,7 @@ const bundleCell = item => {
 
   return el('td', { class: 'cell-agent' },
     el('div', { class: 'agent' },
-      el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item))),
+      el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
       el('div', {},
         el('div', { class: 'agent-head' },
           el('span', { class: 'agent-name' }, bundleName(item)),
@@ -1104,7 +1105,7 @@ const bundleCard = item => {
   return el('article', { class: `card bundle${open ? ' is-open' : ''}`, 'data-bundle': item.id, style: kindStyle(lead.kind) },
     el('div', { class: 'card-body' },
       el('div', { class: 'card-head' },
-        el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item))),
+        el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
         el('div', { class: 'card-title' },
           el('h3', {}, el('span', {}, bundleName(item)), el('span', { class: 'stack' }, tallyOf(members.length < total ? agents.filter(agent => bundleKeyOf(agent) === item.id) : members))),
           el('div', { class: 'card-line' }, lead.repo, members.length < total ? el('em', {}, ` · ${members.length} of ${total} match`) : null))),
