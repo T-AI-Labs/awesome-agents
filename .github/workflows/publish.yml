@@ -131,6 +131,7 @@ jobs:
         if: env.LIVE_ONLY != 'true'
         run: |
           npm run assemble
+          npm run pages
           npm run readme
 
       - name: Take the agents from the published site
@@ -139,6 +140,7 @@ jobs:
           cp -r site public
           curl -fsSL --retry 3 --create-dirs -o public/data/agents.json https://t-ai-labs.github.io/awesome-agents/data/agents.json
           cp results/companies.json public/data/companies.json
+          npm run pages
 
       - name: Refresh the live numbers
         env:

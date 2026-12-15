@@ -8,6 +8,7 @@
     "companies:fetch": "node scripts/companies/fetch.mjs results/companies-check.json results/companies.json",
     "fetch": "node scripts/fetch.mjs results/agents.json results/companies.json",
     "assemble": "node scripts/assemble.mjs results/agents.json public",
+    "pages": "node scripts/pages.mjs public",
     "live": "node scripts/live.mjs public",
     "readme": "node scripts/readme.mjs results/agents.json",
     "serve": "node scripts/serve.mjs public"
