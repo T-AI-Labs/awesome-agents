@@ -1281,6 +1281,8 @@ for (const [asked, answer] of found) {
 
   const ageOf = day => Math.round((Date.parse(today) - Date.parse(day)) / DAY)
   const then = Object.keys(snapshots).filter(day => ageOf(day) >= 5 && ageOf(day) <= 31).sort()[0]
+  // Nightly runs skip a day now and then, so the week counts from the snapshot nearest to seven days ago.
+  const weekAgo = Object.keys(snapshots).filter(day => ageOf(day) >= 5 && ageOf(day) <= 10).sort((a, b) => Math.abs(ageOf(a) - 7) - Math.abs(ageOf(b) - 7) || a.localeCompare(b))[0]
   const target = answer.defaultBranchRef?.target
 
   repos[key] = {
@@ -1296,6 +1298,7 @@ for (const [asked, answer] of found) {
     topics: answer.repositoryTopics?.nodes.map(node => node.topic.name),
     commits: target ? weeks.map((_, index) => target[`w${index}`]?.totalCount ?? 0) : undefined,
     growth: then ? { gained: answer.stargazerCount - snapshots[then], days: ageOf(then), since: then } : undefined,
+    week: weekAgo ? { gained: answer.stargazerCount - snapshots[weekAgo], days: ageOf(weekAgo), since: weekAgo } : undefined,
   }
 
   for (const entry of all) if (entry.repo === asked) entry.repo = key

@@ -120,8 +120,9 @@ const MOD_ACCESS = [
 const PAGE = 48
 const STAR_STEPS = [10, 100, 1000, 10000, 100000, Infinity]
 const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
+const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
-  kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
+  kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
   orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
@@ -211,6 +212,7 @@ const deriveNumbers = agent => {
   agent.forks = repo?.forks ?? -1
   agent.issues = repo?.issues ?? -1
   agent.growthRate = repo?.growth ? repo.growth.gained / repo.growth.days : -1
+  agent.weekRate = repo?.week ? repo.week.gained / repo.week.days : -1
   // Official Orca plugins share one repository, so each release date tells them apart.
   agent.updatedAt = agent.orca?.updated ?? repo?.pushed ?? agent.published?.modified ?? ''
 }
@@ -251,7 +253,8 @@ for (const group of groups.values()) {
 }
 
 const SORTS = {
-  trending: { label: 'Trending', hint: 'Fast growers among the popular ones', value: agent => agent.growthRate, descending: true, tiered: true },
+  trending: { label: 'Trending this month', hint: 'Fast growers among the popular ones, past month', value: agent => agent.growthRate, descending: true, tiered: true },
+  'trending-week': { label: 'Trending this week', hint: 'Fast growers among the popular ones, past week', value: agent => agent.weekRate, descending: true, tiered: true },
   popular: { label: 'Popular', hint: 'Top lists first, then stars', compare: (a, b) => a.tier - b.tier || b.stars - a.stars || b.dl - a.dl },
   growth: { label: 'Fastest growing', hint: 'Most new stars for their size', value: agent => agent.growthRate, descending: true },
   stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
@@ -265,6 +268,11 @@ const SORTS = {
 }
 
 const missing = value => value === -1 || value === ''
+const TRENDING = ['trending', 'trending-week', 'growth']
+// New stars follow the week only while the list is sorted by this week's trend, and the past month otherwise.
+const weekly = () => state.sort === 'trending-week'
+const gainOf = agent => (weekly() ? agent.r?.week : agent.r?.growth)
+const periodName = () => (weekly() ? 'this week' : 'this month')
 
 const sorter = () => {
   const sort = SORTS[state.sort]
@@ -328,6 +336,12 @@ const RANGES = {
     presets: [['Any', [0, 5]], ['100+', [1, 5]], ['1K+', [2, 5]], ['10K+', [3, 5]], ['100K+', [4, 5]]],
     value: agent => agent.stars,
   },
+  gained: {
+    steps: GAINED_STEPS,
+    names: GAINED_STEPS.map(step => (step === Infinity ? '∞' : compact.format(step))),
+    presets: [['Any', [0, 4]], ['100+', [1, 4]], ['1K+', [2, 4]], ['10K+', [3, 4]]],
+    value: agent => gainOf(agent)?.gained ?? -1,
+  },
   updated: {
     steps: UPDATED_STEPS,
     ticks: ['Now', '1d', '1w', '1m', '3m', '1y', '∞'],
@@ -356,6 +370,7 @@ const rangeLabel = (key, [from, to]) => {
   const last = RANGES[key].steps.length - 1
 
   if (key === 'stars') return to === last ? `${names[from]}+ stars` : `${names[from]}–${names[to]} stars`
+  if (key === 'gained') return `${to === last ? `${names[from]}+` : `${names[from]}–${names[to]}`} new stars ${periodName()}`
 
   return from === 0 ? `Updated within ${names[to]}` : to === last ? `Updated over ${names[from]} ago` : `Updated ${names[from]}–${names[to]} ago`
 }
@@ -376,6 +391,7 @@ const matches = (agent, filter, skip = []) => {
   if (!skips.includes('lang') && !anyOf(filter.lang, agent.lang || null)) return false
   if (!skips.includes('privacy') && filter.privacy.length > 0 && !PRIVACY.some(fact => filter.privacy.includes(fact.id) && fact.test(agent))) return false
   if (!skips.includes('stars') && !inRange('stars', agent, filter.stars)) return false
+  if (!skips.includes('gained') && !inRange('gained', agent, filter.gained)) return false
   if (!skips.includes('updated') && !inRange('updated', agent, filter.updated)) return false
 
   return filter.words.every(word => agent.haystack.includes(word))
@@ -441,7 +457,7 @@ const fromLine = agent => {
 const downloadChange = downloads => (downloads.previous30 > 0 ? Math.round(((downloads.last30 - downloads.previous30) / downloads.previous30) * 100) : null)
 
 const growthCell = agent => {
-  const growth = agent.r?.growth
+  const growth = gainOf(agent)
 
   if (!growth) return none(agent.r ? `Growth shows once a snapshot from at least 5 days ago exists. Tracking started for ${agent.repo}.` : 'Not on GitHub')
 
@@ -473,7 +489,7 @@ const COLUMNS = {
     title: 'GitHub stars of the repository. Paperclip agents, subagents, skills and plugins show the stars of the repository they come from.',
     cell: agent => el('td', { class: 'num', 'data-label': 'Stars', 'data-stars': agent.stars >= 0 ? agent.repo : undefined }, agent.stars >= 0 ? el('span', { title: `${whole.format(agent.stars)} stars on ${agent.repo}` }, compact.format(agent.stars)) : none('Not on GitHub')),
   },
-  growth: { label: 'Trending', sort: 'trending', num: true, title: 'Stars gained since our earliest snapshot in the past month', cell: agent => el('td', { class: 'num', 'data-label': 'Trending' }, growthCell(agent)) },
+  growth: { label: 'Trending', sort: 'trending', num: true, title: 'Stars gained in the past month, or the past week while sorted by this week', cell: agent => el('td', { class: 'num', 'data-label': 'Trending' }, growthCell(agent)) },
   downloads: {
     label: 'Downloads',
     sort: 'downloads',
@@ -537,7 +553,7 @@ const renderHead = () => {
 
     if (column.static) return el('th', { scope: 'col', class: `${classes} static` }, column.label)
 
-    const active = state.sort === column.sort || (state.sort === 'growth' && column.sort === 'trending')
+    const active = state.sort === column.sort || (TRENDING.includes(state.sort) && column.sort === 'trending')
 
     return el('th', { scope: 'col', class: classes, title: column.title, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
       el('button', { type: 'button', onclick: () => sortBy(column.sort) }, column.label, el('span', { class: 'arrow', 'aria-hidden': 'true' }, active ? (state.descending ? '↓' : '↑') : '')))
@@ -561,7 +577,7 @@ const setKind = id => {
   state.privacy = []
   for (const [kind, keys] of Object.entries(KIND_FILTERS)) if (kind !== id) for (const key of keys) state[key] = []
   if (state.sort === 'downloads' && !PACKAGED.has(id) && id !== 'all') state.sort = DEFAULTS.sort
-  if (UNRANKED.has(id) && ['popular', 'trending', 'growth'].includes(state.sort)) {
+  if (UNRANKED.has(id) && ['popular', ...TRENDING].includes(state.sort)) {
     state.sort = 'updated'
     state.descending = true
   }
@@ -739,6 +755,7 @@ const renderFacets = () => {
       label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
     rangeSection('stars', 'Stars'),
+    rangeSection('gained', `New stars ${periodName()}`),
     rangeSection('updated', 'Updated'),
     facetSection('license', 'License', LICENSES.map(license => ({
       label: license.label, checked: state.license.includes(license.id), count: licenseCounts.get(license.id), onclick: () => toggle('license', license.id),
@@ -793,7 +810,7 @@ const activeFilters = () => [
   state.kind !== 'all' ? { label: kindOf[state.kind].label, clear: () => setKind('all') } : null,
   ...state.host.map(id => ({ label: PLATFORMS.find(host => host.id === id)?.label ?? id, clear: () => toggle('host', id) })),
   ...state.category.map(id => ({ label: categoryOf[id]?.label ?? id, clear: () => toggle('category', id) })),
-  ...['stars', 'updated'].filter(key => !isFullRange(key, state[key])).map(key => ({ label: rangeLabel(key, state[key]), clear: () => { state[key] = fullRange(key); changed() } })),
+  ...['stars', 'gained', 'updated'].filter(key => !isFullRange(key, state[key])).map(key => ({ label: rangeLabel(key, state[key]), clear: () => { state[key] = fullRange(key); changed() } })),
   ...state.license.map(id => ({ label: LICENSES.find(license => license.id === id)?.label ?? id, clear: () => toggle('license', id) })),
   ...state.lang.map(lang => ({ label: lang, clear: () => toggle('lang', lang) })),
   ...state.privacy.map(id => ({ label: PRIVACY.find(fact => fact.id === id)?.label ?? id, clear: () => toggle('privacy', id) })),
@@ -970,9 +987,9 @@ const starsOf = agent => (agent.stars >= 0
   : null)
 
 const growthOf = agent => {
-  const growth = agent.r?.growth
+  const growth = gainOf(agent)
 
-  return growth?.gained > 0 ? el('span', { class: `up${['trending', 'growth'].includes(state.sort) ? ' hl' : ''}`, title: `${whole.format(growth.gained)} stars since ${longDate(growth.since)}` }, `↗ +${compact.format(growth.gained)}`) : null
+  return growth?.gained > 0 ? el('span', { class: `up${TRENDING.includes(state.sort) ? ' hl' : ''}`, title: `${whole.format(growth.gained)} stars since ${longDate(growth.since)}` }, `↗ +${compact.format(growth.gained)}`) : null
 }
 
 // The card shows the number the list is sorted by, so the order explains itself.
@@ -1157,7 +1174,7 @@ const syncUrl = () => {
   if (state.query) params.set('q', state.query)
   if (state.host.length > 0) params.set('runs', state.host.join(','))
   if (state.category.length > 0) params.set('topic', state.category.join(','))
-  for (const key of ['stars', 'updated']) {
+  for (const key of ['stars', 'gained', 'updated']) {
     const { steps } = RANGES[key]
     const [from, to] = state[key]
 
@@ -1186,7 +1203,7 @@ const render = () => {
 
   list = bundle(list).sort((a, b) => compare(a.lead ?? a, b.lead ?? b))
   // A search also matches every entry that runs in a host of that name, so the entry itself would sink below them.
-  if (filter.words.length > 0 && (state.sort === 'popular' || state.sort === 'trending')) {
+  if (filter.words.length > 0 && ['popular', 'trending', 'trending-week'].includes(state.sort)) {
     const relevanceOf = item => Math.min(...(item.members ?? [item]).map(agent => relevance(agent, filter.words)))
 
     list.sort((a, b) => relevanceOf(a) - relevanceOf(b))
@@ -1407,6 +1424,7 @@ const linksOf = agent => [
 const renderDrawer = agent => {
   const repo = agent.r
   const growth = repo?.growth
+  const week = repo?.week
   const change = agent.downloads ? downloadChange(agent.downloads) : null
   const weeksAgo = new Date(Date.now() - 12 * 7 * DAY)
   const siblings = (groups.get(sourceOf(agent)) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
@@ -1436,7 +1454,8 @@ const renderDrawer = agent => {
       el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, 'Numbers', agent.r ? liveBadge(agent) : null),
         el('dl', { class: 'stats' },
           stat('Stars', agent.stars >= 0 ? el('span', { 'data-stars': agent.repo, 'data-format': 'whole' }, el('span', {}, whole.format(agent.stars))) : null),
-          stat('Growth', growth ? `${growth.gained >= 0 ? '+' : ''}${whole.format(growth.gained)}` : null, growth ? `since ${shortDate(growth.since)}` : null),
+          stat('This month', growth ? `${growth.gained >= 0 ? '+' : ''}${whole.format(growth.gained)}` : null, growth ? `since ${shortDate(growth.since)}` : null),
+          stat('This week', week ? `${week.gained >= 0 ? '+' : ''}${whole.format(week.gained)}` : null, week ? `since ${shortDate(week.since)}` : null),
           agent.downloads ? stat('Downloads', compact.format(agent.downloads.last30), change !== null ? `${change > 0 ? '+' : ''}${change}% · 30 days` : '30 days') : stat('Forks', agent.forks >= 0 ? whole.format(agent.forks) : null),
           stat('Open issues', agent.issues >= 0 ? whole.format(agent.issues) : null),
           stat('Language', agent.lang || null),
@@ -1543,11 +1562,11 @@ const readUrl = () => {
   state.license = listOf('license', id => LICENSES.some(license => license.id === id))
   state.lang = listOf('lang', lang => agents.some(agent => agent.lang === lang))
   state.privacy = listOf('privacy', id => privacyOf(state.kind).some(fact => fact.id === id))
-  for (const key of ['stars', 'updated']) {
+  for (const key of ['stars', 'gained', 'updated']) {
     const { steps } = RANGES[key]
     const parts = (params.get(key) ?? '').split('-')
     // Older links held one step: a minimum for stars, a maximum age for updated.
-    const ends = parts.length === 2 ? parts : key === 'stars' ? [parts[0], ''] : ['0', parts[0]]
+    const ends = parts.length === 2 ? parts : key === 'updated' ? ['0', parts[0]] : [parts[0], '']
     const range = ends.map(end => (end === '' ? steps.length - 1 : steps.indexOf(Number(end))))
 
     if (range[0] >= 0 && range[0] < range[1]) state[key] = range
@@ -1593,6 +1612,7 @@ const applyRepo = (name, next) => {
   if ('stars' in fresh) {
     // Growth counts from a fixed snapshot, so it moves with the stars.
     if (repo.growth) repo.growth = { ...repo.growth, gained: repo.growth.gained + fresh.stars - repo.stars }
+    if (repo.week) repo.week = { ...repo.week, gained: repo.week.gained + fresh.stars - repo.stars }
     flashes.set(name, { from: flashes.get(name)?.from ?? repo.stars, to: fresh.stars })
   }
 
