@@ -102,7 +102,7 @@ refreshed every night, filterable by where they run, each with a command ready t
 
 **[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}?category=skill) &nbsp;·&nbsp; [Claude Code plugins](${SITE}?category=plugin) &nbsp;·&nbsp; [MCP servers](${SITE}?category=mcp) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
-<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: filters for category, where it runs and topic on the left, ranked cards with stars and growth on the right"></a>
+<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: type tabs across the top, filters for platform, topic and stars on the left, and a ranked table with stars, trending, downloads and activity"></a>
 
 <sub>If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
