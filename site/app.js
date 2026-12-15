@@ -139,8 +139,8 @@ const remember = (key, value) => {
     localStorage.setItem(key, value)
   } catch {}
 }
-let view = remembered('view') === 'table' ? 'table' : 'grid'
-let compactList = remembered('compact') !== '0'
+let view = 'grid'
+let compactList = true
 const VIEWS = ['cards', 'table', 'compact']
 const currentView = () => (compactList ? 'compact' : view === 'table' ? 'table' : 'cards')
 const setView = id => {
@@ -1803,8 +1803,6 @@ document.addEventListener('click', event => {
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click', () => {
     setView(button.dataset.view)
-    remember('view', view)
-    remember('compact', compactList ? '1' : '0')
     renderRows()
     history.replaceState(history.state, '', syncUrl())
   })
