@@ -2,12 +2,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { installOf } from '../site/install.js'
+import { agentPath as pathOfAgent, kindPath as pathOfKind } from './paths.mjs'
 
 const [site = 'public'] = process.argv.slice(2)
 const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
 const LISTED = 200
-// Paths hang on the type id, so renaming a type keeps its URL, and the hourly run, which reads last night's labels, writes the same paths.
-const KIND_PATHS = { runtime: 'ai-agents', tool: 'agent-tools', bot: 'bots', skill: 'skills', plugin: 'claude-code-plugins', subagent: 'subagents', mcp: 'mcp-servers', mod: 'claude-code-mods', orca: 'orca-plugins', role: 'paperclip-agents', adapter: 'paperclip-adapters', framework: 'frameworks', project: 'popular-repos' }
 // app.js holds the same list, but it runs only in the browser.
 const HOSTS = { 'claude-code': 'Claude Code', paperclip: 'Paperclip', codex: 'Codex', cursor: 'Cursor', 'gemini-cli': 'Gemini CLI', opencode: 'OpenCode', copilot: 'Copilot', openclaw: 'OpenClaw', hermes: 'Hermes', orca: 'Orca' }
 
@@ -32,8 +31,8 @@ const shorten = (text, length) => {
 const jsonLd = value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`
 
 const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
-const kindPath = kind => `${KIND_PATHS[kind.id] ?? kind.id}/`
-const agentPath = agent => `agent/${agent.id}/`
+const kindPath = kind => pathOfKind(kind.id)
+const agentPath = agent => pathOfAgent(agent.id)
 const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
 const starsOf = agent => repoOf(agent)?.stars ?? -1
 const byStars = (a, b) => starsOf(b) - starsOf(a) || a.name.localeCompare(b.name)
