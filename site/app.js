@@ -123,7 +123,7 @@ const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
   kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
-  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending', descending: true,
+  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending-week', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
