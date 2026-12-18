@@ -33,18 +33,19 @@ const DAY = 86_400_000
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 const whole = new Intl.NumberFormat('en')
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+const relativeShort = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'narrow' })
 const shortDate = date => new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })
 const longDate = date => new Date(date).toLocaleDateString('en', { dateStyle: 'medium' })
 const daysSince = date => (Date.now() - new Date(date).getTime()) / DAY
 
-const ageOf = date => {
+const ageOf = (date, format = relative) => {
   const days = -Math.round(daysSince(date))
 
-  if (days > -14) return relative.format(days, 'day')
-  if (days > -60) return relative.format(Math.round(days / 7), 'week')
-  if (days > -365) return relative.format(Math.round(days / 30), 'month')
+  if (days > -14) return format.format(days, 'day')
+  if (days > -60) return format.format(Math.round(days / 7), 'week')
+  if (days > -365) return format.format(Math.round(days / 30), 'month')
 
-  return relative.format(Math.round(days / 365), 'year')
+  return format.format(Math.round(days / 365), 'year')
 }
 
 const HOSTS = [
@@ -139,14 +140,8 @@ const remember = (key, value) => {
     localStorage.setItem(key, value)
   } catch {}
 }
-let view = 'grid'
-let compactList = true
-const VIEWS = ['cards', 'table', 'compact']
-const currentView = () => (compactList ? 'compact' : view === 'table' ? 'table' : 'cards')
-const setView = id => {
-  compactList = id === 'compact'
-  if (id !== 'compact') view = id === 'table' ? 'table' : 'grid'
-}
+const VIEWS = ['cards', 'list', 'compact']
+let view = 'list'
 
 const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null)
 const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()])
@@ -158,6 +153,7 @@ const KIND_SETS = {
 }
 Object.assign(kindOf, KIND_SETS)
 const kindsIn = id => KIND_SETS[id]?.kinds ?? [id]
+const mainKindOf = id => Object.values(KIND_SETS).find(set => set.kinds.includes(id)) ?? kindOf[id]
 const categoryOf = Object.fromEntries(categories.map(category => [category.id, category]))
 const byId = new Map(agents.map(agent => [agent.id, agent]))
 const byRepo = new Map()
@@ -437,9 +433,8 @@ const sparkline = (values, { width = 76, height = 24, title } = {}) => {
   return chart
 }
 
-const kindStyle = kind => `--k: var(--k-${kind})`
 const ownerImage = repo => (repo ? el('img', { src: `https://github.com/${repo.split('/')[0]}.png?size=96`, alt: '', loading: 'lazy', decoding: 'async', onload: event => event.target.classList.add('is-loaded'), onerror: event => event.target.remove() }) : null)
-const avatar = agent => el('span', { class: 'avatar', style: kindStyle(agent.kind), 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo))
+const avatar = agent => el('span', { class: 'avatar', 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo))
 const hostChip = id => el('span', { class: 'host', style: `--h: var(--h-${id})` }, el('i'), HOSTS.find(host => host.id === id)?.label ?? id)
 const none = (title = 'No data') => el('span', { class: 'none', title }, '—')
 
@@ -466,6 +461,21 @@ const growthCell = agent => {
     `${growth.gained >= 0 ? '+' : ''}${compact.format(growth.gained)}`, el('small', {}, `${growth.days} days`))
 }
 
+const nameLink = agent => el('a', { class: 'agent-name', href: `?agent=${encodeURIComponent(agent.id)}`, 'data-open': agent.id }, agent.name)
+
+const kindLabel = ({ one, label }, count) => (count === 1 ? one : label)
+
+const lineCell = ({ name, note, title = note, flags, kind, count = 1 }) => el('td', { class: 'cell-line' },
+  el('div', { class: 'line', title },
+    el('span', { class: 'line-name' }, name, flags),
+    el('span', { class: 'line-more' }, el('span', { class: 'line-kind' }, kindLabel(kindOf[kind], count)), el('span', { class: 'line-note' }, note))))
+
+const agentLine = agent => lineCell({ name: nameLink(agent), note: agent.description || fromLine(agent), flags: flagsOf(agent), kind: agent.kind })
+
+const kindCell = (kind, count = 1) => el('td', { class: 'col-kind', title: kindLabel(kindOf[kind], count) },
+  el('span', { class: 'kind-exact' }, kindLabel(kindOf[kind], count)),
+  el('span', { class: 'kind-main' }, kindLabel(state.kind === 'all' ? mainKindOf(kind) : kindOf[kind], count)))
+
 const COLUMNS = {
   rank: { label: '#', static: true, cell: (agent, index) => el('td', { class: 'rank' }, String(index + 1)) },
   agent: {
@@ -476,13 +486,15 @@ const COLUMNS = {
         avatar(agent),
         el('div', {},
           el('div', { class: 'agent-head' },
-            el('a', { class: 'agent-name', href: `?agent=${encodeURIComponent(agent.id)}`, 'data-open': agent.id }, agent.name),
-            state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null,
+            nameLink(agent),
+            state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill' }, kindOf[agent.kind].one) : null,
             flagsOf(agent)),
           el('div', { class: 'agent-from' }, fromLine(agent)),
           el('p', { class: 'agent-desc' }, agent.description),
           agent.worksWith?.length ? el('div', { class: 'hosts' }, agent.worksWith.map(hostChip)) : null))),
   },
+  line: { label: 'Agent', sort: 'name', cell: agentLine },
+  kind: { label: 'Category', static: true, cell: agent => kindCell(agent.kind) },
   stars: {
     label: 'Stars',
     sort: 'stars',
@@ -500,7 +512,7 @@ const COLUMNS = {
       const downloads = agent.downloads
       const change = downloads ? downloadChange(downloads) : null
 
-      return el('td', { class: 'num', 'data-label': 'Downloads' }, downloads
+      return el('td', { class: 'num col-downloads', 'data-label': 'Downloads' }, downloads
         ? [el('span', { title: `${whole.format(downloads.last30)} downloads of ${downloads.registry === 'npm' ? agent.packages?.npm : agent.packages?.pypi} on ${downloads.registry} in the last 30 days` }, compact.format(downloads.last30)),
             el('span', { class: 'sub' }, el('span', { class: 'registry' }, downloads.registry), change !== null ? el('span', { class: change > 0 ? 'trend-up' : '' }, ` ${change > 0 ? '+' : ''}${change}%`) : null)]
         : none('No package on npm or PyPI'))
@@ -517,6 +529,7 @@ const COLUMNS = {
   issues: { label: 'Issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
   lang: { label: 'Language', static: true, cls: 'col-lang', cell: agent => el('td', { class: 'lang col-lang', 'data-label': 'Language' }, agent.lang ? [el('span', { class: 'lang-dot', style: `--lang: ${LANGUAGES[agent.lang] ?? 'var(--muted)'}` }), agent.lang] : none()) },
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
+  age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
   orcaType: { label: 'Type', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Type' }, orcaTypeOf(agent)?.one ?? none()) },
   orcaSource: { label: 'Source', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Source' }, agent.orca?.official ? 'Official' : 'Community') },
 }
@@ -535,6 +548,9 @@ const columnsFor = kind => (PACKAGED.has(kind)
       ? ['rank', 'agent', 'stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'lang', 'updated']
       : ['rank', 'agent', 'stars', 'growth', 'activity', 'forks', 'issues', 'lang', 'updated'])
 
+const LINE_COLUMNS = { rank: 'rank', agent: ['line', 'kind'], stars: 'stars', growth: 'growth', downloads: 'downloads', updated: 'age' }
+const lineColumnsFor = kind => columnsFor(kind).flatMap(id => LINE_COLUMNS[id] ?? [])
+
 // Orca plugins rarely have stars, so a fresh release says more about them than a ranking by stars.
 const UNRANKED = new Set(['orca'])
 
@@ -547,8 +563,8 @@ const sortBy = id => {
   render()
 }
 
-const renderHead = () => {
-  $('head').replaceChildren(...columnsFor(state.kind).map(id => {
+const renderHead = columns => {
+  $('head').replaceChildren(...columns.map(id => {
     const column = COLUMNS[id]
     const classes = [column.num ? 'num' : '', `col-${id}`].filter(Boolean).join(' ')
 
@@ -779,7 +795,16 @@ const tabButton = ({ label, count, current, onclick }) => el('button', {
   onclick,
 }, label, el('small', {}, compact.format(count)))
 
-const pickTab = id => setKind(state.kind === id && id !== 'all' ? 'all' : id)
+const stickyTop = () => parseFloat(getComputedStyle($('type-tabs')).top)
+const markStuck = () => $('type-tabs').classList.toggle('is-stuck', $('type-tabs').getBoundingClientRect().top <= stickyTop())
+
+const pickTab = id => {
+  setKind(state.kind === id && id !== 'all' ? 'all' : id)
+
+  const past = document.querySelector('.hero').getBoundingClientRect().bottom - stickyTop()
+
+  if (past < 0) scrollBy({ top: past, behavior: 'instant' })
+}
 
 const PLUGIN_APPS = [['plugins', 'All apps'], ['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
 
@@ -801,9 +826,16 @@ const renderTabs = () => {
   const kindCounts = countBy('kind', agent => agent.kind)
   const countOf = id => kindsIn(id).reduce((sum, kind) => sum + (kindCounts.get(kind) ?? 0), 0)
 
-  $('type-tabs').replaceChildren(el('div', { class: 'tabs-row' },
+  const scrolled = $('type-tabs').firstElementChild?.scrollLeft ?? 0
+  const row = el('div', { class: 'tabs-row' },
     tabButton({ label: 'All', count: kindCounts.get('*'), current: state.kind === 'all', onclick: () => pickTab('all') }),
-    TAB_KINDS.map(id => tabButton({ label: kindOf[id].label, count: countOf(id), current: state.kind === id || kindsIn(id).includes(state.kind), onclick: () => pickTab(id) }))))
+    TAB_KINDS.map(id => tabButton({ label: kindOf[id].label, count: countOf(id), current: state.kind === id || kindsIn(id).includes(state.kind), onclick: () => pickTab(id) })))
+
+  $('type-tabs').replaceChildren(row)
+
+  const current = row.querySelector('.is-current')
+
+  if (current) row.scrollLeft = Math.min(Math.max(scrolled, current.offsetLeft + current.offsetWidth + 40 - row.clientWidth), current.offsetLeft - 40)
   renderAppChips(countOf)
 }
 
@@ -922,41 +954,76 @@ const tallyOf = members => kinds.map(kind => kind.id).filter(kind => members.som
 
 const hostsOf = members => HOSTS.map(host => host.id).filter(host => members.some(member => member.worksWith?.includes(host)))
 
+const memberNames = members => `${members.slice(0, 4).map(member => member.name).join(', ')}${members.length > 4 ? ` and ${members.length - 4} more` : ''}`
+
 const bundleCell = item => {
   const { lead, members } = item
   const open = isExpanded(item)
   const total = totalOf(item)
-  const names = members.slice(0, 4).map(member => member.name).join(', ')
   const hosts = hostsOf(members)
 
   return el('td', { class: 'cell-agent' },
     el('div', { class: 'agent' },
-      el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
+      el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
       el('div', {},
         el('div', { class: 'agent-head' },
           el('span', { class: 'agent-name' }, bundleName(item)),
           flagsOf({ checks: mergedChecks(members) })),
         el('div', { class: 'agent-from' }, lead.repo),
-        el('p', { class: 'agent-desc' }, `${names}${members.length > 4 ? ` and ${members.length - 4} more` : ''}`),
+        el('p', { class: 'agent-desc' }, memberNames(members)),
         el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) },
           `${open ? 'Hide' : 'Show'} ${tallyOf(members)}${members.length < total ? ` (${total - members.length} filtered out)` : ''}`),
         hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
 }
 
+const mostCommonKind = ({ lead, members }) => {
+  const countOf = kind => members.filter(member => member.kind === kind).length
+  const kind = kinds.reduce((most, { id }) => (countOf(id) > countOf(most) ? id : most), lead.kind)
+
+  return { kind, count: countOf(kind) }
+}
+
+const bundleLine = item => {
+  const { lead, members } = item
+  const hidden = totalOf(item) - members.length
+  const main = bundlePlugin(item) ?? members.find(member => member.name === bundleName(item))
+
+  return lineCell({
+    name: el('button', { class: 'agent-name', type: 'button', 'aria-expanded': String(isExpanded(item)) }, bundleName(item)),
+    note: main?.description || memberNames(members),
+    title: `${lead.repo} · ${tallyOf(members)}${hidden > 0 ? ` (${hidden} filtered out)` : ''}`,
+    flags: flagsOf({ checks: mergedChecks(members) }),
+    ...mostCommonKind(item),
+  })
+}
+
+const bundleKind = item => {
+  const { kind, count } = mostCommonKind(item)
+
+  return kindCell(kind, count)
+}
+
+const BUNDLE_CELLS = { agent: bundleCell, line: bundleLine, kind: bundleKind }
+
+const memberCells = (member, columns) => {
+  if (columns.includes('line')) return [agentLine(member), kindCell(member.kind), el('td', { colspan: columns.length - 3 })]
+
+  const cell = COLUMNS.agent.cell(member)
+
+  cell.colSpan = columns.length - 1
+
+  return [cell]
+}
+
 const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index)))
 
 const bundleRows = (item, columns, index) => {
-  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: 'bundle' }, columns.map(id => (id === 'agent' ? bundleCell(item) : COLUMNS[id].cell(item.lead, index))))
+  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: 'bundle' }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
 
   if (!isExpanded(item)) return [head]
 
-  return [head, ...item.members.map(member => {
-    const cell = COLUMNS.agent.cell(member)
-
-    cell.colSpan = columns.length - 1
-
-    return el('tr', { 'data-id': member.id, class: `member${state.open === member.id ? ' is-open' : ''}` }, el('td', { class: 'rank' }), cell)
-  })]
+  return [head, ...item.members.map(member => el('tr', { 'data-id': member.id, class: `member${state.open === member.id ? ' is-open' : ''}` },
+    el('td', { class: 'rank' }), memberCells(member, columns)))]
 }
 
 const miniCopy = (text, label = 'Copy') => el('button', {
@@ -1039,7 +1106,7 @@ const agentCard = agent => {
   const gallery = agent.gallery
   const badge = agent.orca?.official ? el('span', { class: 'badge' }, 'Official') : agent.bot?.template ? el('span', { class: 'badge' }, 'Built into Orca') : null
 
-  return el('article', { class: `card${media ? ' has-media' : ''}${state.open === agent.id ? ' is-open' : ''}`, 'data-id': agent.id, style: kindStyle(agent.kind) },
+  return el('article', { class: `card${media ? ' has-media' : ''}${state.open === agent.id ? ' is-open' : ''}`, 'data-id': agent.id },
     media,
     el('div', { class: 'card-body' },
       gallery
@@ -1050,7 +1117,7 @@ const agentCard = agent => {
         : el('div', { class: 'card-head' },
             media ? null : avatar(agent),
             el('div', { class: 'card-title' },
-              el('h3', {}, openLink(agent, agent.name), badge, state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one) : null),
+              el('h3', {}, openLink(agent, agent.name), badge, state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill' }, kindOf[agent.kind].one) : null),
               el('div', { class: 'card-line' }, fromLine(agent)))),
       gallery ? null : el('p', { class: 'card-desc' }, agent.description),
       factsOf(agent),
@@ -1102,10 +1169,10 @@ const bundleCard = item => {
   const listed = open && !allMembers.has(item.id) ? members.slice(0, MEMBER_PAGE) : members
   const pills = members.filter(member => member !== plugin).slice(0, 3)
 
-  return el('article', { class: `card bundle${open ? ' is-open' : ''}`, 'data-bundle': item.id, style: kindStyle(lead.kind) },
+  return el('article', { class: `card bundle${open ? ' is-open' : ''}`, 'data-bundle': item.id },
     el('div', { class: 'card-body' },
       el('div', { class: 'card-head' },
-        el('span', { class: 'avatar', style: kindStyle(lead.kind), 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
+        el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
         el('div', { class: 'card-title' },
           el('h3', {}, el('span', {}, bundleName(item)), el('span', { class: 'stack' }, tallyOf(members.length < total ? agents.filter(agent => bundleKeyOf(agent) === item.id) : members))),
           el('div', { class: 'card-line' }, lead.repo, members.length < total ? el('em', {}, ` · ${members.length} of ${total} match`) : null))),
@@ -1122,7 +1189,7 @@ const bundleCard = item => {
       ? el('div', { class: 'bx' },
           bundleInstall(item),
           el('div', { class: 'mems' }, listed.filter(member => member !== plugin).map(member => el('div', { class: 'mem', 'data-id': member.id },
-            el('span', { class: 'facet-dot', style: `background: var(--k-${member.kind})`, 'aria-hidden': 'true' }),
+            el('span', { class: 'facet-dot', 'aria-hidden': 'true' }),
             el('div', {},
               el('b', {}, openLink(member, member.name), member.bot?.group ? el('i', {}, member.bot.group) : null),
               el('span', {}, member.description, member.bot?.connectors?.length ? ` · needs ${member.bot.connectors.join(', ')}` : '')),
@@ -1140,20 +1207,21 @@ const emptyCard = () => el('div', { class: 'empty card' },
 const renderRows = () => {
   const items = list.slice(0, shown)
 
-  const table = compactList || view === 'table'
+  const table = view !== 'cards'
 
   $('grid').hidden = table
   $('frame').hidden = !table
-  $('frame').classList.toggle('dense', compactList)
-  for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === (compactList ? 'compact' : view)))
+  $('frame').classList.toggle('dense', view === 'list')
+  $('frame').classList.toggle('lines', view === 'compact')
+  for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view))
 
   if (!table) {
     $('grid').replaceChildren(...(items.length > 0 ? items.map(item => (item.members ? bundleCard(item) : agentCard(item))) : [emptyCard()]))
   } else {
-    const columns = columnsFor(state.kind)
+    const columns = view === 'compact' ? lineColumnsFor(state.kind) : columnsFor(state.kind)
     const rows = items.flatMap((item, index) => (item.members ? bundleRows(item, columns, index) : [agentRow(item, columns, index)]))
 
-    renderHead()
+    renderHead(columns)
     $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
   }
 
@@ -1186,7 +1254,7 @@ const syncUrl = () => {
   if (state.privacy.length > 0) params.set('privacy', state.privacy.join(','))
   for (const key of URL_LISTS) if (state[key].length > 0) params.set(key, state[key].join(','))
   if ((state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
-  if (currentView() !== 'compact') params.set('view', currentView())
+  if (view !== 'list') params.set('view', view)
   if (state.open) params.set('agent', state.open)
 
   const query = params.toString().replaceAll('%2C', ',')
@@ -1216,7 +1284,7 @@ const render = () => {
   renderRows()
   $('kind-note').hidden = state.kind === 'all'
   if (state.kind !== 'all') {
-    $('kind-note').replaceChildren(el('span', { class: 'facet-dot', style: `background: var(--k-${state.kind}, var(--accent))`, 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, kindOf[state.kind].label), ` ${kindOf[state.kind].description}`))
+    $('kind-note').replaceChildren(el('span', { class: 'facet-dot', 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, kindOf[state.kind].label), ` ${kindOf[state.kind].description}`))
   }
   $('facets-done').textContent = `Show ${whole.format(matched)} ${matched === 1 ? 'result' : 'results'}`
 
@@ -1435,7 +1503,7 @@ const renderDrawer = agent => {
     el('header', { class: 'd-head' },
       avatar(agent),
       el('div', {},
-        el('span', { class: 'kind-pill', style: kindStyle(agent.kind) }, kindOf[agent.kind].one),
+        el('span', { class: 'kind-pill' }, kindOf[agent.kind].one),
         el('h2', { id: 'drawer-title' }, agent.name),
         el('div', { class: 'd-sub' }, agent.kind === 'role' ? [agent.title ? `${agent.title} at ` : 'At ', el('a', { href: agent.from.url }, agent.from.name)] : fromLine(agent))),
       el('button', { class: 'd-close', type: 'button', 'aria-label': 'Close', onclick: closeDrawer },
@@ -1470,7 +1538,7 @@ const renderDrawer = agent => {
             : agent.kind === 'mcp' ? stat('Runs as', agent.runs?.map(run => MCP_RUNS[run] ?? run).join(', ') || null)
             : agent.kind === 'orca' ? stat('Version', agent.orca.version ? `v${agent.orca.version}` : null)
             : agent.kind === 'bot' ? (agent.bot?.template ? stat('Needs', agent.bot.connectors?.join(', ') || 'nothing') : stat('Abilities', String(agent.bot?.skills ?? 0)))
-            : stat('Forks', agent.downloads && agent.forks >= 0 ? whole.format(agent.forks) : null))),
+            : agent.downloads && agent.forks >= 0 ? stat('Forks', whole.format(agent.forks)) : null)),
       repo?.commits || agent.downloads ? el('section', { class: 'd-section' }, el('h3', {}, 'Last 12 weeks'),
         el('div', { class: 'charts' },
           repo?.commits ? barChart('Commits per week', repo.commits, `${whole.format(agent.activity)} commits`, shortDate(weeksAgo)) : null,
@@ -1580,7 +1648,7 @@ const readUrl = () => {
   }
 
   if (byId.has(params.get('agent'))) state.open = params.get('agent')
-  if (VIEWS.includes(params.get('view'))) setView(params.get('view'))
+  if (VIEWS.includes(params.get('view'))) view = params.get('view')
   $('search').value = state.query
 }
 
@@ -1802,7 +1870,7 @@ document.addEventListener('click', event => {
 
 for (const button of document.querySelectorAll('[data-view]')) {
   button.addEventListener('click', () => {
-    setView(button.dataset.view)
+    view = button.dataset.view
     renderRows()
     history.replaceState(history.state, '', syncUrl())
   })
@@ -1922,6 +1990,8 @@ new IntersectionObserver(entries => {
     renderRows()
   }
 }, { rootMargin: '600px' }).observe($('more'))
+
+addEventListener('scroll', markStuck, { passive: true })
 
 setInterval(() => {
   if (document.visibilityState === 'visible') pollLive()
