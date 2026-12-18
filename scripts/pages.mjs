@@ -35,7 +35,7 @@ const kindPath = kind => pathOfKind(kind.id)
 const agentPath = agent => pathOfAgent(agent.id)
 const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
 const starsOf = agent => repoOf(agent)?.stars ?? -1
-const ownerImage = (agent, size, loading = 'lazy') => (agent.repo ? `<img class="page-avatar" src="https://github.com/${escape(agent.repo.split('/')[0])}.png?size=${size * 2}" width="${size}" height="${size}" alt="" loading="${loading}" onerror="this.remove()">` : '')
+const ownerImage = (agent, size, loading = 'lazy') => (agent.avatar || agent.repo ? `<img class="page-avatar" src="${escape(agent.avatar ?? `https://github.com/${agent.repo.split('/')[0]}.png?size=${size * 2}`)}" width="${size}" height="${size}" alt="" loading="${loading}" onerror="this.remove()">` : '')
 const byStars = (a, b) => starsOf(b) - starsOf(a) || a.name.localeCompare(b.name)
 
 const byRepo = new Map()

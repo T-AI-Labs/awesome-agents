@@ -214,6 +214,7 @@ const curated = (kind, list) => list.map(entry => ({
   packages: { npm: entry.npm ?? null, pypi: entry.pypi ?? null },
   paperclip: entry.adapters ? { how: 'built-in', types: entry.adapters } : entry.community ? { how: 'community', packages: entry.community } : null,
   install: entry.install ? [{ label: 'Install', command: entry.install }] : [],
+  avatar: entry.avatar ?? null,
   license: entry.license ?? null,
   licenseKind: entry.licenseKind ?? null,
 }))
@@ -723,40 +724,9 @@ for (const source of sources.filter(one => one.market)) {
 }
 
 console.log(`  ${plugins.filter(plugin => plugin.kind === 'plugin').length} plugins and ${plugins.filter(plugin => plugin.kind === 'mod').length} mods from ${new Set(plugins.map(plugin => plugin.repo)).size} marketplaces`)
-console.log('Mods from the Claude Code Mods Gallery')
+const galleryOf = ({ tagline, where, benefits, images, category, access }) => ({ tagline, where, benefits, images, category, access })
 
-const galleryFile = async file => {
-  const response = await steadyFetch(`${modConfig.gallery}data/${file}`)
-
-  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`)
-
-  return response.json()
-}
-let gallery = []
-
-try {
-  const [galleryMods, galleryResults, galleryStats] = await Promise.all(['mods.json', 'results.json', 'stats.json'].map(galleryFile))
-
-  // The gallery itself shows only mods whose tests ran and passed validation.
-  gallery = galleryMods
-    .map(mod => ({ ...mod, result: galleryResults.mods?.[mod.id], stats: galleryStats.mods?.[mod.id] }))
-    .filter(mod => mod.result?.validated && mod.result?.tested)
-} catch (error) {
-  warn(`Mods gallery: ${error.message}`)
-}
-
-const galleryOf = mod => ({
-  url: `${modConfig.gallery}mods/${mod.id}/`,
-  tagline: mod.tagline,
-  where: mod.where,
-  benefits: mod.benefits ?? [],
-  images: (mod.images ?? []).slice(0, 3),
-  category: mod.category,
-  tests: mod.result.pass,
-  access: { tokens: mod.result.usesTokens, network: mod.result.usesNetwork, commands: mod.result.runsCommands, files: mod.result.writesFiles },
-})
-
-for (const mod of gallery) {
+for (const mod of modConfig.mods) {
   const known = plugins.find(entry => entry.repo.toLowerCase() === mod.repo.toLowerCase() && entry.plugin.name === mod.name)
 
   if (known) {
@@ -786,7 +756,7 @@ for (const mod of gallery) {
   })
 }
 
-console.log(`  ${gallery.length} mods from the gallery, ${plugins.filter(plugin => plugin.gallery).length} of them with a recording`)
+console.log(`  ${modConfig.mods.length} mods picked by hand, each with a preview`)
 
 applyFixes([...skills, ...plugins], readJson('data/checks.json'))
 
