@@ -214,6 +214,7 @@ const curated = (kind, list) => list.map(entry => ({
   packages: { npm: entry.npm ?? null, pypi: entry.pypi ?? null },
   paperclip: entry.adapters ? { how: 'built-in', types: entry.adapters } : entry.community ? { how: 'community', packages: entry.community } : null,
   install: entry.install ? [{ label: 'Install', command: entry.install }] : [],
+  avatar: entry.avatar ?? null,
   license: entry.license ?? null,
   licenseKind: entry.licenseKind ?? null,
 }))

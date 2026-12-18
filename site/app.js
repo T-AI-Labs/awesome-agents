@@ -449,8 +449,8 @@ const sparkline = (values, { width = 76, height = 24, title } = {}) => {
   return chart
 }
 
-const ownerImage = repo => (repo ? el('img', { src: `https://github.com/${repo.split('/')[0]}.png?size=96`, alt: '', loading: 'lazy', decoding: 'async', onload: event => event.target.classList.add('is-loaded'), onerror: event => event.target.remove() }) : null)
-const avatar = agent => el('span', { class: 'avatar', 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo))
+const ownerImage = (repo, own) => (own || repo ? el('img', { src: own ?? `https://github.com/${repo.split('/')[0]}.png?size=96`, alt: '', loading: 'lazy', decoding: 'async', onload: event => event.target.classList.add('is-loaded'), onerror: event => event.target.remove() }) : null)
+const avatar = agent => el('span', { class: 'avatar', 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo, agent.avatar))
 const hostChip = id => el('span', { class: 'host', style: `--h: var(--h-${id})` }, el('i'), HOSTS.find(host => host.id === id)?.label ?? id)
 const none = (title = 'No data') => el('span', { class: 'none', title }, '—')
 
