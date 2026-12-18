@@ -831,7 +831,6 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
 .card-foot .hl { color: var(--ink); background: var(--surface-2); border-radius: 6px; padding: 1px 7px; }
 .card-foot .up { color: var(--up); }
 .card-foot .up.hl { color: var(--ink); }
-.card-foot .tests { color: var(--up); }
 .stars::before { content: "★ "; }
 .stars { color: var(--ink-2); }
 .dots { display: inline-flex; gap: 3px; }

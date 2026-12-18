@@ -124,7 +124,7 @@ const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
   kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
-  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], tested: [], sort: 'trending-week', descending: true,
+  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], sort: 'trending-week', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
@@ -325,7 +325,7 @@ const PRIVACY = [
 const PRIVACY_HINTS = {
   mcp: 'From the official MCP registry',
   orca: 'Permissions the plugin asks Orca for',
-  mod: 'From the gallery validator; tracking links from our scan of the files',
+  mod: 'Checked when the mod was added; tracking links from our scan of the files',
   skill: 'From our scan of the files',
   plugin: 'From our scan of the files',
 }
@@ -396,7 +396,6 @@ const matches = (agent, filter, skip = []) => {
   if (!skips.includes('botGroup') && filter.botGroup.length > 0 && !anyOf(filter.botGroup, agent.bot?.group)) return false
   if (!skips.includes('modCategory') && filter.modCategory.length > 0 && !anyOf(filter.modCategory, agent.gallery?.category)) return false
   if (!skips.includes('modWhere') && filter.modWhere.length > 0 && !anyOf(filter.modWhere, agent.gallery?.where)) return false
-  if (!skips.includes('tested') && filter.tested.length > 0 && !agent.gallery?.tests) return false
   if (!skips.includes('host') && !anyOf(filter.host, platformsOf(agent))) return false
   if (!skips.includes('category') && !anyOf(filter.category, agent.category)) return false
   if (!skips.includes('license') && !anyOf(filter.license, agent.licenses)) return false
@@ -603,7 +602,7 @@ const toggle = (key, id) => {
   changed()
 }
 
-const KIND_FILTERS = { orca: ['orcaSource', 'orcaType'], bot: ['botGroup'], mod: ['modCategory', 'modWhere', 'tested'] }
+const KIND_FILTERS = { orca: ['orcaSource', 'orcaType'], bot: ['botGroup'], mod: ['modCategory', 'modWhere'] }
 
 const setKind = id => {
   state.kind = id
@@ -751,12 +750,10 @@ const kindFacets = dot => {
   if (state.kind === 'mod') {
     const categoryCounts = countBy('modCategory', agent => agent.gallery?.category ?? null)
     const whereCounts = countBy('modWhere', agent => agent.gallery?.where ?? null)
-    const testedCounts = countBy('tested', agent => (agent.gallery?.tests ? 'tested' : null))
 
     return [
       facetSection('modCategory', 'Mod category', MOD_CATEGORIES.map(category => ({ label: category.label, checked: state.modCategory.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('modCategory', category.id) }))),
       facetSection('modWhere', 'Where it shows', [...whereCounts.keys()].filter(key => key !== '*').map(where => ({ label: where, checked: state.modWhere.includes(where), count: whereCounts.get(where), onclick: () => toggle('modWhere', where) })).sort(byCount), { limit: 5 }),
-      facetSection('tested', 'Tests', [{ label: 'Pass the weekly test run', checked: state.tested.includes('tested'), count: testedCounts.get('tested'), onclick: () => toggle('tested', 'tested') }]),
     ]
   }
 
@@ -868,7 +865,6 @@ const activeFilters = () => [
   ...state.botGroup.map(group => ({ label: group, clear: () => toggle('botGroup', group) })),
   ...state.modCategory.map(id => ({ label: MOD_CATEGORIES.find(category => category.id === id)?.label ?? id, clear: () => toggle('modCategory', id) })),
   ...state.modWhere.map(where => ({ label: where, clear: () => toggle('modWhere', where) })),
-  ...state.tested.map(() => ({ label: 'Tested weekly', clear: () => toggle('tested', 'tested') })),
 ].filter(Boolean)
 
 const renderActive = () => {
@@ -1097,7 +1093,7 @@ const hostDots = hosts => (hosts.length > 0
 const mediaOf = agent => {
   const src = agent.gallery?.images?.[0] ?? agent.orca?.cover
 
-  if (src) return el('div', { class: 'media' }, el('img', { src, alt: '', loading: 'lazy', decoding: 'async' }), agent.gallery?.where ? el('span', { class: 'where' }, agent.gallery.where) : null)
+  if (src) return el('div', { class: 'media' }, el('img', { src, alt: '', loading: 'lazy', decoding: 'async', onerror: event => event.target.closest('.media').remove() }), agent.gallery?.where ? el('span', { class: 'where' }, agent.gallery.where) : null)
 
   // Orca plugins sit in rows with covers, so one without a cover gets a plain one to keep the row even.
   return agent.kind === 'orca' ? el('div', { class: 'media placeholder', 'aria-hidden': 'true' }, agent.orca.icon ? el('img', { src: agent.orca.icon, alt: '', loading: 'lazy', decoding: 'async' }) : el('span', {}, agent.initials)) : null
@@ -1141,7 +1137,6 @@ const agentCard = agent => {
         starsOf(agent),
         agent.kind === 'orca' ? null : growthOf(agent),
         sortStatOf(agent),
-        gallery?.tests ? el('span', { class: 'tests' }, `✓ ${gallery.tests} tests weekly`) : null,
         agent.orca?.version ? el('span', {}, `v${agent.orca.version}`) : null,
         el('span', { class: 'grow' }),
         gallery ? miniCopy(installText(agent), 'Copy install') : hostDots(agent.worksWith ?? []))))
@@ -1250,7 +1245,7 @@ const renderRows = () => {
   $('more').textContent = `Show ${Math.min(PAGE, left)} more of ${whole.format(left)}`
 }
 
-const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere', 'tested']
+const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
 
 const syncUrl = () => {
   const params = new URLSearchParams()
@@ -1376,15 +1371,13 @@ const gallerySection = agent => {
 
   if (!gallery) return null
 
-  return el('section', { class: 'd-section' }, el('h3', {}, 'In the Claude Code Mods Gallery'),
-    el('div', { class: 'd-gallery' }, gallery.images.map(src => el('img', { src, alt: `${agent.name} in Claude Code`, loading: 'lazy' }))),
+  return el('section', { class: 'd-section' }, el('h3', {}, 'Preview'),
+    el('div', { class: 'd-gallery' }, gallery.images.map(src => el('img', { src, alt: `${agent.name} in Claude Code`, loading: 'lazy', onerror: event => event.target.remove() }))),
     el('p', { class: 'd-tagline' }, gallery.tagline),
     gallery.benefits.length > 0 ? el('ul', { class: 'benefits' }, gallery.benefits.map(benefit => el('li', {}, benefit))) : null,
     el('ul', { class: 'facts' },
       el('li', { class: 'fact' }, gallery.where),
-      MOD_ACCESS.map(access => el('li', { class: gallery.access?.[access.id] ? 'fact note' : 'fact good' }, gallery.access?.[access.id] ? access.fact : `No ${access.id}`)),
-      gallery.tests ? el('li', { class: 'fact good' }, `✓ ${gallery.tests} tests pass weekly`) : null),
-    el('div', { class: 'links' }, el('a', { href: gallery.url, rel: 'noopener', target: '_blank' }, 'Open in the gallery', el('span', { 'aria-hidden': 'true' }, '↗'))))
+      MOD_ACCESS.map(access => el('li', { class: gallery.access?.[access.id] ? 'fact note' : 'fact good' }, gallery.access?.[access.id] ? access.fact : `No ${access.id}`))))
 }
 
 const orcaSection = agent => {
@@ -1500,7 +1493,6 @@ const linksOf = agent => [
   agent.repo ? ['Repository', `https://github.com/${agent.repo}`] : null,
   agent.kind === 'role' ? ['Company', agent.from.url] : null,
   agent.orca ? ['orca.dev', agent.orca.page] : null,
-  agent.gallery ? ['Mods Gallery', agent.gallery.url] : null,
   agent.packages?.npm ? ['npm', `https://www.npmjs.com/package/${agent.packages.npm}`] : null,
   agent.packages?.pypi ? ['PyPI', `https://pypi.org/project/${agent.packages.pypi}/`] : null,
   agent.url && !agent.url.includes('npmjs.com') ? ['Website', agent.url] : agent.r?.homepage ? ['Website', agent.r.homepage] : null,
@@ -1639,7 +1631,6 @@ const readUrl = () => {
   state.botGroup = listOf('botGroup', group => agents.some(agent => agent.bot?.group === group))
   state.modCategory = listOf('modCategory', id => MOD_CATEGORIES.some(category => category.id === id))
   state.modWhere = listOf('modWhere', where => agents.some(agent => agent.gallery?.where === where))
-  state.tested = listOf('tested', id => id === 'tested')
   if (UNRANKED.has(state.kind)) state.sort = 'updated'
 
   state.host = listOf('runs', id => PLATFORMS.some(host => host.id === id))
