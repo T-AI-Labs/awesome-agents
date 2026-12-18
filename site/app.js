@@ -162,19 +162,34 @@ for (const agent of agents) if (agent.repo) byRepo.set(agent.repo, [...(byRepo.g
 
 const LICENSES = [
   { id: 'open', label: 'Open source' },
+  { id: 'mit', label: 'MIT', family: /^MIT\b/i },
+  { id: 'apache', label: 'Apache 2.0', family: /^Apache-/i },
+  { id: 'gpl', label: 'GPL', family: /^GPL-/i },
+  { id: 'agpl', label: 'AGPL', family: /^AGPL-/i },
+  { id: 'weak', label: 'LGPL, MPL and EPL', family: /^(LGPL|MPL|EPL)-/i },
+  { id: 'bsd', label: 'BSD, ISC and similar', family: /^(BSD|ISC|0BSD|Unlicense|Zlib|OFL|BSL|Artistic|Python|PostgreSQL|WTFPL)\b/i },
+  { id: 'cc', label: 'Creative Commons', family: /^CC/i },
   { id: 'source', label: 'Source-available' },
-  { id: 'closed', label: 'Proprietary or none' },
+  { id: 'closed', label: 'Proprietary or custom' },
+  { id: 'none', label: 'None or unknown' },
 ]
-const OPEN_LICENSE = /^(MIT|MIT-0|Apache-2\.0|BSD-[234]-Clause(-\w+)?|ISC|0BSD|Unlicense|CC0-1\.0|CC-BY(-SA)?-4\.0|A?GPL-[23]\.0(-only|-or-later)?|LGPL-(2\.1|3\.0)(-only|-or-later)?|MPL-2\.0|EPL-2\.0|Zlib|BSL-1\.0|Artistic-2\.0|Python-2\.0|PostgreSQL|WTFPL)$/i
+const OPEN_LICENSE = /^(MIT|MIT-0|Apache-2\.0|BSD-[234]-Clause(-\w+)?|ISC|0BSD|Unlicense|CC0-1\.0|CC-BY(-SA)?-4\.0|A?GPL-[23]\.0(-only|-or-later)?|LGPL-(2\.1|3\.0)(-only|-or-later)?|MPL-2\.0|EPL-2\.0|Zlib|OFL-1\.1|BSL-1\.0|Artistic-2\.0|Python-2\.0|PostgreSQL|WTFPL)$/i
 const SOURCE_AVAILABLE = /\b(FSL|BUSL|PolyForm|Elastic-2\.0|SSPL)/i
 const licenseKindOf = license => {
-  if (!license) return 'closed'
+  if (!license) return 'none'
 
   const choices = license.replace(/[()]/g, '').split(/\s+OR\s+/i)
 
   if (choices.some(choice => choice.split(/\s+AND\s+/i).every(part => OPEN_LICENSE.test(part.trim())))) return 'open'
 
   return SOURCE_AVAILABLE.test(license) ? 'source' : 'closed'
+}
+const licensesOf = ({ license, licenseKind }) => {
+  if (licenseKind !== 'open') return [licenseKind]
+
+  const parts = license.replace(/[()]/g, '').split(/\s+(?:OR|AND)\s+/i)
+
+  return ['open', ...LICENSES.filter(({ family }) => family && parts.some(part => family.test(part.trim()))).map(({ id }) => id)]
 }
 
 const initialsOf = name => {
@@ -226,6 +241,7 @@ for (const agent of agents) {
   agent.dl = agent.downloads?.last30 ?? -1
   agent.license ||= repo?.license
   agent.licenseKind ??= licenseKindOf(agent.license)
+  agent.licenses = licensesOf(agent)
   agent.createdAt = repo?.created ?? agent.published?.created ?? ''
   agent.initials = initialsOf(agent.name)
   agent.haystack = [
@@ -383,7 +399,7 @@ const matches = (agent, filter, skip = []) => {
   if (!skips.includes('tested') && filter.tested.length > 0 && !agent.gallery?.tests) return false
   if (!skips.includes('host') && !anyOf(filter.host, platformsOf(agent))) return false
   if (!skips.includes('category') && !anyOf(filter.category, agent.category)) return false
-  if (!skips.includes('license') && !anyOf(filter.license, agent.licenseKind)) return false
+  if (!skips.includes('license') && !anyOf(filter.license, agent.licenses)) return false
   if (!skips.includes('lang') && !anyOf(filter.lang, agent.lang || null)) return false
   if (!skips.includes('privacy') && filter.privacy.length > 0 && !PRIVACY.some(fact => filter.privacy.includes(fact.id) && fact.test(agent))) return false
   if (!skips.includes('stars') && !inRange('stars', agent, filter.stars)) return false
@@ -605,8 +621,8 @@ const openFacets = new Set()
 const shutFacets = new Set(['license', 'lang', 'privacy'])
 const FACET_LIMIT = 6
 
-const facetItem = ({ checked, label, count, onclick, mark, radio, keep, title }) => el('button', {
-  class: 'facet-item',
+const facetItem = ({ checked, label, count, onclick, mark, radio, keep, title, nested }) => el('button', {
+  class: nested ? 'facet-item is-nested' : 'facet-item',
   type: 'button',
   role: radio ? 'radio' : 'checkbox',
   'aria-checked': String(checked),
@@ -750,7 +766,7 @@ const kindFacets = dot => {
 const renderFacets = () => {
   const hostCounts = countBy('host', platformsOf)
   const categoryCounts = countBy('category', agent => agent.category)
-  const licenseCounts = countBy('license', agent => agent.licenseKind)
+  const licenseCounts = countBy('license', agent => agent.licenses)
   const langCounts = countBy('lang', agent => agent.lang || null)
   const privacyCounts = countBy('privacy', agent => PRIVACY.filter(fact => fact.test(agent)).map(fact => fact.id))
   const languages = [...langCounts.keys()].filter(lang => lang !== '*').sort((a, b) => langCounts.get(b) - langCounts.get(a) || a.localeCompare(b))
@@ -775,8 +791,8 @@ const renderFacets = () => {
     rangeSection('gained', `New stars ${periodName()}`),
     rangeSection('updated', 'Updated'),
     facetSection('license', 'License', LICENSES.map(license => ({
-      label: license.label, checked: state.license.includes(license.id), count: licenseCounts.get(license.id), onclick: () => toggle('license', license.id),
-    }))),
+      label: license.label, nested: Boolean(license.family), checked: state.license.includes(license.id), count: licenseCounts.get(license.id), onclick: () => toggle('license', license.id),
+    })), { limit: LICENSES.length }),
     facetSection('lang', 'Language', languages.map(lang => ({
       label: lang, mark: dot(LANGUAGES[lang] ?? 'var(--muted)'), checked: state.lang.includes(lang), count: langCounts.get(lang), onclick: () => toggle('lang', lang),
     }))),
