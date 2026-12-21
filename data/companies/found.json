@@ -592,5 +592,11 @@
     "path": ".",
     "commit": "01874cbffaca162743371d6ab901ece90abe3f64",
     "category": "software"
+  },
+  {
+    "repo": "Uplift-Foundation/Orbweaver",
+    "path": "paperclip/feature-org",
+    "commit": "03001a7e759a9e7f48598a081a846c8716d5ff60",
+    "category": "business"
   }
 ]
