@@ -190,29 +190,46 @@ const entryPage = agent => {
   write(path, page({ path, title, description, body, data: [code, crumbs(trail)] }), repo?.pushed)
 }
 
-const kindPage = kind => {
-  const members = agents.filter(agent => agent.kind === kind.id).sort(byStars)
-  const listed = members.slice(0, LISTED)
-  const path = kindPath(kind)
+const listPath = (kind, number) => (number === 1 ? kindPath(kind) : `${kindPath(kind)}page/${number}/`)
+
+const pageLinks = (kind, number, total, root) => {
+  const link = (to, text, rel = '') => `<a${rel && ` rel="${rel}"`} href="${root}${listPath(kind, to)}">${text}</a>`
+  const numbers = Array.from({ length: total }, (_, index) => index + 1)
+
+  return `
+    <nav class="pages" aria-label="Pages">${number > 1 ? link(number - 1, 'Previous', 'prev') : ''}${numbers.map(one => (one === number ? `<span aria-current="page">${one}</span>` : link(one, one))).join('')}${number < total ? link(number + 1, 'Next', 'next') : ''}</nav>`
+}
+
+const listPage = (kind, members, number, total) => {
+  const offset = (number - 1) * LISTED
+  const listed = members.slice(offset, offset + LISTED)
+  const path = listPath(kind, number)
   const count = `${whole.format(members.length)} ${inText(members.length === 1 ? kind.one : kind.label)}`
-  const title = `${kind.label}: ${whole.format(members.length)} ranked by GitHub stars | Awesome Agents`
-  const trail = [['Awesome Agents', ''], [kind.label, path]]
+  const title = `${kind.label}: ${whole.format(members.length)} ranked by GitHub stars${number > 1 ? `, page ${number}` : ''} | Awesome Agents`
+  const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], ...(number > 1 ? [[`Page ${number}`, path]] : [])]
   const root = rootOf(path)
   const body = `${crumbLinks(trail, root)}
-    <h1>${escape(kind.label)}</h1>
-    <p class="page-lede">${escape(kind.description)}</p>
-    <p class="page-sub">${escape(count)}, ${members.length > LISTED ? `the ${LISTED} with the most stars below` : 'by GitHub stars'}. Data from ${escape(longDate(generatedAt))}. <a href="${root}?category=${kind.id}">Search and filter all ${escape(count)}</a></p>
-    <ol class="page-list ranked">${listed.map(agent => `<li>${ownerImage(agent, 20)}<a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>`
+    <h1>${escape(kind.label)}${number > 1 ? `, page ${number}` : ''}</h1>
+    ${number === 1 ? `<p class="page-lede">${escape(kind.description)}</p>` : ''}
+    <p class="page-sub">${escape(count)}, ${total > 1 ? `${whole.format(offset + 1)} to ${whole.format(offset + listed.length)} ` : ''}by GitHub stars. Data from ${escape(longDate(generatedAt))}. <a href="${root}?category=${kind.id}">Search and filter all ${escape(count)}</a></p>
+    <ol class="page-list ranked"${number > 1 ? ` start="${offset + 1}"` : ''}>${listed.map(agent => `<li>${ownerImage(agent, 20)}<a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>${total > 1 ? pageLinks(kind, number, total, root) : ''}`
   const list = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: kind.label,
     description: kind.description,
     url: `${SITE}${path}`,
-    mainEntity: { '@type': 'ItemList', numberOfItems: members.length, itemListElement: listed.map((agent, index) => ({ '@type': 'ListItem', position: index + 1, url: `${SITE}${agentPath(agent)}`, name: agent.name })) },
+    mainEntity: { '@type': 'ItemList', numberOfItems: members.length, itemListElement: listed.map((agent, index) => ({ '@type': 'ListItem', position: offset + index + 1, url: `${SITE}${agentPath(agent)}`, name: agent.name })) },
   }
 
-  write(path, page({ path, title, description: shorten(`${count}, ranked by GitHub stars. ${kind.description}`, 155), body, data: [list, crumbs(trail)] }), generatedAt)
+  write(path, page({ path, title, description: shorten(`${number > 1 ? `Page ${number} of ${total}: ` : ''}${count}, ranked by GitHub stars. ${kind.description}`, 155), body, data: [list, crumbs(trail)] }), generatedAt)
+}
+
+const kindPage = kind => {
+  const members = agents.filter(agent => agent.kind === kind.id).sort(byStars)
+  const total = Math.max(1, Math.ceil(members.length / LISTED))
+
+  for (let number = 1; number <= total; number++) listPage(kind, members, number, total)
 }
 
 for (const agent of agents) entryPage(agent)
