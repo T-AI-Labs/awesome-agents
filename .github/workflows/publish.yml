@@ -47,7 +47,8 @@ jobs:
         run: npm run companies:discover
 
       - name: Install Paperclip
-        run: npm install --global paperclipai@latest
+        # 2026.1221.0 does not start: it is installed without its @opentelemetry/api module.
+        run: npm install --global paperclipai@2026.1214.0
 
       - name: Start a throwaway Paperclip
         env:
