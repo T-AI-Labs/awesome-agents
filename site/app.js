@@ -1643,6 +1643,9 @@ const renderDrawer = agent => {
 
 let returnFocus = null
 
+// The page itself has to stay the scroller: overflow on the body would let go of everything sticky.
+const lockScroll = locked => { document.documentElement.style.overflow = locked ? 'hidden' : '' }
+
 const showDrawer = () => {
   const agent = itemOf(state.open)
   const drawer = $('drawer')
@@ -1657,7 +1660,7 @@ const showDrawer = () => {
   drawer.scrollTop = 0
   drawer.hidden = false
   $('scrim').hidden = false
-  document.body.style.overflow = 'hidden'
+  lockScroll(true)
   requestAnimationFrame(() => {
     drawer.classList.add('is-in')
     $('scrim').classList.add('is-in')
@@ -1674,7 +1677,7 @@ const hideDrawer = () => {
 
   drawer.classList.remove('is-in')
   $('scrim').classList.remove('is-in')
-  document.body.style.overflow = ''
+  lockScroll(false)
   document.title = 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
   for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card[data-id].is-open')) row.classList.remove('is-open')
   setTimeout(() => {
@@ -1934,7 +1937,7 @@ const showFacets = open => {
   $('facets-scrim').hidden = !open
   $('facets-open').setAttribute('aria-expanded', String(open))
   requestAnimationFrame(() => $('facets-scrim').classList.toggle('is-in', open))
-  document.body.style.overflow = open ? 'hidden' : ''
+  lockScroll(open)
   if (open) $('facets-close').focus()
   else $('facets-open').focus({ preventScroll: true })
 }

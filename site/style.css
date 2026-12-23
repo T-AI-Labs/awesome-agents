@@ -127,7 +127,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { overflow-x: clip; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--stick) + 16px); scrollbar-color: var(--line-strong) var(--bg); }
+html { overflow-x: clip; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--stick) + 16px); scrollbar-color: var(--line-strong) var(--bg); }
 
 body {
   position: relative;
