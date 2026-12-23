@@ -92,6 +92,10 @@ for (const [word, written] of [['devops', 'DevOps'], ['graphql', 'GraphQL'], ['j
 
 const titleOf = slug => (/[A-Z ]/.test(slug) ? slug.trim() : slug.split(/[-_]+/).filter(Boolean).map(word => ACRONYMS.get(word) ?? `${word[0].toUpperCase()}${word.slice(1)}`).join(' '))
 
+// A repository named only skills or claude-plugins says nothing without its owner.
+const GENERIC_REPO = /^((agent|ai|awesome|claude|claude-code|code|codex|my)-)*(agents?|marketplace|plugins?|skills?)$/i
+const labelOf = info => (GENERIC_REPO.test(info.name) ? info.nameWithOwner : titleOf(info.name))
+
 console.log('Roles from Paperclip companies')
 
 const { companies } = readJson(companiesPath)
@@ -515,21 +519,29 @@ for (const topic of discovery.topics) {
   }
 }
 
-// Many skill repositories carry no topic, so a skill in their name or description finds them too.
-for (const word of discovery.keywords) {
+const searchWord = async (word, add) => {
   for (let page = 1; page <= 10; page++) {
     await pause(2500)
 
     const items = (await api(`search/repositories?q=${encodeURIComponent(`${word} in:name,description stars:>=${discovery.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
 
-    for (const item of items) candidates.add(item.full_name)
+    for (const item of items) add(item.full_name)
     if (items.length < 100) break
   }
 }
 
-const SOURCE_FIELDS = 'nameWithOwner name description stargazerCount isFork isArchived licenseInfo { spdxId } defaultBranchRef { target { oid } }'
+// Many skill repositories carry no topic, so a skill in their name or description finds them too.
+for (const word of discovery.keywords) await searchWord(word, repo => candidates.add(repo))
+
+// Some plugins only say what they do for Claude. Many agents say that too, so such a repository counts only as a plugin marketplace that is not listed yet.
+const known = new Set([...byRepo.keys(), ...[...candidates].map(repo => repo.toLowerCase())])
+const marketOnly = new Set()
+
+for (const word of discovery.pluginKeywords) await searchWord(word, repo => known.has(repo.toLowerCase()) || marketOnly.add(repo))
+
+const SOURCE_FIELDS = 'nameWithOwner name description stargazerCount isFork isArchived licenseInfo { spdxId } defaultBranchRef { target { oid } } market: object(expression: "HEAD:.claude-plugin/marketplace.json") { oid }'
 const sourceInfo = []
-const candidateList = [...candidates]
+const candidateList = [...candidates, ...marketOnly]
 
 for (let start = 0; start < candidateList.length; start += 25) {
   const batch = candidateList.slice(start, start + 25)
@@ -564,7 +576,7 @@ const cachedRaw = async (repo, commit, path) => {
   return rawCache.get(key)
 }
 
-const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isArchived && (info.stargazerCount >= discovery.minStars || extra.has(info.nameWithOwner.toLowerCase()))), async info => {
+const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isArchived && (info.market || !marketOnly.has(info.nameWithOwner)) && (info.stargazerCount >= discovery.minStars || extra.has(info.nameWithOwner.toLowerCase()))), async info => {
   const repo = info.nameWithOwner
   const commit = info.defaultBranchRef.target.oid
   let files = null
@@ -582,7 +594,7 @@ const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isAr
   const market = files.includes('.claude-plugin/marketplace.json')
   const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
 
-  return skillPaths.length > 0 || market ? { repo, commit, files, skillPaths, market, license, label: titleOf(info.name), about: `${info.name} ${info.description ?? ''}`, stars: info.stargazerCount } : null
+  return skillPaths.length > 0 || market ? { repo, commit, files, skillPaths, market, license, label: labelOf(info), about: `${info.name} ${info.description ?? ''}`, stars: info.stargazerCount } : null
 }, 8)).filter(Boolean).sort((a, b) => b.stars - a.stars)
 
 const skills = []
@@ -658,9 +670,22 @@ for (const source of sources.filter(one => one.market)) {
     const prefix = root === '' ? '' : `${root}/`
     const own = source.files.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length))
     const read = path => cachedRaw(source.repo, source.commit, `${prefix}${path}`)
+    let folders = [].concat(plugin.skills ?? [])
+
+    // A plugin can name folders of its own for its skills instead of keeping them all right under skills/.
+    if (folders.length === 0 && own.includes('.claude-plugin/plugin.json') && own.some(path => path.endsWith('/SKILL.md'))) {
+      try {
+        folders = [].concat(JSON.parse(await read('.claude-plugin/plugin.json') || '{}').skills ?? [])
+      } catch {
+        warn(`${source.repo}/${prefix}.claude-plugin/plugin.json does not parse`)
+      }
+    }
+
+    folders = folders.filter(folder => typeof folder === 'string').map(folder => posix.join('.', folder).replace(/\/$/, ''))
+
     const contents = {
       agents: own.filter(path => /^agents\/[^/]+\.md$/i.test(path)).length,
-      skills: own.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path)).length,
+      skills: own.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path) || folders.some(folder => path.startsWith(`${folder}/`) && path.endsWith('/SKILL.md'))).length,
       commands: own.filter(path => /^commands\/.+\.md$/i.test(path)).length,
       hooks: own.includes('hooks/hooks.json'),
       mcp: own.includes('.mcp.json'),
@@ -1084,7 +1109,7 @@ const soulBots = (await each(botInfo, async info => {
 
   const souls = files.filter(path => /(^|\/)SOUL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.') || part === 'node_modules') && !NOT_SKILL_FOLDER.test(path)).slice(0, botConfig.perRepo)
   const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
-  const label = titleOf(info.name)
+  const label = labelOf(info)
 
   return each(souls, async path => {
     const { meta, body } = split(await cachedRaw(repo, commit, path))
@@ -1204,7 +1229,7 @@ const weeks = Array.from({ length: WEEKS }, (_, index) => ({
   until: new Date(end.getTime() - (WEEKS - index - 1) * 7 * DAY).toISOString(),
 }))
 
-const FIELDS = `nameWithOwner stargazerCount forkCount createdAt pushedAt isArchived homepageUrl licenseInfo { spdxId } primaryLanguage { name }
+const FIELDS = `nameWithOwner description stargazerCount forkCount createdAt pushedAt isArchived homepageUrl licenseInfo { spdxId } primaryLanguage { name }
   issues(states: OPEN) { totalCount } repositoryTopics(first: 20) { nodes { topic { name } } }
   defaultBranchRef { target { ... on Commit { ${weeks.map((week, index) => `w${index}: history(since: "${week.since}", until: "${week.until}") { totalCount }`).join(' ')} } } }`
 
@@ -1238,6 +1263,7 @@ for (const repo of wanted.filter(one => !found.has(one))) {
 
   found.set(repo, {
     nameWithOwner: answer.full_name,
+    description: answer.description,
     stargazerCount: answer.stargazers_count,
     forkCount: answer.forks_count,
     createdAt: answer.created_at,
@@ -1250,6 +1276,7 @@ for (const repo of wanted.filter(one => !found.has(one))) {
   })
 }
 
+const bundled = new Set([...skills, ...plugins, ...bots].map(entry => entry.repo))
 const history = existsSync(HISTORY) ? readJson(HISTORY) : {}
 const repos = {}
 
@@ -1266,6 +1293,7 @@ for (const [asked, answer] of found) {
   const target = answer.defaultBranchRef?.target
 
   repos[key] = {
+    about: (bundled.has(asked) && shorten(plain(text(answer.description)))) || undefined,
     stars: answer.stargazerCount,
     forks: answer.forkCount,
     created: answer.createdAt,
