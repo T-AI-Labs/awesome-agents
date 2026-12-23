@@ -471,7 +471,41 @@ const sparkline = (values, { width = 76, height = 24, title } = {}) => {
   return chart
 }
 
-const ownerImage = (repo, own) => (own || repo ? el('img', { src: own ?? `https://github.com/${repo.split('/')[0]}.png?size=96`, alt: '', loading: 'lazy', decoding: 'async', onload: event => event.target.classList.add('is-loaded'), onerror: event => event.target.remove() }) : null)
+// Drawing the list again moves its loaded images over, because a new image shows the initials first and starts a GIF from the beginning.
+const loadedImages = new Map()
+const imageKey = (place, src) => `${place} ${src}`
+const reusable = (place, props) => loadedImages.get(imageKey(place, props.src))?.pop() ?? el('img', { alt: '', loading: 'lazy', decoding: 'async', ...props })
+
+const keepImages = () => {
+  for (const image of document.querySelectorAll('#rows img, #grid img')) {
+    if (!image.complete || image.naturalWidth === 0) continue
+
+    const key = imageKey(image.closest('.media') ? 'media' : 'avatar', image.getAttribute('src'))
+
+    loadedImages.set(key, [...(loadedImages.get(key) ?? []), image])
+  }
+}
+
+const seenImages = new Set()
+
+const ownerImage = (repo, own) => {
+  if (!own && !repo) return null
+
+  const src = own ?? `https://github.com/${repo.split('/')[0]}.png?size=96`
+  const seen = seenImages.has(src)
+
+  return reusable('avatar', {
+    src,
+    class: seen ? 'is-loaded' : undefined,
+    decoding: seen ? 'sync' : 'async',
+    onload: event => {
+      seenImages.add(src)
+      event.target.classList.add('is-loaded')
+    },
+    onerror: event => event.target.remove(),
+  })
+}
+
 const avatar = agent => el('span', { class: 'avatar', 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo, agent.avatar))
 const hostChip = id => el('span', { class: 'host', style: `--h: var(--h-${id})` }, el('i'), HOSTS.find(host => host.id === id)?.label ?? id)
 const none = (title = 'No data') => el('span', { class: 'none', title }, '—')
@@ -1143,10 +1177,10 @@ const hostDots = hosts => (hosts.length > 0
 const mediaOf = agent => {
   const src = agent.gallery?.images?.[0] ?? agent.orca?.cover
 
-  if (src) return el('div', { class: 'media' }, el('img', { src, alt: '', loading: 'lazy', decoding: 'async', onerror: event => event.target.closest('.media').remove() }), agent.gallery?.where ? el('span', { class: 'where' }, agent.gallery.where) : null)
+  if (src) return el('div', { class: 'media' }, reusable('media', { src, onerror: event => event.target.closest('.media').remove() }), agent.gallery?.where ? el('span', { class: 'where' }, agent.gallery.where) : null)
 
   // Orca plugins sit in rows with covers, so one without a cover gets a plain one to keep the row even.
-  return agent.kind === 'orca' ? el('div', { class: 'media placeholder', 'aria-hidden': 'true' }, agent.orca.icon ? el('img', { src: agent.orca.icon, alt: '', loading: 'lazy', decoding: 'async' }) : el('span', {}, agent.initials)) : null
+  return agent.kind === 'orca' ? el('div', { class: 'media placeholder', 'aria-hidden': 'true' }, agent.orca.icon ? reusable('media', { src: agent.orca.icon }) : el('span', {}, agent.initials)) : null
 }
 
 const factsOf = agent => {
@@ -1268,8 +1302,9 @@ const emptyCard = () => el('div', { class: 'empty card' },
 
 const renderRows = () => {
   const items = list.slice(0, shown)
-
   const table = view !== 'cards'
+
+  keepImages()
 
   $('grid').hidden = table
   $('frame').hidden = !table
@@ -1286,6 +1321,8 @@ const renderRows = () => {
     renderHead(columns)
     $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
   }
+
+  loadedImages.clear()
 
   $('expand').hidden = !items.some(item => item.members)
   $('expand').setAttribute('aria-pressed', String(expandAll))
