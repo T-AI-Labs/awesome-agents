@@ -1014,8 +1014,16 @@ console.log('Bots from SOUL.md folders and the Orca templates')
 const botConfig = readJson('data/bots.json')
 const botRepos = new Set(botConfig.extra.map(repo => repo.toLowerCase()))
 const botSkip = new Set(botConfig.skip.map(repo => repo.toLowerCase()))
+const publishedAgents = async () => (await (await steadyFetch('https://t-ai-labs.github.io/awesome-agents/data/agents.json')).json()).agents
 
-for (const query of botConfig.searches) {
+// A refused code search finds nothing, so the repositories already on the site are looked up again too.
+try {
+  for (const agent of await publishedAgents()) if (agent.kind === 'bot' && agent.repo && !agent.bot?.template) botRepos.add(agent.repo.toLowerCase())
+} catch (error) {
+  warn(`Published bots: ${error.message}`)
+}
+
+search: for (const query of botConfig.searches) {
   for (let page = 1; page <= 3; page++) {
     // The code search API allows 10 requests a minute.
     await pause(6500)
@@ -1026,6 +1034,7 @@ for (const query of botConfig.searches) {
       items = (await api(`search/code?q=${encodeURIComponent(query)}&per_page=100&page=${page}`))?.items ?? []
     } catch (error) {
       warn(`Code search for bots: ${error.message}`)
+      break search
     }
 
     for (const item of items.filter(one => /(^|\/)SOUL\.md$/.test(one.path))) botRepos.add(item.repository.full_name.toLowerCase())
@@ -1158,9 +1167,7 @@ if (templates.length === 0) {
   warn('No Orca bot templates parsed, keeping the published ones')
 
   try {
-    const published = await (await steadyFetch('https://t-ai-labs.github.io/awesome-agents/data/agents.json')).json()
-
-    templates = published.agents.filter(agent => agent.kind === 'bot' && agent.bot?.template).map(({ worksWith, ...agent }) => agent)
+    templates = (await publishedAgents()).filter(agent => agent.kind === 'bot' && agent.bot?.template).map(({ worksWith, ...agent }) => agent)
   } catch (error) {
     warn(`Published bot templates: ${error.message}`)
   }
