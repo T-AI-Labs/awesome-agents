@@ -72,7 +72,10 @@ const CATEGORY_WORDS = [
   ['careers', /\b(job (search|interviews?|applications?|hunt\w*|seekers?|boards?)|(mock|job|coding|behavioral) interviews?|interview (prep\w*|coach\w*|practice|questions)|resume (builder|writer|writing|review|parser|screening|tailor\w*|optimi\w*)|résumé|\bcv\b|cover letters?|careers?\b|recruit|hiring|talent acquisition|applicants?|ats\b|linkedin profile)/i],
   ['sales', /\b(sales|crm\b|salesforce|hubspot|lead gen|leads\b|outreach|prospect|cold (email|call)|customer (support|service|success|care)|support (agent|ticket|team)|help ?desk|call.?cent(er|re)|zendesk|intercom|account exec|cro\b|chief revenue|phone (calls?|agents?)|voice agents?|ivr\b|receptionist|appointment booking)/i],
   ['marketing', /\b(marketing|seo\b|geo\b|growth hack|social media|twitter|linkedin|instagram|tiktok|newsletter|ads\b|advertis|campaign|brand(ing)?\b|cmo\b|copywrit|influencer|landing pages?|go.to.market|gtm\b|viral|word.of.mouth|attribution|conversion rate)/i],
-  ['media', /\b(video|youtube|film|movie|animat|music|audio|podcast|voice|speech|tts\b|text.to.speech|image gen|image generat|image edit|photo|midjourney|stable diffusion|comfyui|3d\b|blender|games?\b|gaming|unity\b|unreal|godot|remotion|manim)/i],
+  ['games', /\b(games?\b(?!.?(changer|plan|theor))|gaming|game.?dev|gameplay|unity\b(?!.catalog)|unreal|godot|gdscript|bevy|roblox|minecraft|melonjs|3ds.?max|blender|three\.?js)/i],
+  ['media', /\b(video|youtube|film|movie|animat|music|audio|podcast|(?<!(writing|brand|author|house|tone of|consistent) )voice(?!.and.tone)|speech\b|tts\b|text.to.speech|image gen|image generat|image edit|photo|midjourney|stable diffusion|comfyui|remotion|manim)/i],
+  // Many video tools mention 3D, so the word alone counts only after them.
+  ['games', /\b(3d\b|shaders?\b)/i],
   ['design', /\b((?<!(system|api|database|schema|software|test) )design|figma|ux\b|ui\b|user interface|tailwind|typograph|icons?\b|illustrat|logo|wireframe|prototyp|accessibility|a11y|shadcn|frontend aesthetic)/i],
   ['writing', /\b(writer\b|creative writing|content writing|writing (style|voice|assistant|skill)|fiction|poe(m|try)|screenplay|blog|articles?\b|essay|technical writ|documentation|translat|proofread|grammar|novel|storytell|journalis|ghostwrit|editorial|prose|humaniz|copy ?edit)/i],
   ['research', /\b(research|(?<!data )scien|academic|papers?\b|literature|biolog|bioinform|chemi|genom|physic|scholar|arxiv|mathemat|lab\b)/i],
@@ -123,7 +126,7 @@ const roles = await each(companies.flatMap(company => company.agents.map(agent =
     title,
     description: summaryOf(body) || `${title || agent.name} at ${company.name}.`,
     // Companies keep Paperclip's own category ids, which have creative where this list splits it up.
-    category: categoryOf(`${agent.name} ${title}`) ?? (company.category === 'creative' ? 'media' : company.category),
+    category: categoryOf(`${agent.name} ${title}`) ?? (company.category === 'creative' ? (categoryOf(company.name) === 'games' ? 'games' : 'media') : company.category),
     repo: company.source?.repo ?? company.repo,
     from: { name: company.name, url: packageUrl(company) },
     file: `https://github.com/${company.repo}/blob/${company.commit}/${file}`,
@@ -982,7 +985,7 @@ for (const entry of mcps) if (entry.packages.npm) entry.downloads = mcpNpm.get(e
 console.log('Orca plugins from the Orca catalogs')
 
 const orcaConfig = readJson('data/orca.json')
-const ORCA_CATEGORIES = { themes: 'creative', 'terminal-themes': 'creative', icons: 'creative', games: 'creative', 'language-packs': 'general' }
+const ORCA_CATEGORIES = { themes: 'design', 'terminal-themes': 'design', icons: 'design', games: 'games', 'language-packs': 'general' }
 const orcaPlugins = []
 
 for (const catalog of orcaConfig.catalogs) {
