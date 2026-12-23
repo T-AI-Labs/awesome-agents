@@ -59,6 +59,13 @@ export const graphql = async (query, attempt = 1) => {
   const { data, errors } = await response.json()
   const fatal = (errors ?? []).filter(error => !['NOT_FOUND', 'FORBIDDEN'].includes(error.type) && !error.message?.includes('IP allow list'))
 
+  // GitHub reports its own passing failures here too, with status 200.
+  if (fatal.length > 0 && attempt < 4) {
+    await new Promise(resolve => setTimeout(resolve, 10_000 * attempt))
+
+    return graphql(query, attempt + 1)
+  }
+
   if (fatal.length > 0) throw new Error(`GitHub GraphQL: ${fatal.map(error => error.message).join('; ')}`)
 
   return data
