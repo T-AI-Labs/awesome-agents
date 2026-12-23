@@ -143,12 +143,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run live
 
-      - name: Keep the star snapshots, the companies found and the README
+      - name: Keep the star snapshots, the companies and bots found, and the README
         if: env.LIVE_ONLY != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.json data/companies/found.json README.md
+          git add data/history.json data/bots-found.json data/companies/found.json README.md
           git diff --cached --quiet || git commit -m "Update star snapshots and README"
           git pull -q --rebase
           git push

@@ -1,3 +1,4 @@
+import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from './filters.js'
 import { installOf, isPluginKind } from './install.js'
 
 const $ = id => document.getElementById(id)
@@ -48,19 +49,6 @@ const ageOf = (date, format = relative) => {
   return format.format(Math.round(days / 365), 'year')
 }
 
-const HOSTS = [
-  { id: 'claude-code', label: 'Claude Code' },
-  { id: 'paperclip', label: 'Paperclip' },
-  { id: 'codex', label: 'Codex' },
-  { id: 'cursor', label: 'Cursor' },
-  { id: 'gemini-cli', label: 'Gemini CLI' },
-  { id: 'opencode', label: 'OpenCode' },
-  { id: 'copilot', label: 'Copilot' },
-  { id: 'openclaw', label: 'OpenClaw' },
-  { id: 'hermes', label: 'Hermes' },
-  { id: 'orca', label: 'Orca' },
-]
-const STANDALONE = { id: 'standalone', label: 'Standalone' }
 const PLATFORMS = [...HOSTS, STANDALONE]
 const platformsOf = agent => (agent.worksWith?.length ? agent.worksWith : [STANDALONE.id])
 
@@ -89,28 +77,6 @@ const LANGUAGES = {
 // Popular repos is a catch-all, so it has no tab and shows under All and in the search.
 const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'framework']
 
-const ORCA_TYPES = [
-  { id: 'panels', label: 'Panels', one: 'Panel' },
-  { id: 'commands', label: 'Commands', one: 'Commands' },
-  { id: 'integrations', label: 'Integrations', one: 'Integration' },
-  { id: 'themes', label: 'Themes', one: 'Theme' },
-  { id: 'terminal-themes', label: 'Terminal themes', one: 'Terminal theme' },
-  { id: 'keybindings', label: 'Keybindings', one: 'Keybindings' },
-  { id: 'languages', label: 'Languages', one: 'Code language' },
-  { id: 'language-packs', label: 'Translations', one: 'Translation' },
-  { id: 'icons', label: 'Icons', one: 'Icon theme' },
-  { id: 'vm-recipes', label: 'Remote/VMs', one: 'VM recipes' },
-  { id: 'games', label: 'Games', one: 'Game' },
-]
-const ORCA_SOURCES = [{ id: 'official', label: 'Official' }, { id: 'community', label: 'Community' }]
-const MOD_CATEGORIES = [
-  { id: 'cost', label: 'Cost & Usage' },
-  { id: 'overview', label: 'Monitoring' },
-  { id: 'safety', label: 'Security' },
-  { id: 'read', label: 'Themes & Display' },
-  { id: 'flow', label: 'Productivity' },
-  { id: 'fun', label: 'Games & Fun' },
-]
 const MOD_ACCESS = [
   { id: 'tokens', label: 'Spend tokens', fact: 'Spends tokens' },
   { id: 'network', label: 'Use the network', fact: 'Network' },
@@ -159,38 +125,6 @@ const byId = new Map(agents.map(agent => [agent.id, agent]))
 const byRepo = new Map()
 
 for (const agent of agents) if (agent.repo) byRepo.set(agent.repo, [...(byRepo.get(agent.repo) ?? []), agent])
-
-const LICENSES = [
-  { id: 'open', label: 'Open source' },
-  { id: 'mit', label: 'MIT', family: /^MIT\b/i },
-  { id: 'apache', label: 'Apache 2.0', family: /^Apache-/i },
-  { id: 'gpl', label: 'GPL', family: /^GPL-/i },
-  { id: 'agpl', label: 'AGPL', family: /^AGPL-/i },
-  { id: 'weak', label: 'LGPL, MPL and EPL', family: /^(LGPL|MPL|EPL)-/i },
-  { id: 'bsd', label: 'BSD, ISC and similar', family: /^(BSD|ISC|0BSD|Unlicense|Zlib|OFL|BSL|Artistic|Python|PostgreSQL|WTFPL)\b/i },
-  { id: 'cc', label: 'Creative Commons', family: /^CC/i },
-  { id: 'source', label: 'Source-available' },
-  { id: 'closed', label: 'Proprietary or custom' },
-  { id: 'none', label: 'None or unknown' },
-]
-const OPEN_LICENSE = /^(MIT|MIT-0|Apache-2\.0|BSD-[234]-Clause(-\w+)?|ISC|0BSD|Unlicense|CC0-1\.0|CC-BY(-SA)?-4\.0|A?GPL-[23]\.0(-only|-or-later)?|LGPL-(2\.1|3\.0)(-only|-or-later)?|MPL-2\.0|EPL-2\.0|Zlib|OFL-1\.1|BSL-1\.0|Artistic-2\.0|Python-2\.0|PostgreSQL|WTFPL)$/i
-const SOURCE_AVAILABLE = /\b(FSL|BUSL|PolyForm|Elastic-2\.0|SSPL)/i
-const licenseKindOf = license => {
-  if (!license) return 'none'
-
-  const choices = license.replace(/[()]/g, '').split(/\s+OR\s+/i)
-
-  if (choices.some(choice => choice.split(/\s+AND\s+/i).every(part => OPEN_LICENSE.test(part.trim())))) return 'open'
-
-  return SOURCE_AVAILABLE.test(license) ? 'source' : 'closed'
-}
-const licensesOf = ({ license, licenseKind }) => {
-  if (licenseKind !== 'open') return [licenseKind]
-
-  const parts = license.replace(/[()]/g, '').split(/\s+(?:OR|AND)\s+/i)
-
-  return ['open', ...LICENSES.filter(({ family }) => family && parts.some(part => family.test(part.trim()))).map(({ id }) => id)]
-}
 
 const initialsOf = name => {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? ['?']
@@ -271,6 +205,7 @@ const SORTS = {
   growth: { label: 'Fastest growing', hint: 'Most new stars for their size', value: agent => agent.growthRate, descending: true },
   stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
   downloads: { label: 'Most downloaded', hint: 'npm and PyPI, last 30 days', value: agent => agent.dl, descending: true },
+  clawhub: { label: 'ClawHub downloads', hint: 'All downloads on ClawHub so far', value: agent => agent.clawhub?.downloads ?? -1, descending: true },
   activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
   forks: { label: 'Most forks', hint: 'Forks on GitHub', value: agent => agent.forks, descending: true },
   issues: { label: 'Most open issues', hint: 'Open issues on GitHub', value: agent => agent.issues, descending: true },
@@ -514,6 +449,7 @@ const fromLine = agent => {
   if (agent.kind === 'role') return [agent.title, agent.from.name].filter(Boolean).join(' · ')
   if (agent.kind === 'subagent') return `${agent.from.name} · ${agent.repo}`
   if (agent.kind === 'adapter') return agent.packages.npm
+  if (agent.clawhub) return `ClawHub · ${agent.clawhub.owner} · ${compact.format(agent.clawhub.downloads)} downloads`
   if (agent.kind === 'skill') return [...new Set([agent.from.name, agent.repo])].join(' · ')
   if (isPluginKind(agent.kind)) return `${agent.from.name} marketplace · ${agent.repo}`
   if (agent.kind === 'mcp') return agent.registry ?? agent.repo
@@ -590,6 +526,15 @@ const COLUMNS = {
         : none('No package on npm or PyPI'))
     },
   },
+  clawhub: {
+    label: 'Downloads',
+    sort: 'clawhub',
+    num: true,
+    title: 'All downloads on ClawHub so far',
+    cell: agent => el('td', { class: 'num col-clawhub', 'data-label': 'Downloads' }, agent.clawhub
+      ? el('span', { title: `${whole.format(agent.clawhub.downloads)} downloads on ClawHub` }, compact.format(agent.clawhub.downloads))
+      : none('Not on ClawHub')),
+  },
   activity: {
     label: 'Activity',
     sort: 'activity',
@@ -609,18 +554,21 @@ const COLUMNS = {
 const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
 
 // Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
-const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
+const inText = label => (/^(Claude|ClawHub|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
+const hasSort = (id, kind) => (id === 'downloads' ? kind === 'all' || PACKAGED.has(kind) : id !== 'clawhub' || kind === 'skill')
 const columnsFor = kind => (PACKAGED.has(kind)
   ? ['rank', 'agent', 'stars', 'growth', 'downloads', 'activity', 'forks', 'lang', 'updated']
   : kind === 'orca'
     ? ['rank', 'agent', 'stars', 'orcaType', 'orcaSource', 'updated']
     : kind === 'all'
       ? ['rank', 'agent', 'stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'lang', 'updated']
-      : ['rank', 'agent', 'stars', 'growth', 'activity', 'forks', 'issues', 'lang', 'updated'])
+      : state.sort === 'clawhub'
+        ? ['rank', 'agent', 'clawhub', 'stars', 'growth', 'forks', 'lang', 'updated']
+        : ['rank', 'agent', 'stars', 'growth', 'activity', 'forks', 'issues', 'lang', 'updated'])
 
-const LINE_COLUMNS = { rank: 'rank', agent: ['line', 'kind'], stars: 'stars', growth: 'growth', downloads: 'downloads', updated: 'age' }
+const LINE_COLUMNS = { rank: 'rank', agent: ['line', 'kind'], stars: 'stars', growth: 'growth', downloads: 'downloads', clawhub: 'clawhub', updated: 'age' }
 const lineColumnsFor = kind => columnsFor(kind).flatMap(id => LINE_COLUMNS[id] ?? [])
 
 // Orca plugins rarely have stars, so a fresh release says more about them than a ranking by stars.
@@ -665,7 +613,7 @@ const setKind = id => {
   state.kind = id
   state.privacy = []
   for (const [kind, keys] of Object.entries(KIND_FILTERS)) if (kind !== id) for (const key of keys) state[key] = []
-  if (state.sort === 'downloads' && !PACKAGED.has(id) && id !== 'all') state.sort = DEFAULTS.sort
+  if (!hasSort(state.sort, id)) state.sort = DEFAULTS.sort
   if (UNRANKED.has(id) && ['popular', ...TRENDING].includes(state.sort)) {
     state.sort = 'updated'
     state.descending = true
@@ -972,7 +920,7 @@ const pickSort = id => {
 }
 
 const renderSort = () => {
-  const sorts = Object.entries(SORTS).filter(([id]) => (id !== 'downloads' || state.kind === 'all' || PACKAGED.has(state.kind)))
+  const sorts = Object.entries(SORTS).filter(([id]) => hasSort(id, state.kind))
 
   $('sort-label').textContent = SORTS[state.sort].label
   $('sort').setAttribute('aria-expanded', String(sortOpen))
@@ -1015,7 +963,7 @@ let expandAll = remembered('expand-all') === '1'
 // Stars belong to a repository, not to one skill or bot, so they rank as one entry per repository.
 const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot'])
 // A gallery mod keeps its own card, since its recording is what tells it apart.
-const bundleKeyOf = agent => (BUNDLED.has(agent.kind) && !agent.gallery ? `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}` : `one|${agent.id}`)
+const bundleKeyOf = agent => (BUNDLED.has(agent.kind) && agent.repo && !agent.gallery ? `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}` : `one|${agent.id}`)
 
 const bundle = entries => {
   const byKey = new Map()
@@ -1424,7 +1372,7 @@ const render = () => {
   $('count').replaceChildren(
     el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}`,
     repoCount > 0 ? ` · ${whole.format(list.length)} results, repositories counted once` : '',
-    state.sort !== DEFAULTS.sort ? ` · by ${SORTS[state.sort].label.toLowerCase()}` : '')
+    state.sort !== DEFAULTS.sort ? ` · by ${inText(SORTS[state.sort].label)}` : '')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
 }
@@ -1524,6 +1472,9 @@ const fileLinks = (agent, files) => files.slice(0, 4).flatMap((file, index) => [
 const checksSection = agent => {
   if (agent.kind !== 'skill' && !isPluginKind(agent.kind)) return null
 
+  if (agent.clawhub) return el('section', { class: 'd-section' }, el('h3', {}, 'Checks'),
+    el('p', { class: 'checks-fine' }, 'Not checked here, because the files are on ClawHub. Skills that ClawHub marks as suspicious are left out. Read the files on its page before you install it.'))
+
   const checks = { hooks: false, calls: [], tracking: [], ...agent.checks }
   const items = [
     ...checks.calls.filter(call => call.sends).map(call => el('li', { class: 'bad' }, el('strong', {}, `Sends data to ${call.host}`), ' from a hook: ', fileLinks(agent, call.files))),
@@ -1579,8 +1530,10 @@ const useSection = agent => {
     parts.push(el('p', { class: 'note' }, el('strong', {}, 'Claude Code'), ' loads every file in ', el('code', {}, '.claude/agents'), '. Start a new session or run ', el('code', {}, '/agents'), ' to use it.'))
   }
 
-  if (agent.kind === 'skill') {
-    parts.push(el('p', { class: 'note' }, 'The ', el('a', { href: 'https://github.com/vercel-labs/skills' }, 'skills CLI'), ' copies the skill folder into every agent you pick, such as ', el('strong', {}, 'Claude Code'), ', Codex or Cursor. The agent loads it when a task matches its description.'))
+  if (agent.clawhub) {
+    parts.push(el('p', { class: 'note' }, el('strong', {}, 'OpenClaw'), ' and ', el('strong', {}, 'Hermes'), ' install it from ClawHub, the skill registry of OpenClaw. The agent loads it when a task matches its description.'))
+  } else if (agent.kind === 'skill') {
+    parts.push(el('p', { class: 'note' }, 'The ', el('a', { href: 'https://github.com/vercel-labs/skills' }, 'skills CLI'), ' copies the skill folder into every agent you pick, such as ', el('strong', {}, 'Claude Code'), ', Codex, OpenClaw or Hermes. The agent loads it when a task matches its description.'))
   }
 
   if (isPluginKind(agent.kind)) {
@@ -1644,7 +1597,7 @@ const linksOf = agent => [
   agent.orca ? ['orca.dev', agent.orca.page] : null,
   agent.packages?.npm ? ['npm', `https://www.npmjs.com/package/${agent.packages.npm}`] : null,
   agent.packages?.pypi ? ['PyPI', `https://pypi.org/project/${agent.packages.pypi}/`] : null,
-  agent.url && !agent.url.includes('npmjs.com') ? ['Website', agent.url] : agent.r?.homepage ? ['Website', agent.r.homepage] : null,
+  agent.clawhub ? ['ClawHub', agent.url] : agent.url && !agent.url.includes('npmjs.com') ? ['Website', agent.url] : agent.r?.homepage ? ['Website', agent.r.homepage] : null,
 ].filter(Boolean)
 
 const renderDrawer = agent => {
@@ -1684,7 +1637,9 @@ const renderDrawer = agent => {
           stat('Stars', agent.stars >= 0 ? el('span', { 'data-stars': agent.repo, 'data-format': 'whole' }, el('span', {}, whole.format(agent.stars))) : null),
           stat('This month', growth ? `${growth.gained >= 0 ? '+' : ''}${whole.format(growth.gained)}` : null, growth ? `since ${shortDate(growth.since)}` : null),
           stat('This week', week ? `${week.gained >= 0 ? '+' : ''}${whole.format(week.gained)}` : null, week ? `since ${shortDate(week.since)}` : null),
-          agent.downloads ? stat('Downloads', compact.format(agent.downloads.last30), change !== null ? `${change > 0 ? '+' : ''}${change}% · 30 days` : '30 days') : stat('Forks', agent.forks >= 0 ? whole.format(agent.forks) : null),
+          agent.downloads ? stat('Downloads', compact.format(agent.downloads.last30), change !== null ? `${change > 0 ? '+' : ''}${change}% · 30 days` : '30 days')
+            : agent.clawhub ? stat('Downloads', compact.format(agent.clawhub.downloads), 'in total on ClawHub')
+            : stat('Forks', agent.forks >= 0 ? whole.format(agent.forks) : null),
           stat('Open issues', agent.issues >= 0 ? whole.format(agent.issues) : null),
           stat('Language', agent.lang || null),
           stat('License', agent.license || null, LICENSES.find(license => license.id === agent.licenseKind)?.label),
@@ -1692,6 +1647,7 @@ const renderDrawer = agent => {
           stat('Last update', agent.updatedAt ? ageOf(agent.updatedAt) : null),
           agent.kind === 'role' ? stat('Skills', String(agent.skills))
             : agent.kind === 'subagent' ? stat('Model', agent.model || 'inherit')
+            : agent.clawhub ? stat('Version', agent.published.version)
             : agent.kind === 'skill' ? stat('Files', String(agent.files))
             : isPluginKind(agent.kind) ? stat('Contains', contentsOf(agent) || 'nothing listed')
             : agent.kind === 'mcp' ? (agent.runs?.length ? stat('Runs as', agent.runs.map(run => MCP_RUNS[run] ?? run).join(', ')) : null)

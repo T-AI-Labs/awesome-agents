@@ -1,14 +1,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from '../site/filters.js'
 import { installOf } from '../site/install.js'
 import { agentPath as pathOfAgent, kindPath as pathOfKind } from './paths.mjs'
 
 const [site = 'public'] = process.argv.slice(2)
 const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
 const LISTED = 200
-// app.js holds the same list, but it runs only in the browser.
-const HOSTS = { 'claude-code': 'Claude Code', paperclip: 'Paperclip', codex: 'Codex', cursor: 'Cursor', 'gemini-cli': 'Gemini CLI', opencode: 'OpenCode', copilot: 'Copilot', openclaw: 'OpenClaw', hermes: 'Hermes', orca: 'Orca' }
+const hostLabel = id => HOSTS.find(host => host.id === id)?.label ?? id
 
 const { generatedAt, kinds, categories, repos, agents } = JSON.parse(readFileSync(join(site, 'data', 'agents.json'), 'utf8'))
 const kindOf = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
@@ -47,7 +47,7 @@ const baseTitle = agent => {
 
   return `${agent.name}: ${kindOf[agent.kind].one}${source && source !== agent.name ? ` from ${source}` : ''}`
 }
-const NAMES = [agent => agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1], agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
+const NAMES = [agent => (agent.clawhub ? `@${agent.clawhub.owner}/${agent.slug}` : agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1]), agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
 const filePartsOf = agent => (agent.file?.match(/\/blob\/[^/]+\/(.+)$/)?.[1] ?? '').split('/')
 // Entries that would share a title get the part that tells them apart: their repository or package, or else the folders their files differ in.
 const distinctOf = group => {
@@ -93,6 +93,77 @@ const tabs = (current, root) => `<nav class="page-tabs" aria-label="Types">
 const pluginChips = (current, root) => (isPlugin(current) ? `
     <nav class="type-sub" aria-label="Plugins for"><span class="type-sub-label">For</span>${PLUGINS.map(([id, label]) => navLink('chip', `${root}${pathOfKind(id)}`, label, countOf[id], id === current)).join('')}</nav>` : '')
 
+const FILTERS_SHOWN = 6
+const LANGUAGES_SHOWN = 20
+const STARS = [['100+', '100-', 100], ['1K+', '1000-', 1000], ['10K+', '10000-', 10000], ['100K+', '100000-', 100000]]
+const UPDATED = [['Past day', '0-1', 1], ['Past week', '0-7', 7], ['Past month', '0-30', 30], ['Past 3 months', '0-90', 90], ['Past year', '0-365', 365]]
+const updatedOf = agent => agent.orca?.updated ?? repoOf(agent)?.pushed ?? agent.published?.modified
+const licensesIn = agent => {
+  const license = agent.license ?? repoOf(agent)?.license
+
+  return licensesOf({ license, licenseKind: agent.licenseKind ?? licenseKindOf(license) })
+}
+
+const filterGroup = (kind, title, key, items, shut = false) => {
+  const listed = items.filter(item => item.count > 0)
+
+  if (listed.length === 0) return ''
+
+  const link = ({ value, label, count, nested }) => `<a${nested ? ' class="is-nested"' : ''} rel="nofollow" href="{root}?category=${kind.id}&amp;${key}=${encodeURIComponent(value)}">${escape(label)}<small>${whole.format(count)}</small></a>`
+  const all = shut || listed.length <= FILTERS_SHOWN + 2
+  const first = all ? listed : listed.slice(0, FILTERS_SHOWN)
+  const rest = all ? '' : `<details class="facet-rest"><summary class="facet-more">See all ${listed.length}</summary><div class="facet-items">${listed.slice(FILTERS_SHOWN).map(link).join('')}</div></details>`
+
+  return `<details class="facet"${shut ? '' : ' open'}><summary>${title}</summary><div class="facet-items">${first.map(link).join('')}</div>${rest}</details>`
+}
+
+const byCount = (a, b) => b.count - a.count
+
+const filterGroups = kind => {
+  const members = agents.filter(agent => agent.kind === kind.id)
+  const tally = valuesOf => {
+    const counts = new Map()
+
+    for (const member of members) for (const value of [].concat(valuesOf(member) ?? [])) counts.set(value, (counts.get(value) ?? 0) + 1)
+
+    return counts
+  }
+  const known = (list, valuesOf) => {
+    const counts = tally(valuesOf)
+
+    return list.map(({ id, label, family }) => ({ value: id, label, count: counts.get(id) ?? 0, nested: Boolean(family) }))
+  }
+  const named = valuesOf => [...tally(valuesOf)].map(([value, count]) => ({ value, label: value, count })).sort(byCount)
+  const platforms = known([...HOSTS, STANDALONE], member => (member.worksWith?.length ? member.worksWith : [STANDALONE.id])).sort(byCount)
+  const age = member => (updatedOf(member) ? (Date.parse(generatedAt) - Date.parse(updatedOf(member))) / 86_400_000 : Infinity)
+
+  return [
+    ...(kind.id === 'orca' ? [
+      filterGroup(kind, 'Source', 'orcaSource', known(ORCA_SOURCES, member => (member.orca?.official ? 'official' : 'community'))),
+      filterGroup(kind, 'Plugin type', 'orcaType', known(ORCA_TYPES, member => member.orca?.types).sort(byCount)),
+    ] : kind.id === 'bot' ? [filterGroup(kind, 'Bot category', 'botGroup', named(member => member.bot?.group))]
+      : kind.id === 'mod' ? [filterGroup(kind, 'Mod category', 'modCategory', known(MOD_CATEGORIES, member => member.gallery?.category))]
+      : []),
+    // Types whose entries all share one set of platforms have nothing to narrow here.
+    platforms.some(({ count }) => count > 0 && count < members.length) ? filterGroup(kind, 'Platform', 'runs', platforms) : '',
+    ['orca', 'bot', 'mod'].includes(kind.id) ? '' : filterGroup(kind, 'Topic', 'topic', known(categories, member => member.category).sort(byCount)),
+    filterGroup(kind, 'Stars', 'stars', STARS.map(([label, value, least]) => ({ label, value, count: members.filter(member => starsOf(member) >= least).length }))),
+    filterGroup(kind, 'Updated', 'updated', UPDATED.map(([label, value, days]) => ({ label, value, count: members.filter(member => age(member) < days).length }))),
+    filterGroup(kind, 'License', 'license', known(LICENSES, licensesIn), true),
+    filterGroup(kind, 'Language', 'lang', named(member => repoOf(member)?.language).slice(0, LANGUAGES_SHOWN), true),
+  ].join('')
+}
+
+// Written into the page while it loads, so it does not flicker in, and kept once per type instead of in every one of the pages.
+const filterScript = kind => `{
+  const here = document.currentScript
+  here.insertAdjacentHTML('beforebegin', ${JSON.stringify(`<div class="facets-head"><h2 id="facets-title">Filters</h2><button class="d-close facets-close" id="facets-close" type="button" aria-label="Close filters"><span aria-hidden="true">×</span></button></div><div class="facet-list">${filterGroups(kind)}</div>`)}.replaceAll('{root}', new URL('..', here.src).pathname))
+}
+`
+
+mkdirSync(join(site, 'filters'), { recursive: true })
+for (const kind of kinds) writeFileSync(join(site, 'filters', `${kind.id}.js`), filterScript(kind))
+
 const page = ({ path, kind, title, description, body, data }) => {
   const root = rootOf(path)
 
@@ -131,12 +202,18 @@ const page = ({ path, kind, title, description, body, data }) => {
   </header>
   ${tabs(kind.id, root)}
   <script>{ const tab = document.querySelector('.tab.is-current'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 60 }</script>
-  <main class="page" id="content">
+  <main class="shop page-shop">
+    <aside class="facets" id="facets" aria-labelledby="facets-title"><script src="${root}filters/${kind.id}.js"></script></aside>
+    <div class="page" id="content">
+      <button class="button filters-open" id="facets-open" type="button" aria-controls="facets" aria-expanded="false">Filters</button>
 ${body}
+    </div>
   </main>
   <footer class="bottom">
     <p>An independent list, not affiliated with Anthropic, Paperclip, Orca or any project listed. Names, texts and images belong to their authors and stay under their licenses. Data from ${escape(longDate(generatedAt))}.</p>
   </footer>
+  <div class="scrim facets-scrim" id="facets-scrim" hidden></div>
+  <script src="${root}page.js" defer></script>
 </body>
 </html>
 `
@@ -170,17 +247,19 @@ const entryPage = agent => {
     repo ? ['Forks', whole.format(repo.forks)] : null,
     repo?.pushed ? ['Last push', longDate(repo.pushed)] : null,
     agent.downloads?.last30 ? ['Downloads', `${whole.format(agent.downloads.last30)} in 30 days on ${agent.downloads.registry}`] : null,
+    agent.clawhub ? ['Downloads', `${whole.format(agent.clawhub.downloads)} in total on ClawHub`] : null,
+    agent.clawhub ? ['Updated', longDate(agent.published.modified)] : null,
     agent.published?.version ? ['Version', agent.published.version] : null,
     repo?.language ? ['Language', repo.language] : null,
     agent.license ?? repo?.license ? ['License', agent.license ?? repo.license] : null,
     categoryOf[agent.category] ? ['Topic', categoryOf[agent.category].label] : null,
-    agent.worksWith?.length ? ['Platform', agent.worksWith.map(id => HOSTS[id] ?? id).join(', ')] : ['Platform', 'Standalone'],
+    agent.worksWith?.length ? ['Platform', agent.worksWith.map(hostLabel).join(', ')] : ['Platform', 'Standalone'],
   ].filter(Boolean)
   const steps = installOf(agent)
   const siblings = (byRepo.get(agent.repo) ?? []).filter(one => one.id !== agent.id).sort(byStars).slice(0, 12)
   const links = [
     agent.file ? ['Source', agent.file] : agent.repo ? ['Source', `https://github.com/${agent.repo}`] : null,
-    homepage ? ['Website', homepage] : null,
+    homepage ? [agent.clawhub ? 'ClawHub' : 'Website', homepage] : null,
   ].filter(Boolean)
   const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], [agent.name, path]]
   const root = rootOf(path)

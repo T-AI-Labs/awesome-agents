@@ -7,6 +7,7 @@ import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl
 
 const [outPath = 'results/agents.json', companiesPath = 'results/companies.json'] = process.argv.slice(2)
 const HISTORY = 'data/history.json'
+const BOTS_FOUND = 'data/bots-found.json'
 const WEEKS = 12
 const DAY = 86_400_000
 
@@ -247,15 +248,14 @@ const codeSearch = async (label, query, pages, file) => {
       items = (await api(`search/code?q=${encodeURIComponent(query)}&per_page=100&page=${page}`))?.items ?? []
     } catch (error) {
       warn(`Code search for ${label}: ${error.message}`)
-
-      return { found, refused: true }
+      break
     }
 
     for (const item of items) if (file.test(item.path)) found.add(item.repository.full_name.toLowerCase())
     if (items.length < 100) break
   }
 
-  return { found, refused: false }
+  return found
 }
 
 const botConfig = readJson('data/bots.json')
@@ -268,14 +268,13 @@ const botSearch = modSearch.then(async () => {
   const repos = new Set()
 
   for (const query of botConfig.searches) {
-    const { found, refused } = await codeSearch('bots', query, 3, /(^|\/)SOUL\.md$/)
-
-    for (const repo of found) repos.add(repo)
-    if (refused) break
+    for (const repo of await codeSearch('bots', query, 3, /(^|\/)SOUL\.md$/)) repos.add(repo)
   }
 
   return repos
 })
+
+const publishedAgents = async () => (await (await steadyFetch('https://t-ai-labs.github.io/awesome-agents/data/agents.json')).json()).agents
 
 const npmJson = async (url, attempt = 1) => {
   const response = await steadyFetch(url)
@@ -419,10 +418,11 @@ const agentSearch = readJson('data/agent-search.json')
 // Lists, courses and prompt collections carry agent topics without being an agent to run.
 const NOT_A_RUNNABLE_AGENT = /\b(awesome|curated|list of|collection of|tutorials?|courses?|lessons|for beginners|from scratch|cookbook|recipes|handbook|guides?\b|book\b|roadmap|survey|resources|interview questions|dataset|leaderboard|prompts?\b|system prompts|jailbreak|boilerplate|starter kit)/i
 // Libraries, protocols and infrastructure for building agents are not agents to run.
-const AGENT_LIBRARY = /\b(sdk|library|framework|toolkit|python package|npm package|building blocks|protocol|memory (layer|hub|engine|system)|agent memory|sandbox(es)? (runtime|for)|infrastructure|build (your own |custom )?(ai )?agents|create (ai )?agents|develop(ing)? (ai )?agents|agent development)\b/i
+const AGENT_LIBRARY = /\b(sdk|library|framework|toolkit|python package|npm package|building blocks|protocol|memory (layer|hub|engine|system)|agent memory|sandbox(es)? (runtime|for)|(?<!assistant )infrastructure|build (your own |custom )?(ai )?agents|create (ai )?agents|develop(ing)? (ai )?agents|agent development)\b/i
 // The topic alone is no proof, so the name or description has to speak of an agent too.
-const AGENT_WORDS = /\b(agents?|agentic|assistants?|autonomous|bots?|copilot|harness|claw)\b/i
+const AGENT_WORDS = /\b(agents?|agentic|assistants?|autonomous|bots?|copilot|harness|claw|companions?)\b/i
 const curatedRepos = new Set([...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
+const agentSkip = new Set(agentSearch.skip.map(repo => repo.toLowerCase()))
 const foundAgents = new Map()
 
 for (const topic of agentSearch.topics) {
@@ -435,7 +435,7 @@ for (const topic of agentSearch.topics) {
       const key = item.full_name.toLowerCase()
       const about = `${item.name.replace(/[-_]/g, ' ')} ${item.description ?? ''}`
 
-      if (foundAgents.has(key) || curatedRepos.has(key) || item.fork || item.archived || NOT_A_RUNNABLE_AGENT.test(about) || AGENT_LIBRARY.test(about) || !AGENT_WORDS.test(about)) continue
+      if (foundAgents.has(key) || curatedRepos.has(key) || agentSkip.has(key) || item.fork || item.archived || NOT_A_RUNNABLE_AGENT.test(about) || AGENT_LIBRARY.test(about) || !AGENT_WORDS.test(about)) continue
 
       const description = shorten(plain(text(item.description))) || 'No description on GitHub.'
 
@@ -560,7 +560,7 @@ const searchWord = async (word, add) => {
 // Many skill repositories carry no topic, so a skill in their name or description finds them too.
 for (const word of discovery.keywords) await searchWord(word, repo => candidates.add(repo))
 
-for (const repo of (await modSearch).found) modRepos.add(repo)
+for (const repo of await modSearch) modRepos.add(repo)
 for (const repo of modRepos) candidates.add(repo)
 
 // Some plugins only say what they do for Claude. Many agents say that too, so such a repository counts only as a plugin marketplace that is not listed yet.
@@ -678,6 +678,53 @@ for (const source of sources.filter(one => one.skillPaths.length > 0)) {
 }
 
 console.log(`  ${skills.length} skills from ${new Set(skills.map(skill => skill.repo)).size} repositories`)
+console.log('Skills on ClawHub')
+
+const hubSkills = []
+
+for (let cursor = ''; cursor !== null;) {
+  const answer = await npmJson(`https://clawhub.ai/api/v1/skills?sort=downloads&limit=100&nonSuspiciousOnly=true${cursor && `&cursor=${encodeURIComponent(cursor)}`}`)
+
+  if (!answer) {
+    warn('ClawHub does not answer, keeping the published skills')
+    hubSkills.splice(0, hubSkills.length, ...(await publishedAgents().catch(() => [])).filter(agent => agent.clawhub))
+    break
+  }
+
+  for (const { ownerHandle: owner, slug, displayName, summary, stats, createdAt, updatedAt, latestVersion } of answer.items) {
+    const description = shorten(plain(text(summary)))
+    const key = `${titleOf(slug).toLowerCase()}|${description.slice(0, 80).toLowerCase()}`
+
+    if (stats.downloads < discovery.clawhub.minDownloads || description.length < 20 || !isEnglish(description) || seenSkills.has(key)) continue
+
+    seenSkills.add(key)
+    hubSkills.push({
+      id: `skill.clawhub.${slugify(owner)}.${slugify(slug)}`,
+      kind: 'skill',
+      name: text(displayName) === slug ? titleOf(slug) : text(displayName),
+      slug,
+      description,
+      category: categoryOf(slug) ?? categoryOf(description) ?? 'general',
+      repo: null,
+      url: `https://clawhub.ai/${owner}/skills/${slug}`,
+      from: { name: 'ClawHub', url: 'https://clawhub.ai' },
+      // ClawHub releases every skill under MIT-0 but names the license only for newer versions.
+      license: 'MIT-0',
+      published: { created: new Date(createdAt).toISOString(), modified: new Date(updatedAt).toISOString(), version: latestVersion?.version ?? null },
+      clawhub: { owner, downloads: stats.downloads },
+      paperclip: null,
+      install: [
+        { label: 'Install in OpenClaw', command: `openclaw skills install @${owner}/${slug}` },
+        { label: 'Or in Hermes', command: `hermes skills install clawhub/@${owner}/${slug}` },
+      ],
+    })
+  }
+
+  cursor = answer.items.some(item => item.stats.downloads < discovery.clawhub.minDownloads) ? null : answer.nextCursor ?? null
+}
+
+skills.push(...hubSkills)
+console.log(`  ${hubSkills.length} skills with at least ${discovery.clawhub.minDownloads} downloads`)
 
 const plugins = []
 const PLUGIN_MARKDOWN = /^(agents\/[^/]+\.md|commands\/.+\.md|skills\/[^/]+\/SKILL\.md)$/i
@@ -1066,18 +1113,12 @@ for (const catalog of orcaConfig.catalogs) {
 console.log(`  ${orcaPlugins.length} Orca plugins, ${orcaPlugins.filter(plugin => plugin.orca.official).length} of them official`)
 console.log('Bots from SOUL.md folders and the Orca templates')
 
-const botRepos = new Set(botConfig.extra.map(repo => repo.toLowerCase()))
+const handPickedBots = new Set(botConfig.extra.map(repo => repo.toLowerCase()))
+const botRepos = new Set(handPickedBots)
 const botSkip = new Set(botConfig.skip.map(repo => repo.toLowerCase()))
-const publishedAgents = async () => (await (await steadyFetch('https://t-ai-labs.github.io/awesome-agents/data/agents.json')).json()).agents
 
-// A refused code search finds nothing, so the repositories already on the site are looked up again too.
-try {
-  for (const agent of await publishedAgents()) if (agent.kind === 'bot' && agent.repo && !agent.bot?.template) botRepos.add(agent.repo.toLowerCase())
-} catch (error) {
-  warn(`Published bots: ${error.message}`)
-}
-
-for (const repo of await botSearch) botRepos.add(repo)
+// GitHub refuses many code searches and answers the same one differently each time, so every repository found once is looked up again.
+for (const repo of [...readJson(BOTS_FOUND), ...await botSearch]) botRepos.add(repo.toLowerCase())
 
 const botInfo = []
 const botList = [...botRepos].filter(repo => !botSkip.has(repo))
@@ -1087,7 +1128,7 @@ for (let start = 0; start < botList.length; start += 25) {
   const data = await graphql(`{ ${batch.map((repo, index) => {
     const [owner, name] = repo.split('/')
 
-    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { ${SOURCE_FIELDS} }`
+    return `r${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { ${SOURCE_FIELDS} topics: repositoryTopics(first: 20) { nodes { topic { name } } } }`
   }).join('\n')} }`)
 
   batch.forEach((_, index) => {
@@ -1097,13 +1138,28 @@ for (let start = 0; start < botList.length; start += 25) {
   })
 }
 
-const GENERIC_SOUL = /^(soul|soul\.md|who you are|identity|about|overview|agent|bot)$/i
+const noLongerBots = new Set()
+const GENERIC_SOUL = /^(soul|soul\.md|who (you are|i am)|identity|about|overview|agent|bot)$/i
+// OpenClaw keeps a diary in memory/<date>.md, so a repository with one is somebody's own running bot with private notes, not one to copy.
+const DIARY = /(^|\/)memory\/(.*\/)?\d{4}-\d{2}-\d{2}[^/]*\.md$/i
+const OWN_SETUP = /dotfiles|homelab|nix-?config|workspace/i
+const ABOUT_OWNER = /^#{1,3}\s*(about )?(the |my |your )?(owner|human)\s*$/im
+const SOUL_ROLE = /^[-*>\s]*(role|mission|purpose|job|goal|description)\s*:\s*(.{15,})$/im
 
 const botName = (meta, body, folder) => {
   const heading = /^#\s+(.+)$/m.exec(body)?.[1]
-  const name = plain(text(meta?.name) || text(heading)).replace(/^(agent|soul)\s*[:\-–—]\s*/i, '').replace(/\s*[\-–—]\s*soul$/i, '').replace(/\s+export$/i, '')
+  const name = plain(text(meta?.name) || text(heading)).replace(/^(agent|soul(\.md)?)\s*[:\-–—]\s*/i, '').replace(/\s*[\-–—]\s*soul$/i, '').replace(/\s+export$/i, '')
 
-  return name && name.length <= 48 && !GENERIC_SOUL.test(name) ? name : titleOf(folder)
+  return name && name.length <= 48 && !GENERIC_SOUL.test(name) && !name.includes('{{') ? name : titleOf(folder)
+}
+
+// Many souls hold only headings, lists and examples, so the first sentence is looked for between those too.
+const soulSummary = body => {
+  const prose = body.replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?(```|$)/g, '\n').replace(/^(#{1,6}\s|(name|version|emoji|user|agent)\s*:|---).*$/gim, '\n')
+  const role = SOUL_ROLE.exec(prose.replace(/\*\*|__/g, ''))?.[2]
+  const point = [...prose.matchAll(/^\s*(?:[-*>]|\d+\.)\s+(.+)$/gm)].map(match => plain(match[1])).find(line => line.length >= 25)
+
+  return shorten(plain(role ?? '').replace(/^"|"$/g, '')) || summaryOf(prose) || shorten(point ?? '')
 }
 
 const soulBots = (await each(botInfo, async info => {
@@ -1119,7 +1175,12 @@ const soulBots = (await each(botInfo, async info => {
 
   if (!files) return []
 
-  const souls = files.filter(path => /(^|\/)SOUL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.') || part === 'node_modules') && !NOT_SKILL_FOLDER.test(path)).slice(0, botConfig.perRepo)
+  const handPicked = handPickedBots.has(repo.toLowerCase())
+  const own = !handPicked && (OWN_SETUP.test(info.name) || files.some(path => DIARY.test(path)))
+  const souls = own ? [] : files.filter(path => /(^|\/)SOUL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.') || part === 'node_modules') && !NOT_SKILL_FOLDER.test(path)).slice(0, botConfig.perRepo)
+
+  if (souls.length === 0) noLongerBots.add(repo)
+
   const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
   const label = labelOf(info)
 
@@ -1128,8 +1189,11 @@ const soulBots = (await each(botInfo, async info => {
     const folder = posix.dirname(path)
     const slug = folder === '.' ? info.name : folder.split('/').at(-1)
     const name = botName(meta, body, slug)
-    const description = shorten(plain(text(meta?.description))) || summaryOf(body).replace(/^(role|description|purpose):\s*"?([^"]*)"?$/i, '$2') || `${name} from ${label}.`
+    const description = (shorten(plain(text(meta?.description))) || soulSummary(body) || (handPicked ? `${name} from ${label}.` : ''))
+      .replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, slot) => slot.replace(/[_-]+/g, ' ').toLowerCase())
     const group = /^agents\/([^/]+)\/[^/]+\/SOUL\.md$/.exec(path)?.[1]
+
+    if (description === '' || ABOUT_OWNER.test(body)) return null
 
     return {
       id: `bot.${slugify(repo.replace('/', '-'))}.${slugify(folder === '.' ? info.name : folder)}`,
@@ -1142,16 +1206,20 @@ const soulBots = (await each(botInfo, async info => {
       file: `https://github.com/${repo}/blob/${commit}/${path}`,
       license,
       bot: {
-        group: group ? titleOf(group) : null,
+        group: group ? titleOf(group.replace(/^\d+[-_]/, '')) : null,
         folder,
         skills: files.filter(one => (folder === '.' || one.startsWith(`${folder}/`)) && /(^|\/)SKILL\.md$/.test(one)).length,
       },
-      about: `${info.name} ${info.description ?? ''}`,
+      about: `${info.name} ${info.description ?? ''} ${info.topics.nodes.map(node => node.topic.name).join(' ')} ${body}`,
       paperclip: null,
       install: [{ label: 'Copy the bot folder', command: `npx degit ${repo}${folder === '.' ? '' : `/${folder}`} ${slugify(slug)}` }],
     }
   }, 8)
-}, 4)).flat()
+}, 4)).flat().filter(Boolean)
+
+const foundBots = botInfo.map(info => info.nameWithOwner).filter(repo => !noLongerBots.has(repo) && !handPickedBots.has(repo.toLowerCase()))
+
+writeFileSync(BOTS_FOUND, `[\n${foundBots.sort((a, b) => a.localeCompare(b)).map(repo => `  ${JSON.stringify(repo)}`).join(',\n')}\n]\n`)
 
 // Many repositories are uploaded copies of a bot collection, so each bot stays only in the most-starred one.
 const botStars = new Map(botInfo.map(info => [info.nameWithOwner, info.stargazerCount]))
@@ -1165,6 +1233,10 @@ for (const bot of soulBots) {
 }
 
 const bots = [...bestBots.values()]
+const groupRepos = Map.groupBy(bots, bot => bot.bot.group)
+
+// A category that a single found repository uses is only a folder name there.
+for (const bot of bots) if (!handPickedBots.has(bot.repo.toLowerCase()) && new Set(groupRepos.get(bot.bot.group).map(one => one.repo)).size < 2) bot.bot.group = null
 
 console.log(`  ${soulBots.length - bots.length} copies of the same bot left out`)
 
@@ -1214,7 +1286,7 @@ bots.push(...templates)
 console.log(`  ${bots.length} bots from ${new Set(bots.map(bot => bot.repo)).size} repositories, ${templates.length} of them Orca templates`)
 
 // A repository that ships skills, plugins, MCP servers or bots is listed under them, not again as an agent project.
-const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo.toLowerCase()))
+const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo?.toLowerCase()))
 const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
 const keptAgents = runtimes.filter(runtime => !foundAgents.has(runtime.repo.toLowerCase()) || !extensionRepos.has(runtime.repo.toLowerCase()))
 
@@ -1394,15 +1466,15 @@ const HOSTS = [
 ]
 
 // Skills follow the open Agent Skills format, which these hosts load and the skills CLI installs into; all of them also speak MCP.
-const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], plugin: ['claude-code'], mod: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot'], orca: ['orca'], bot: ['orca'] }
+const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot', 'openclaw', 'hermes'], plugin: ['claude-code'], mod: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot', 'openclaw', 'hermes'], orca: ['orca'], bot: ['orca'] }
 
 for (const entry of all) {
-  const hosts = new Set(FIXED_HOSTS[entry.kind] ?? [])
+  const hosts = new Set(entry.clawhub ? ['openclaw', 'hermes'] : FIXED_HOSTS[entry.kind] ?? [])
 
   if (entry.paperclip) hosts.add('paperclip')
   if (entry.subagents) hosts.add('claude-code')
 
-  // Orca imports any bot folder; OpenClaw and Hermes only count where the repository names them.
+  // Orca imports any bot folder; OpenClaw and Hermes only count where the repository or the SOUL.md names them.
   if (entry.kind === 'bot' && entry.about) for (const [host, , words] of HOSTS) if ((host === 'openclaw' || host === 'hermes') && words.test(entry.about)) hosts.add(host)
 
   if (entry.kind === 'project' || entry.kind === 'tool') {
