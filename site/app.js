@@ -1,3 +1,4 @@
+import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from './filters.js'
 import { installOf, isPluginKind } from './install.js'
 
 const $ = id => document.getElementById(id)
@@ -48,19 +49,6 @@ const ageOf = (date, format = relative) => {
   return format.format(Math.round(days / 365), 'year')
 }
 
-const HOSTS = [
-  { id: 'claude-code', label: 'Claude Code' },
-  { id: 'paperclip', label: 'Paperclip' },
-  { id: 'codex', label: 'Codex' },
-  { id: 'cursor', label: 'Cursor' },
-  { id: 'gemini-cli', label: 'Gemini CLI' },
-  { id: 'opencode', label: 'OpenCode' },
-  { id: 'copilot', label: 'Copilot' },
-  { id: 'openclaw', label: 'OpenClaw' },
-  { id: 'hermes', label: 'Hermes' },
-  { id: 'orca', label: 'Orca' },
-]
-const STANDALONE = { id: 'standalone', label: 'Standalone' }
 const PLATFORMS = [...HOSTS, STANDALONE]
 const platformsOf = agent => (agent.worksWith?.length ? agent.worksWith : [STANDALONE.id])
 
@@ -89,28 +77,6 @@ const LANGUAGES = {
 // Popular repos is a catch-all, so it has no tab and shows under All and in the search.
 const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'framework']
 
-const ORCA_TYPES = [
-  { id: 'panels', label: 'Panels', one: 'Panel' },
-  { id: 'commands', label: 'Commands', one: 'Commands' },
-  { id: 'integrations', label: 'Integrations', one: 'Integration' },
-  { id: 'themes', label: 'Themes', one: 'Theme' },
-  { id: 'terminal-themes', label: 'Terminal themes', one: 'Terminal theme' },
-  { id: 'keybindings', label: 'Keybindings', one: 'Keybindings' },
-  { id: 'languages', label: 'Languages', one: 'Code language' },
-  { id: 'language-packs', label: 'Translations', one: 'Translation' },
-  { id: 'icons', label: 'Icons', one: 'Icon theme' },
-  { id: 'vm-recipes', label: 'Remote/VMs', one: 'VM recipes' },
-  { id: 'games', label: 'Games', one: 'Game' },
-]
-const ORCA_SOURCES = [{ id: 'official', label: 'Official' }, { id: 'community', label: 'Community' }]
-const MOD_CATEGORIES = [
-  { id: 'cost', label: 'Cost & Usage' },
-  { id: 'overview', label: 'Monitoring' },
-  { id: 'safety', label: 'Security' },
-  { id: 'read', label: 'Themes & Display' },
-  { id: 'flow', label: 'Productivity' },
-  { id: 'fun', label: 'Games & Fun' },
-]
 const MOD_ACCESS = [
   { id: 'tokens', label: 'Spend tokens', fact: 'Spends tokens' },
   { id: 'network', label: 'Use the network', fact: 'Network' },
@@ -159,38 +125,6 @@ const byId = new Map(agents.map(agent => [agent.id, agent]))
 const byRepo = new Map()
 
 for (const agent of agents) if (agent.repo) byRepo.set(agent.repo, [...(byRepo.get(agent.repo) ?? []), agent])
-
-const LICENSES = [
-  { id: 'open', label: 'Open source' },
-  { id: 'mit', label: 'MIT', family: /^MIT\b/i },
-  { id: 'apache', label: 'Apache 2.0', family: /^Apache-/i },
-  { id: 'gpl', label: 'GPL', family: /^GPL-/i },
-  { id: 'agpl', label: 'AGPL', family: /^AGPL-/i },
-  { id: 'weak', label: 'LGPL, MPL and EPL', family: /^(LGPL|MPL|EPL)-/i },
-  { id: 'bsd', label: 'BSD, ISC and similar', family: /^(BSD|ISC|0BSD|Unlicense|Zlib|OFL|BSL|Artistic|Python|PostgreSQL|WTFPL)\b/i },
-  { id: 'cc', label: 'Creative Commons', family: /^CC/i },
-  { id: 'source', label: 'Source-available' },
-  { id: 'closed', label: 'Proprietary or custom' },
-  { id: 'none', label: 'None or unknown' },
-]
-const OPEN_LICENSE = /^(MIT|MIT-0|Apache-2\.0|BSD-[234]-Clause(-\w+)?|ISC|0BSD|Unlicense|CC0-1\.0|CC-BY(-SA)?-4\.0|A?GPL-[23]\.0(-only|-or-later)?|LGPL-(2\.1|3\.0)(-only|-or-later)?|MPL-2\.0|EPL-2\.0|Zlib|OFL-1\.1|BSL-1\.0|Artistic-2\.0|Python-2\.0|PostgreSQL|WTFPL)$/i
-const SOURCE_AVAILABLE = /\b(FSL|BUSL|PolyForm|Elastic-2\.0|SSPL)/i
-const licenseKindOf = license => {
-  if (!license) return 'none'
-
-  const choices = license.replace(/[()]/g, '').split(/\s+OR\s+/i)
-
-  if (choices.some(choice => choice.split(/\s+AND\s+/i).every(part => OPEN_LICENSE.test(part.trim())))) return 'open'
-
-  return SOURCE_AVAILABLE.test(license) ? 'source' : 'closed'
-}
-const licensesOf = ({ license, licenseKind }) => {
-  if (licenseKind !== 'open') return [licenseKind]
-
-  const parts = license.replace(/[()]/g, '').split(/\s+(?:OR|AND)\s+/i)
-
-  return ['open', ...LICENSES.filter(({ family }) => family && parts.some(part => family.test(part.trim()))).map(({ id }) => id)]
-}
 
 const initialsOf = name => {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? ['?']
