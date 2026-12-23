@@ -493,7 +493,7 @@ const downloadChange = downloads => (downloads.previous30 > 0 ? Math.round(((dow
 const growthCell = agent => {
   const growth = gainOf(agent)
 
-  if (!growth) return none(agent.r ? `Growth shows once a snapshot from at least 5 days ago exists. Tracking started for ${agent.repo}.` : 'Not on GitHub')
+  if (!growth) return none(agent.r ? `No star history yet for ${agent.repo}.` : 'Not on GitHub')
 
   return el('span', { class: 'growth', title: `${whole.format(growth.gained)} stars since ${longDate(growth.since)}` },
     `${growth.gained >= 0 ? '+' : ''}${compact.format(growth.gained)}`, el('small', {}, `${growth.days} days`))
