@@ -136,7 +136,7 @@ ${section('Claude Code plugins', 'Plugin marketplaces. Add one with `/plugin mar
 
 ${section('Claude Code mods', 'Plugins whose hooks module changes Claude Code itself.', tops.mod, seeAll('mod', 'Claude Code mods'))}
 
-${section('Bots', 'SOUL.md folders. In Orca: New bot → Import from another app.', tops.bot, seeAll('bot', 'bots'))}
+${section('Bots', 'SOUL.md folders. In Orca: New bot → Import from another app. In Claude Code: `claude --append-system-prompt-file <folder>/SOUL.md`.', tops.bot, seeAll('bot', 'bots'))}
 
 ${section('AI agents', 'Agents you run yourself, for coding, support, SEO and more.', tops.runtime, seeAll('runtime', 'AI agents'))}
 
@@ -156,7 +156,7 @@ A GitHub Action collects everything again every night and publishes the site. Ev
 
 - **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, repositories with an agent topic and at least ${whole(agentSearch.minStars)} stars, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
 - **Picked by hand:** well-known AI agents, frameworks, agent tools and subagent collections, in [\`data/\`](data).
-- **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json), because GitHub no longer shares when a star was given.
+- **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json). For a repository that is new here, the month before comes from GitHub's own star history, which runs a little higher than our own counts.
 
 <details>
 <summary><b>Where each category comes from</b></summary>

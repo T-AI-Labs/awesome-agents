@@ -1291,6 +1291,40 @@ for (const repo of wanted.filter(one => !found.has(one))) {
 const bundled = new Set([...skills, ...plugins, ...bots].map(entry => entry.repo))
 const history = existsSync(HISTORY) ? readJson(HISTORY) : {}
 const repos = {}
+const GROWTH_DAYS = 31
+const ageOf = day => Math.round((Date.parse(today) - Date.parse(day)) / DAY)
+const isWeekAgo = day => ageOf(day) >= 5 && ageOf(day) <= 10
+
+const newcomers = [...found.values()].filter(({ nameWithOwner }) => !Object.keys(history[nameWithOwner] ?? {}).some(isWeekAgo))
+let backfilled = 0
+
+// GitHub counts the stars given each day, so a repository without snapshots of our own gets its last month from there.
+await each(newcomers, async ({ nameWithOwner, createdAt, stargazerCount }) => {
+  let given
+
+  try {
+    given = stargazerCount > 0 ? await api(`repos/${nameWithOwner}/stargazers/history?per_page=6`) : []
+  } catch (error) {
+    warn(`Star history of ${nameWithOwner}: ${error.message}`)
+  }
+
+  if (!given) return
+
+  const perDay = new Map(given.flatMap(({ week, days }) => days.map((count, index) => [dayOf(new Date(week * 1000 + index * DAY)), count])))
+  const snapshots = (history[nameWithOwner] ??= {})
+  let stars = stargazerCount
+
+  for (let age = 0; age <= GROWTH_DAYS; age++) {
+    const day = dayOf(new Date(Date.parse(today) - age * DAY))
+
+    stars = day < createdAt.slice(0, 10) ? 0 : Math.max(0, stars - (perDay.get(day) ?? 0))
+    if (age > 0) snapshots[day] ??= stars
+  }
+
+  backfilled++
+}, 6)
+
+console.log(`  star history looked up for ${backfilled} of ${newcomers.length} new repositories`)
 
 for (const [asked, answer] of found) {
   const key = answer.nameWithOwner
@@ -1298,10 +1332,9 @@ for (const [asked, answer] of found) {
 
   snapshots[today] = answer.stargazerCount
 
-  const ageOf = day => Math.round((Date.parse(today) - Date.parse(day)) / DAY)
-  const then = Object.keys(snapshots).filter(day => ageOf(day) >= 5 && ageOf(day) <= 31).sort()[0]
+  const then = Object.keys(snapshots).filter(day => ageOf(day) >= 5 && ageOf(day) <= GROWTH_DAYS).sort()[0]
   // Nightly runs skip a day now and then, so the week counts from the snapshot nearest to seven days ago.
-  const weekAgo = Object.keys(snapshots).filter(day => ageOf(day) >= 5 && ageOf(day) <= 10).sort((a, b) => Math.abs(ageOf(a) - 7) - Math.abs(ageOf(b) - 7) || a.localeCompare(b))[0]
+  const weekAgo = Object.keys(snapshots).filter(isWeekAgo).sort((a, b) => Math.abs(ageOf(a) - 7) - Math.abs(ageOf(b) - 7) || a.localeCompare(b))[0]
   const target = answer.defaultBranchRef?.target
 
   repos[key] = {

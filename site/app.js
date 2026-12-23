@@ -493,7 +493,7 @@ const downloadChange = downloads => (downloads.previous30 > 0 ? Math.round(((dow
 const growthCell = agent => {
   const growth = gainOf(agent)
 
-  if (!growth) return none(agent.r ? `Growth shows once a snapshot from at least 5 days ago exists. Tracking started for ${agent.repo}.` : 'Not on GitHub')
+  if (!growth) return none(agent.r ? `No star history yet for ${agent.repo}.` : 'Not on GitHub')
 
   return el('span', { class: 'growth', title: `${whole.format(growth.gained)} stars since ${longDate(growth.since)}` },
     `${growth.gained >= 0 ? '+' : ''}${compact.format(growth.gained)}`, el('small', {}, `${growth.days} days`))
@@ -1204,7 +1204,7 @@ const bundleInstall = item => {
     const clone = `git clone https://github.com/${lead.repo}`
 
     return el('div', { class: 'inst' },
-      el('div', {}, el('b', {}, 'Use one of these bots'), el('span', {}, 'Copy the folder of a bot, then in Orca choose New bot → Import from another app… → Another app… and add the folder. OpenClaw reads the same files from its workspace folder.')),
+      el('div', {}, el('b', {}, 'Use one of these bots'), el('span', {}, 'Copy the folder of a bot, then in Orca choose New bot → Import from another app… → Another app… and add the folder. OpenClaw reads the same files from its workspace folder. Claude Code takes the SOUL.md: open a bot for the command.')),
       el('code', {}, clone, miniCopy(clone)))
   }
 
@@ -1255,7 +1255,7 @@ const bundleCard = item => {
             el('div', {},
               el('b', {}, openLink(member, member.name), member.bot?.group ? el('i', {}, member.bot.group) : null),
               el('span', {}, member.description, member.bot?.connectors?.length ? ` · needs ${member.bot.connectors.join(', ')}` : '')),
-            member.bot?.template ? null : installOf(member).length > 0 ? miniCopy(installOf(member).at(-1).command) : null))),
+            member.bot?.template ? null : installOf(member).length > 0 ? miniCopy(installOf(member).at(member.kind === 'bot' ? 0 : -1).command) : null))),
           members.length > MEMBER_PAGE ? el('button', { class: 'facet-more', type: 'button', 'data-all': item.id }, allMembers.has(item.id) ? 'Show fewer' : `Show all ${members.length}`) : null,
           members.length < total ? el('p', { class: 'hid' }, `${total - members.length} more in this repository are hidden by your search or filters.`) : null)
       : null)
@@ -1538,6 +1538,7 @@ const useSection = agent => {
 
   if (agent.kind === 'bot' && !agent.bot?.template) {
     parts.push(el('p', { class: 'note' }, 'Copy the bot folder, then in ', el('strong', {}, 'Orca'), ' choose New bot → Import from another app… → Another app… and add the folder. Orca reads its soul, memory, abilities and schedules and shows a plan first.', agent.worksWith?.includes('openclaw') ? [' ', el('strong', {}, 'OpenClaw'), ' reads the same files from an agent workspace folder.'] : ''))
+    parts.push(el('p', { class: 'note' }, el('strong', {}, 'Claude Code'), ' takes only the soul, for one session. Memory, schedules and links to other apps are left out. For a permanent subagent, save the text in ', el('code', {}, '.claude/agents'), ' with a name and a description on top.'))
   }
 
   if (agent.kind === 'adapter') {

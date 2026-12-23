@@ -1,4 +1,10 @@
 export const installOf = agent => {
+  if (agent.kind === 'bot' && agent.install) {
+    const folder = agent.install[0].command.split(' ').at(-1)
+
+    return [...agent.install, { label: 'Then start it in Claude Code', command: `claude --append-system-prompt-file ${folder}/SOUL.md` }]
+  }
+
   if (agent.install) return agent.install
 
   if (agent.kind === 'role') {
