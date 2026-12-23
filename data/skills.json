@@ -1,8 +1,9 @@
 {
-  "topics": ["agent-skills", "agent-skill", "claude-skills", "claude-code-skills", "agentskills", "skills", "skill", "codex-skills", "claude-code-plugin", "claude-plugin", "claude-code-plugins"],
+  "topics": ["agent-skills", "agent-skill", "claude-skills", "claude-code-skills", "agentskills", "skills", "skill", "codex-skills", "claude-code-plugin", "claude-plugin", "claude-code-plugins", "openclaw-skill", "openclaw-skills"],
   "keywords": ["skill", "skills"],
   "pluginKeywords": ["claude"],
   "minStars": 1000,
   "perRepo": 30,
+  "clawhub": { "minDownloads": 10000 },
   "extra": ["akii-technologies-ltd/akii-seo-ai-search-optimizer", "radres/call-me", "healthvietnam/healthvietnam.com", "hindsightai/hindsight", "leadsets/leadsets-skills", "AL-Global-Org/martllm"]
 }

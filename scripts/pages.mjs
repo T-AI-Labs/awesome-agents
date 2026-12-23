@@ -47,7 +47,7 @@ const baseTitle = agent => {
 
   return `${agent.name}: ${kindOf[agent.kind].one}${source && source !== agent.name ? ` from ${source}` : ''}`
 }
-const NAMES = [agent => agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1], agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
+const NAMES = [agent => (agent.clawhub ? `@${agent.clawhub.owner}/${agent.slug}` : agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1]), agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
 const filePartsOf = agent => (agent.file?.match(/\/blob\/[^/]+\/(.+)$/)?.[1] ?? '').split('/')
 // Entries that would share a title get the part that tells them apart: their repository or package, or else the folders their files differ in.
 const distinctOf = group => {
@@ -247,6 +247,8 @@ const entryPage = agent => {
     repo ? ['Forks', whole.format(repo.forks)] : null,
     repo?.pushed ? ['Last push', longDate(repo.pushed)] : null,
     agent.downloads?.last30 ? ['Downloads', `${whole.format(agent.downloads.last30)} in 30 days on ${agent.downloads.registry}`] : null,
+    agent.clawhub ? ['Downloads', `${whole.format(agent.clawhub.downloads)} in total on ClawHub`] : null,
+    agent.clawhub ? ['Updated', longDate(agent.published.modified)] : null,
     agent.published?.version ? ['Version', agent.published.version] : null,
     repo?.language ? ['Language', repo.language] : null,
     agent.license ?? repo?.license ? ['License', agent.license ?? repo.license] : null,
@@ -257,7 +259,7 @@ const entryPage = agent => {
   const siblings = (byRepo.get(agent.repo) ?? []).filter(one => one.id !== agent.id).sort(byStars).slice(0, 12)
   const links = [
     agent.file ? ['Source', agent.file] : agent.repo ? ['Source', `https://github.com/${agent.repo}`] : null,
-    homepage ? ['Website', homepage] : null,
+    homepage ? [agent.clawhub ? 'ClawHub' : 'Website', homepage] : null,
   ].filter(Boolean)
   const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], [agent.name, path]]
   const root = rootOf(path)
