@@ -410,15 +410,38 @@ const matches = (agent, filter, skip = []) => {
 
 const squash = text => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-const relevance = (agent, words) => {
-  if (squash(agent.name) === squash(words.join(''))) return 0
+// The lower, the better: each word costs little in the name, more in the description, and most where only a topic or a host matches.
+const relevanceFor = words => {
+  const starts = words.map(word => new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu'))
+  // One word may be a part of a name, such as flow in Langflow; among several words such a part is mostly chance.
+  const part = words.length === 1 ? 1 : 3
 
-  const named = `${agent.name} ${agent.title ?? ''} ${agent.repo ?? ''}`.toLowerCase()
+  return agent => {
+    if (squash(agent.name) === squash(words.join(''))) return -1
 
-  return words.every(word => named.includes(word)) ? 1 : 2
+    const name = `${agent.name} ${agent.title ?? ''}`
+    const description = agent.description ?? ''
+
+    return sum(words.map((word, index) => {
+      if (starts[index].test(name)) return 0
+      if (starts[index].test(agent.repo ?? '')) return 1
+
+      return Math.min(
+        `${name} ${agent.repo ?? ''}`.toLowerCase().includes(word) ? part : 4,
+        starts[index].test(description.slice(0, 120)) ? 2 : starts[index].test(description) ? 3 : 4)
+    }))
+  }
 }
 
-const filterOf = () => ({ ...state, words: state.query.toLowerCase().split(/\s+/).filter(Boolean) })
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'from', 'in', 'my', 'of', 'the', 'to', 'with'])
+const wordsOf = query => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const telling = words.filter(word => !SMALL_WORDS.has(word))
+
+  return telling.length > 0 ? telling : words
+}
+
+const filterOf = () => ({ ...state, words: wordsOf(state.query) })
 
 const countBy = (skip, key) => {
   const filter = filterOf()
@@ -457,7 +480,7 @@ const fromLine = agent => {
   if (agent.kind === 'role') return [agent.title, agent.from.name].filter(Boolean).join(' · ')
   if (agent.kind === 'subagent') return `${agent.from.name} · ${agent.repo}`
   if (agent.kind === 'adapter') return agent.packages.npm
-  if (agent.kind === 'skill') return `${agent.from.name} · ${agent.repo}`
+  if (agent.kind === 'skill') return [...new Set([agent.from.name, agent.repo])].join(' · ')
   if (isPluginKind(agent.kind)) return `${agent.from.name} marketplace · ${agent.repo}`
   if (agent.kind === 'mcp') return agent.registry ?? agent.repo
   if (agent.kind === 'orca') return `${agent.from.name} · ${orcaTypeOf(agent)?.one ?? 'Orca plugin'}`
@@ -947,7 +970,8 @@ const bundle = entries => {
 }
 
 const totalOf = item => agents.filter(agent => bundleKeyOf(agent) === item.id && (state.kind === 'all' || kindsIn(state.kind).includes(agent.kind))).length
-const isExpanded = item => flipped.has(item.id) !== expandAll || (state.query !== '' && item.members.length < totalOf(item))
+// A few matches of a bigger repository open by themselves; many would push the next results off the screen.
+const isExpanded = item => flipped.has(item.id) !== expandAll || (state.query !== '' && item.members.length <= 3 && item.members.length < totalOf(item))
 
 const mergedChecks = members => {
   const checks = members.map(member => member.checks).filter(Boolean)
@@ -968,6 +992,17 @@ const hostsOf = members => HOSTS.map(host => host.id).filter(host => members.som
 
 const memberNames = members => `${members.slice(0, 4).map(member => member.name).join(', ')}${members.length > 4 ? ` and ${members.length - 4} more` : ''}`
 
+const aboutOf = ({ lead }) => {
+  // The templates live in the repository of Orca itself, whose description says nothing about them.
+  if (lead.bot?.template) return null
+
+  const plugins = lead.kind === 'bot' ? [] : (byRepo.get(lead.repo) ?? []).filter(agent => isPluginKind(agent.kind) && !agent.description.startsWith('No description'))
+
+  return (plugins.length === 1 ? plugins[0].description : lead.r?.about ?? plugins[0]?.description) ?? null
+}
+// While a search shows only a part of a repository, the names of what matched say more than what it is about.
+const noteOf = (item, total) => (state.query !== '' && item.members.length < total ? null : aboutOf(item)) ?? memberNames(item.members)
+
 const bundleCell = item => {
   const { lead, members } = item
   const open = isExpanded(item)
@@ -980,9 +1015,10 @@ const bundleCell = item => {
       el('div', {},
         el('div', { class: 'agent-head' },
           el('span', { class: 'agent-name' }, bundleName(item)),
+          el('span', { class: 'stack' }, tallyOf(members)),
           flagsOf({ checks: mergedChecks(members) })),
         el('div', { class: 'agent-from' }, lead.repo),
-        el('p', { class: 'agent-desc' }, memberNames(members)),
+        el('p', { class: 'agent-desc' }, noteOf(item, total)),
         el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) },
           `${open ? 'Hide' : 'Show'} ${tallyOf(members)}${members.length < total ? ` (${total - members.length} filtered out)` : ''}`),
         hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
@@ -997,12 +1033,12 @@ const mostCommonKind = ({ lead, members }) => {
 
 const bundleLine = item => {
   const { lead, members } = item
-  const hidden = totalOf(item) - members.length
-  const main = bundlePlugin(item) ?? members.find(member => member.name === bundleName(item))
+  const total = totalOf(item)
+  const hidden = total - members.length
 
   return lineCell({
     name: el('button', { class: 'agent-name', type: 'button', 'aria-expanded': String(isExpanded(item)) }, bundleName(item)),
-    note: main?.description || memberNames(members),
+    note: noteOf(item, total),
     title: `${lead.repo} · ${tallyOf(members)}${hidden > 0 ? ` (${hidden} filtered out)` : ''}`,
     flags: flagsOf({ checks: mergedChecks(members) }),
     ...mostCommonKind(item),
@@ -1187,7 +1223,7 @@ const bundleCard = item => {
         el('div', { class: 'card-title' },
           el('h3', {}, el('span', {}, bundleName(item)), el('span', { class: 'stack' }, tallyOf(members.length < total ? agents.filter(agent => bundleKeyOf(agent) === item.id) : members))),
           el('div', { class: 'card-line' }, lead.repo, members.length < total ? el('em', {}, ` · ${members.length} of ${total} match`) : null))),
-      plugin?.description ? el('p', { class: 'card-desc one' }, plugin.description) : null,
+      aboutOf(item) ? el('p', { class: 'card-desc one' }, aboutOf(item)) : null,
       open ? null : el('div', { class: 'pills' }, pills.map(member => el('span', {}, member.name)), members.length - (plugin ? 1 : 0) > 3 ? el('span', { class: 'more-pill' }, `+${members.length - (plugin ? 1 : 0) - 3}`) : null),
       flagsOf({ checks: mergedChecks(members) }).some(Boolean) ? el('div', { class: 'facts' }, flagsOf({ checks: mergedChecks(members) })) : null,
       el('div', { class: 'card-foot' },
@@ -1284,9 +1320,10 @@ const render = () => {
   list = bundle(list).sort((a, b) => compare(a.lead ?? a, b.lead ?? b))
   // A search also matches every entry that runs in a host of that name, so the entry itself would sink below them.
   if (filter.words.length > 0 && ['popular', 'trending', 'trending-week'].includes(state.sort)) {
-    const relevanceOf = item => Math.min(...(item.members ?? [item]).map(agent => relevance(agent, filter.words)))
+    const relevance = relevanceFor(filter.words)
+    const ranked = new Map(list.map(item => [item, Math.min(...(item.members ?? [item]).map(relevance))]))
 
-    list.sort((a, b) => relevanceOf(a) - relevanceOf(b))
+    list.sort((a, b) => ranked.get(a) - ranked.get(b))
   }
   renderFacets()
   renderTabs()
