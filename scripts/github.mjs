@@ -28,6 +28,14 @@ export const api = async (path, attempt = 1) => {
   }
 
   if (response.status >= 500 && attempt < 4) return api(path, attempt + 1)
+
+  // Searches have a limit of their own per minute, which clears after the wait the answer names.
+  if (response.status === 429 && attempt < 4) {
+    await new Promise(resolve => setTimeout(resolve, Number(response.headers.get('retry-after') ?? 60) * 1000))
+
+    return api(path, attempt + 1)
+  }
+
   if (response.status === 404 || response.status === 409) return null
   if (!response.ok) throw new Error(`GitHub ${path}: HTTP ${response.status}`)
 

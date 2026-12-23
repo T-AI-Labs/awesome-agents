@@ -8,7 +8,7 @@ on:
       - data/history.json
   schedule:
     - cron: "41 2 * * *"
-    # Hourly runs only refresh stars, forks, issues and the last push in data/live.json.
+    # Hourly runs and pushes take the entries from the published site and only refresh data/live.json. Start the workflow by hand to collect everything at once.
     - cron: "17 * * * *"
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   companies:
-    if: github.event.schedule != '17 * * * *'
+    if: github.event.schedule == '41 2 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # The packages are third-party files, so this job holds no secrets and a read-only token.
     permissions:
@@ -77,7 +77,7 @@ jobs:
 
   build:
     needs: companies
-    # Also when the companies job was skipped, hourly, or failed: then the companies published last stay.
+    # Also when the companies job was skipped, hourly and on a push, or failed: then the companies published last stay.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Writes back data/history.json, which holds the star snapshots growth is measured from, and the companies found.
@@ -85,7 +85,7 @@ jobs:
       contents: write
     timeout-minutes: 120
     env:
-      LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' }}
+      LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' || github.event_name == 'push' }}
     steps:
       # Main as it is now: README.md and data/history.json are written anew in full, so a run built on an older commit conflicts with the bot commit of the run before.
       - uses: actions/checkout@v4
@@ -164,7 +164,7 @@ jobs:
 
   publish:
     needs: build
-    # The companies job is skipped every hour, and a skipped job skips the jobs after it unless they say otherwise.
+    # The companies job is skipped every hour and on a push, and a skipped job skips the jobs after it unless they say otherwise.
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
