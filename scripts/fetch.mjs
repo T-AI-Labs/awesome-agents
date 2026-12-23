@@ -72,7 +72,10 @@ const CATEGORY_WORDS = [
   ['careers', /\b(job (search|interviews?|applications?|hunt\w*|seekers?|boards?)|(mock|job|coding|behavioral) interviews?|interview (prep\w*|coach\w*|practice|questions)|resume (builder|writer|writing|review|parser|screening|tailor\w*|optimi\w*)|résumé|\bcv\b|cover letters?|careers?\b|recruit|hiring|talent acquisition|applicants?|ats\b|linkedin profile)/i],
   ['sales', /\b(sales|crm\b|salesforce|hubspot|lead gen|leads\b|outreach|prospect|cold (email|call)|customer (support|service|success|care)|support (agent|ticket|team)|help ?desk|call.?cent(er|re)|zendesk|intercom|account exec|cro\b|chief revenue|phone (calls?|agents?)|voice agents?|ivr\b|receptionist|appointment booking)/i],
   ['marketing', /\b(marketing|seo\b|geo\b|growth hack|social media|twitter|linkedin|instagram|tiktok|newsletter|ads\b|advertis|campaign|brand(ing)?\b|cmo\b|copywrit|influencer|landing pages?|go.to.market|gtm\b|viral|word.of.mouth|attribution|conversion rate)/i],
-  ['media', /\b(video|youtube|film|movie|animat|music|audio|podcast|voice|speech|tts\b|text.to.speech|image gen|image generat|image edit|photo|midjourney|stable diffusion|comfyui|3d\b|blender|games?\b|gaming|unity\b|unreal|godot|remotion|manim)/i],
+  ['games', /\b(games?\b(?!.?(changer|plan|theor))|gaming|game.?dev|gameplay|unity\b(?!.catalog)|unreal|godot|gdscript|bevy|roblox|minecraft|melonjs|3ds.?max|blender|three\.?js)/i],
+  ['media', /\b(video|youtube|film|movie|animat|music|audio|podcast|(?<!(writing|brand|author|house|tone of|consistent) )voice(?!.and.tone)|speech\b|tts\b|text.to.speech|image gen|image generat|image edit|photo|midjourney|stable diffusion|comfyui|remotion|manim)/i],
+  // Many video tools mention 3D, so the word alone counts only after them.
+  ['games', /\b(3d\b|shaders?\b)/i],
   ['design', /\b((?<!(system|api|database|schema|software|test) )design|figma|ux\b|ui\b|user interface|tailwind|typograph|icons?\b|illustrat|logo|wireframe|prototyp|accessibility|a11y|shadcn|frontend aesthetic)/i],
   ['writing', /\b(writer\b|creative writing|content writing|writing (style|voice|assistant|skill)|fiction|poe(m|try)|screenplay|blog|articles?\b|essay|technical writ|documentation|translat|proofread|grammar|novel|storytell|journalis|ghostwrit|editorial|prose|humaniz|copy ?edit)/i],
   ['research', /\b(research|(?<!data )scien|academic|papers?\b|literature|biolog|bioinform|chemi|genom|physic|scholar|arxiv|mathemat|lab\b)/i],
@@ -91,6 +94,10 @@ const ACRONYMS = new Map(['ai', 'api', 'ui', 'ux', 'qa', 'seo', 'sql', 'ml', 'll
 for (const [word, written] of [['devops', 'DevOps'], ['graphql', 'GraphQL'], ['javascript', 'JavaScript'], ['typescript', 'TypeScript'], ['nextjs', 'Next.js'], ['nodejs', 'Node.js'], ['postgresql', 'PostgreSQL'], ['mongodb', 'MongoDB'], ['fastapi', 'FastAPI'], ['github', 'GitHub'], ['gitlab', 'GitLab'], ['openai', 'OpenAI'], ['llms', 'LLMs'], ['apis', 'APIs'], ['dotnet', '.NET'], ['csharp', 'C#'], ['wordpress', 'WordPress'], ['openrouter', 'OpenRouter'], ['deepseek', 'DeepSeek']]) ACRONYMS.set(word, written)
 
 const titleOf = slug => (/[A-Z ]/.test(slug) ? slug.trim() : slug.split(/[-_]+/).filter(Boolean).map(word => ACRONYMS.get(word) ?? `${word[0].toUpperCase()}${word.slice(1)}`).join(' '))
+
+// A repository named only skills or claude-plugins says nothing without its owner.
+const GENERIC_REPO = /^((agent|ai|awesome|claude|claude-code|code|codex|my)-)*(agents?|marketplace|plugins?|skills?)$/i
+const labelOf = info => (GENERIC_REPO.test(info.name) ? info.nameWithOwner : titleOf(info.name))
 
 console.log('Roles from Paperclip companies')
 
@@ -119,7 +126,7 @@ const roles = await each(companies.flatMap(company => company.agents.map(agent =
     title,
     description: summaryOf(body) || `${title || agent.name} at ${company.name}.`,
     // Companies keep Paperclip's own category ids, which have creative where this list splits it up.
-    category: categoryOf(`${agent.name} ${title}`) ?? (company.category === 'creative' ? 'media' : company.category),
+    category: categoryOf(`${agent.name} ${title}`) ?? (company.category === 'creative' ? (categoryOf(company.name) === 'games' ? 'games' : 'media') : company.category),
     repo: company.source?.repo ?? company.repo,
     from: { name: company.name, url: packageUrl(company) },
     file: `https://github.com/${company.repo}/blob/${company.commit}/${file}`,
@@ -515,21 +522,29 @@ for (const topic of discovery.topics) {
   }
 }
 
-// Many skill repositories carry no topic, so a skill in their name or description finds them too.
-for (const word of discovery.keywords) {
+const searchWord = async (word, add) => {
   for (let page = 1; page <= 10; page++) {
     await pause(2500)
 
     const items = (await api(`search/repositories?q=${encodeURIComponent(`${word} in:name,description stars:>=${discovery.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
 
-    for (const item of items) candidates.add(item.full_name)
+    for (const item of items) add(item.full_name)
     if (items.length < 100) break
   }
 }
 
-const SOURCE_FIELDS = 'nameWithOwner name description stargazerCount isFork isArchived licenseInfo { spdxId } defaultBranchRef { target { oid } }'
+// Many skill repositories carry no topic, so a skill in their name or description finds them too.
+for (const word of discovery.keywords) await searchWord(word, repo => candidates.add(repo))
+
+// Some plugins only say what they do for Claude. Many agents say that too, so such a repository counts only as a plugin marketplace that is not listed yet.
+const known = new Set([...byRepo.keys(), ...[...candidates].map(repo => repo.toLowerCase())])
+const marketOnly = new Set()
+
+for (const word of discovery.pluginKeywords) await searchWord(word, repo => known.has(repo.toLowerCase()) || marketOnly.add(repo))
+
+const SOURCE_FIELDS = 'nameWithOwner name description stargazerCount isFork isArchived licenseInfo { spdxId } defaultBranchRef { target { oid } } market: object(expression: "HEAD:.claude-plugin/marketplace.json") { oid }'
 const sourceInfo = []
-const candidateList = [...candidates]
+const candidateList = [...candidates, ...marketOnly]
 
 for (let start = 0; start < candidateList.length; start += 25) {
   const batch = candidateList.slice(start, start + 25)
@@ -564,7 +579,7 @@ const cachedRaw = async (repo, commit, path) => {
   return rawCache.get(key)
 }
 
-const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isArchived && (info.stargazerCount >= discovery.minStars || extra.has(info.nameWithOwner.toLowerCase()))), async info => {
+const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isArchived && (info.market || !marketOnly.has(info.nameWithOwner)) && (info.stargazerCount >= discovery.minStars || extra.has(info.nameWithOwner.toLowerCase()))), async info => {
   const repo = info.nameWithOwner
   const commit = info.defaultBranchRef.target.oid
   let files = null
@@ -582,7 +597,7 @@ const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isAr
   const market = files.includes('.claude-plugin/marketplace.json')
   const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
 
-  return skillPaths.length > 0 || market ? { repo, commit, files, skillPaths, market, license, label: titleOf(info.name), about: `${info.name} ${info.description ?? ''}`, stars: info.stargazerCount } : null
+  return skillPaths.length > 0 || market ? { repo, commit, files, skillPaths, market, license, label: labelOf(info), about: `${info.name} ${info.description ?? ''}`, stars: info.stargazerCount } : null
 }, 8)).filter(Boolean).sort((a, b) => b.stars - a.stars)
 
 const skills = []
@@ -658,9 +673,22 @@ for (const source of sources.filter(one => one.market)) {
     const prefix = root === '' ? '' : `${root}/`
     const own = source.files.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length))
     const read = path => cachedRaw(source.repo, source.commit, `${prefix}${path}`)
+    let folders = [].concat(plugin.skills ?? [])
+
+    // A plugin can name folders of its own for its skills instead of keeping them all right under skills/.
+    if (folders.length === 0 && own.includes('.claude-plugin/plugin.json') && own.some(path => path.endsWith('/SKILL.md'))) {
+      try {
+        folders = [].concat(JSON.parse(await read('.claude-plugin/plugin.json') || '{}').skills ?? [])
+      } catch {
+        warn(`${source.repo}/${prefix}.claude-plugin/plugin.json does not parse`)
+      }
+    }
+
+    folders = folders.filter(folder => typeof folder === 'string').map(folder => posix.join('.', folder).replace(/\/$/, ''))
+
     const contents = {
       agents: own.filter(path => /^agents\/[^/]+\.md$/i.test(path)).length,
-      skills: own.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path)).length,
+      skills: own.filter(path => /^skills\/[^/]+\/SKILL\.md$/.test(path) || folders.some(folder => path.startsWith(`${folder}/`) && path.endsWith('/SKILL.md'))).length,
       commands: own.filter(path => /^commands\/.+\.md$/i.test(path)).length,
       hooks: own.includes('hooks/hooks.json'),
       mcp: own.includes('.mcp.json'),
@@ -957,7 +985,7 @@ for (const entry of mcps) if (entry.packages.npm) entry.downloads = mcpNpm.get(e
 console.log('Orca plugins from the Orca catalogs')
 
 const orcaConfig = readJson('data/orca.json')
-const ORCA_CATEGORIES = { themes: 'creative', 'terminal-themes': 'creative', icons: 'creative', games: 'creative', 'language-packs': 'general' }
+const ORCA_CATEGORIES = { themes: 'design', 'terminal-themes': 'design', icons: 'design', games: 'games', 'language-packs': 'general' }
 const orcaPlugins = []
 
 for (const catalog of orcaConfig.catalogs) {
@@ -1084,7 +1112,7 @@ const soulBots = (await each(botInfo, async info => {
 
   const souls = files.filter(path => /(^|\/)SOUL\.md$/.test(path) && !path.split('/').some(part => part.startsWith('.') || part === 'node_modules') && !NOT_SKILL_FOLDER.test(path)).slice(0, botConfig.perRepo)
   const license = info.licenseInfo?.spdxId && info.licenseInfo.spdxId !== 'NOASSERTION' ? info.licenseInfo.spdxId : null
-  const label = titleOf(info.name)
+  const label = labelOf(info)
 
   return each(souls, async path => {
     const { meta, body } = split(await cachedRaw(repo, commit, path))
@@ -1204,7 +1232,7 @@ const weeks = Array.from({ length: WEEKS }, (_, index) => ({
   until: new Date(end.getTime() - (WEEKS - index - 1) * 7 * DAY).toISOString(),
 }))
 
-const FIELDS = `nameWithOwner stargazerCount forkCount createdAt pushedAt isArchived homepageUrl licenseInfo { spdxId } primaryLanguage { name }
+const FIELDS = `nameWithOwner description stargazerCount forkCount createdAt pushedAt isArchived homepageUrl licenseInfo { spdxId } primaryLanguage { name }
   issues(states: OPEN) { totalCount } repositoryTopics(first: 20) { nodes { topic { name } } }
   defaultBranchRef { target { ... on Commit { ${weeks.map((week, index) => `w${index}: history(since: "${week.since}", until: "${week.until}") { totalCount }`).join(' ')} } } }`
 
@@ -1238,6 +1266,7 @@ for (const repo of wanted.filter(one => !found.has(one))) {
 
   found.set(repo, {
     nameWithOwner: answer.full_name,
+    description: answer.description,
     stargazerCount: answer.stargazers_count,
     forkCount: answer.forks_count,
     createdAt: answer.created_at,
@@ -1250,6 +1279,7 @@ for (const repo of wanted.filter(one => !found.has(one))) {
   })
 }
 
+const bundled = new Set([...skills, ...plugins, ...bots].map(entry => entry.repo))
 const history = existsSync(HISTORY) ? readJson(HISTORY) : {}
 const repos = {}
 
@@ -1266,6 +1296,7 @@ for (const [asked, answer] of found) {
   const target = answer.defaultBranchRef?.target
 
   repos[key] = {
+    about: (bundled.has(asked) && shorten(plain(text(answer.description)))) || undefined,
     stars: answer.stargazerCount,
     forks: answer.forkCount,
     created: answer.createdAt,
