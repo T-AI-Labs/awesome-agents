@@ -969,9 +969,9 @@ const bundle = entries => {
   return [...byKey.values()].map(item => (item.members.length === 1 ? item.lead : item))
 }
 
-const totalOf = item => agents.filter(agent => bundleKeyOf(agent) === item.id && (state.kind === 'all' || kindsIn(state.kind).includes(agent.kind))).length
+const allOf = item => byRepo.get(item.lead.repo).filter(agent => bundleKeyOf(agent) === item.id && (state.kind === 'all' || kindsIn(state.kind).includes(agent.kind)))
 // A few matches of a bigger repository open by themselves; many would push the next results off the screen.
-const isExpanded = item => flipped.has(item.id) !== expandAll || (state.query !== '' && item.members.length <= 3 && item.members.length < totalOf(item))
+const isExpanded = item => flipped.has(item.id) !== expandAll || (state.query !== '' && item.members.length <= 3 && item.members.length < allOf(item).length)
 
 const mergedChecks = members => {
   const checks = members.map(member => member.checks).filter(Boolean)
@@ -982,10 +982,11 @@ const mergedChecks = members => {
 const bundleName = ({ lead, members }) => (lead.kind === 'bot' && lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from.name)
 const bundlePlugin = ({ members }) => members.find(member => member.kind === 'plugin' || member.kind === 'mod')
 
-const tallyOf = members => kinds.map(kind => kind.id).filter(kind => members.some(member => member.kind === kind)).map(kind => {
+const tallyOf = (members, all = members) => kinds.map(kind => kind.id).filter(kind => members.some(member => member.kind === kind)).map(kind => {
   const count = members.filter(member => member.kind === kind).length
+  const total = all.filter(member => member.kind === kind).length
 
-  return `${count} ${inText(count === 1 ? kindOf[kind].one : kindOf[kind].label)}`
+  return `${count < total ? `${count} of ${total}` : count} ${inText(total === 1 ? kindOf[kind].one : kindOf[kind].label)}`
 }).join(', ')
 
 const hostsOf = members => HOSTS.map(host => host.id).filter(host => members.some(member => member.worksWith?.includes(host)))
@@ -1000,13 +1001,28 @@ const aboutOf = ({ lead }) => {
 
   return (plugins.length === 1 ? plugins[0].description : lead.r?.about ?? plugins[0]?.description) ?? null
 }
-// While a search shows only a part of a repository, the names of what matched say more than what it is about.
-const noteOf = (item, total) => (state.query !== '' && item.members.length < total ? null : aboutOf(item)) ?? memberNames(item.members)
+const noteOf = item => aboutOf(item) ?? memberNames(item.members)
+
+const REPO_ID = 'repo:'
+
+const repositoryOf = name => {
+  const members = byRepo.get(name)
+  const lead = members?.find(member => member.kind === 'skill') ?? members?.find(member => BUNDLED.has(member.kind))
+
+  if (!lead || members.length < 2) return undefined
+
+  const { r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
+
+  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: lead.from.name, initials: initialsOf(lead.from.name), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
+}
+
+const itemOf = id => byId.get(id) ?? (id?.startsWith(REPO_ID) ? repositoryOf(id.slice(REPO_ID.length)) : undefined)
+const repoLink = (repo, label, props = {}) => el('a', { ...props, href: `?repo=${encodeURIComponent(repo).replaceAll('%2F', '/')}`, 'data-open': `${REPO_ID}${repo}` }, label)
 
 const bundleCell = item => {
   const { lead, members } = item
   const open = isExpanded(item)
-  const total = totalOf(item)
+  const tally = tallyOf(members, allOf(item))
   const hosts = hostsOf(members)
 
   return el('td', { class: 'cell-agent' },
@@ -1014,13 +1030,12 @@ const bundleCell = item => {
       el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
       el('div', {},
         el('div', { class: 'agent-head' },
-          el('span', { class: 'agent-name' }, bundleName(item)),
-          el('span', { class: 'stack' }, tallyOf(members)),
+          repoLink(lead.repo, bundleName(item), { class: 'agent-name' }),
+          el('span', { class: 'stack' }, tally),
           flagsOf({ checks: mergedChecks(members) })),
         el('div', { class: 'agent-from' }, lead.repo),
-        el('p', { class: 'agent-desc' }, noteOf(item, total)),
-        el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) },
-          `${open ? 'Hide' : 'Show'} ${tallyOf(members)}${members.length < total ? ` (${total - members.length} filtered out)` : ''}`),
+        el('p', { class: 'agent-desc' }, noteOf(item)),
+        el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) }, `${open ? 'Hide' : 'Show'} ${tally}`),
         hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
 }
 
@@ -1033,13 +1048,12 @@ const mostCommonKind = ({ lead, members }) => {
 
 const bundleLine = item => {
   const { lead, members } = item
-  const total = totalOf(item)
-  const hidden = total - members.length
+  const tally = tallyOf(members, allOf(item))
 
   return lineCell({
-    name: el('button', { class: 'agent-name', type: 'button', 'aria-expanded': String(isExpanded(item)) }, bundleName(item)),
-    note: noteOf(item, total),
-    title: `${lead.repo} · ${tallyOf(members)}${hidden > 0 ? ` (${hidden} filtered out)` : ''}`,
+    name: [repoLink(lead.repo, bundleName(item), { class: 'agent-name' }), el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(isExpanded(item)) }, `${isExpanded(item) ? 'Hide' : 'Show'} ${tally}`)],
+    note: noteOf(item),
+    title: `${lead.repo} · ${tally}`,
     flags: flagsOf({ checks: mergedChecks(members) }),
     ...mostCommonKind(item),
   })
@@ -1066,7 +1080,7 @@ const memberCells = (member, columns) => {
 const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index)))
 
 const bundleRows = (item, columns, index) => {
-  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: 'bundle' }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
+  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === `${REPO_ID}${item.lead.repo}` ? ' is-open' : ''}` }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
 
   if (!isExpanded(item)) return [head]
 
@@ -1211,18 +1225,19 @@ const allMembers = new Set()
 const bundleCard = item => {
   const { lead, members } = item
   const open = isExpanded(item)
-  const total = totalOf(item)
+  const all = allOf(item)
+  const total = all.length
   const plugin = bundlePlugin(item)
   const listed = open && !allMembers.has(item.id) ? members.slice(0, MEMBER_PAGE) : members
   const pills = members.filter(member => member !== plugin).slice(0, 3)
 
   return el('article', { class: `card bundle${open ? ' is-open' : ''}`, 'data-bundle': item.id },
-    el('div', { class: 'card-body' },
+    el('div', { class: 'card-body', 'data-id': `${REPO_ID}${lead.repo}` },
       el('div', { class: 'card-head' },
         el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
         el('div', { class: 'card-title' },
-          el('h3', {}, el('span', {}, bundleName(item)), el('span', { class: 'stack' }, tallyOf(members.length < total ? agents.filter(agent => bundleKeyOf(agent) === item.id) : members))),
-          el('div', { class: 'card-line' }, lead.repo, members.length < total ? el('em', {}, ` · ${members.length} of ${total} match`) : null))),
+          el('h3', {}, repoLink(lead.repo, bundleName(item), { class: 'open' }), el('span', { class: 'stack' }, tallyOf(members, all))),
+          el('div', { class: 'card-line' }, lead.repo))),
       aboutOf(item) ? el('p', { class: 'card-desc one' }, aboutOf(item)) : null,
       open ? null : el('div', { class: 'pills' }, pills.map(member => el('span', {}, member.name)), members.length - (plugin ? 1 : 0) > 3 ? el('span', { class: 'more-pill' }, `+${members.length - (plugin ? 1 : 0) - 3}`) : null),
       flagsOf({ checks: mergedChecks(members) }).some(Boolean) ? el('div', { class: 'facts' }, flagsOf({ checks: mergedChecks(members) })) : null,
@@ -1302,9 +1317,10 @@ const syncUrl = () => {
   for (const key of URL_LISTS) if (state[key].length > 0) params.set(key, state[key].join(','))
   if ((state.sort !== DEFAULTS.sort || (SORTS[state.sort].value && state.descending !== Boolean(SORTS[state.sort].descending)))) params.set('sort',`${state.descending && SORTS[state.sort].value ? '-' : ''}${state.sort}`)
   if (view !== 'list') params.set('view', view)
-  if (state.open) params.set('agent', state.open)
+  if (state.open?.startsWith(REPO_ID)) params.set('repo', state.open.slice(REPO_ID.length))
+  else if (state.open) params.set('agent', state.open)
 
-  const query = params.toString().replaceAll('%2C', ',')
+  const query = params.toString().replaceAll('%2C', ',').replaceAll('%2F', '/')
 
   return `${location.pathname}${query ? `?${query}` : ''}`
 }
@@ -1432,7 +1448,7 @@ const stat = (label, value, sub) => el('div', { class: 'stat' }, el('dt', {}, la
 
 const openAgent = id => {
   state.open = id
-  history.pushState({ drawer: true }, '', syncUrl())
+  history.pushState({ drawer: (history.state?.drawer ?? 0) + 1 }, '', syncUrl())
   showDrawer()
 }
 
@@ -1455,6 +1471,35 @@ const checksSection = agent => {
     items.length > 0 ? el('ul', { class: 'checks' }, items) : el('p', { class: 'checks-none' }, 'No hooks, no calls to the internet and no tracking links found.'),
     el('p', { class: 'checks-fine' }, 'Found by reading the hook scripts and the agent, skill and command files. It can miss calls made in other ways, so read it before you install it.'))
 }
+
+const useRepository = ({ repo, members }) => {
+  const plugins = members.filter(member => isPluginKind(member.kind))
+  const parts = []
+
+  if (plugins.length === 1) for (const step of installOf(plugins[0])) parts.push(codeBlock(step.label, step.command))
+  if (members.some(member => member.kind === 'skill')) parts.push(codeBlock('Pick skills for any agent', `npx skills add ${repo}`))
+  if (members.some(member => member.kind === 'bot' && !member.bot?.template)) parts.push(codeBlock('Copy the bots', `git clone https://github.com/${repo}`))
+
+  return parts.length > 0 ? el('section', { class: 'd-section' }, el('h3', {}, 'Use it'), el('div', { class: 'steps' }, parts)) : null
+}
+
+const LISTED = 8
+
+const contentSections = ({ members }) => kinds.map(kind => {
+  const listed = members.filter(member => member.kind === kind.id).sort((a, b) => a.name.localeCompare(b.name))
+
+  if (listed.length === 0) return null
+
+  const buttonOf = member => el('button', { type: 'button', onclick: () => openAgent(member.id) }, el('span', {}, el('b', {}, member.name), el('span', {}, member.title || member.description)))
+  const rows = el('div', { class: 'related plain' }, listed.slice(0, LISTED).map(buttonOf))
+
+  return el('section', { class: 'd-section' }, el('h3', {}, `${listed.length === 1 ? kind.one : kind.label} `, el('span', { class: 'd-count' }, String(listed.length))), rows,
+    listed.length > LISTED ? el('button', { class: 'facet-more', type: 'button', onclick: event => {
+      rows.append(...listed.slice(LISTED).map(buttonOf))
+      event.target.remove()
+      rows.children[LISTED].focus()
+    } }, `Show all ${listed.length}`) : null)
+})
 
 const useSection = agent => {
   const parts = []
@@ -1541,28 +1586,30 @@ const renderDrawer = agent => {
   const week = repo?.week
   const change = agent.downloads ? downloadChange(agent.downloads) : null
   const weeksAgo = new Date(Date.now() - 12 * 7 * DAY)
-  const siblings = (groups.get(sourceOf(agent)) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
+  const siblings = agent.members ? [] : (groups.get(sourceOf(agent)) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
   const ranked = Object.entries(agent.ranks ?? {})
+  const repository = agent.members ? null : repositoryOf(agent.repo)
 
   return [
     el('header', { class: 'd-head' },
       avatar(agent),
       el('div', {},
-        el('span', { class: 'kind-pill' }, kindOf[agent.kind].one),
+        el('span', { class: 'kind-pill' }, agent.members ? 'Repository' : kindOf[agent.kind].one),
         el('h2', { id: 'drawer-title' }, agent.name),
-        el('div', { class: 'd-sub' }, agent.kind === 'role' ? [agent.title ? `${agent.title} at ` : 'At ', el('a', { href: agent.from.url }, agent.from.name)] : fromLine(agent))),
+        el('div', { class: 'd-sub' }, agent.kind === 'role' ? [agent.title ? `${agent.title} at ` : 'At ', el('a', { href: agent.from.url }, agent.from.name)] : agent.members ? tallyOf(agent.members) : fromLine(agent))),
       el('button', { class: 'd-close', type: 'button', 'aria-label': 'Close', onclick: closeDrawer },
         el('span', { 'aria-hidden': 'true', style: 'font-size:20px;line-height:1' }, '×'))),
     el('div', { class: 'd-body' },
       el('div', {},
         el('p', { class: 'd-desc' }, agent.description),
         el('div', { class: 'd-tags' },
-          el('span', { class: 'host', style: 'border-style:dashed', title: 'Topic' }, categoryOf[agent.category]?.label ?? agent.category),
-          (agent.worksWith ?? []).map(hostChip))),
+          agent.members ? null : el('span', { class: 'host', style: 'border-style:dashed', title: 'Topic' }, categoryOf[agent.category]?.label ?? agent.category),
+          (agent.worksWith ?? []).map(hostChip),
+          agent.members ? flagsOf(agent) : null)),
       gallerySection(agent),
       orcaSection(agent),
       checksSection(agent),
-      useSection(agent),
+      agent.members ? useRepository(agent) : useSection(agent),
       ranked.length > 0 ? el('section', { class: 'd-section' }, el('h3', {}, 'Top 100 on GitHub'),
         el('div', { class: 'ranks' }, ranked.map(([id, rank]) => el('span', { class: 'rank-badge' }, el('b', {}, `#${rank}`), `in ${rankings.find(ranking => ranking.id === id)?.label ?? id}`)))) : null,
       el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, 'Numbers', agent.r ? liveBadge(agent) : null),
@@ -1588,15 +1635,16 @@ const renderDrawer = agent => {
         el('div', { class: 'charts' },
           repo?.commits ? barChart('Commits per week', repo.commits, `${whole.format(agent.activity)} commits`, shortDate(weeksAgo)) : null,
           agent.downloads ? barChart(`Downloads per week on ${agent.downloads.registry}`, agent.downloads.weekly, `${compact.format(sum(agent.downloads.weekly))} total`, shortDate(weeksAgo)) : null)) : null,
+      agent.members ? contentSections(agent) : null,
       el('section', { class: 'd-section' }, el('h3', {}, 'Links'), el('div', { class: 'links' }, linksOf(agent).map(([label, href]) => el('a', { href, rel: 'noopener', target: '_blank' }, label, el('span', { 'aria-hidden': 'true' }, '↗'))))),
-      siblings.length > 0 ? el('section', { class: 'd-section' }, el('h3', {}, `More from ${agent.from?.name ?? agent.repo}`), el('div', { class: 'related' }, siblings.map(relatedButton))) : null),
+      siblings.length > 0 ? el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, `More from ${agent.from?.name ?? agent.repo}`, repository ? el('button', { class: 'facet-more', type: 'button', onclick: () => openAgent(repository.id) }, `All ${repository.members.length} entries`) : null), el('div', { class: 'related' }, siblings.map(relatedButton))) : null),
   ]
 }
 
 let returnFocus = null
 
 const showDrawer = () => {
-  const agent = byId.get(state.open)
+  const agent = itemOf(state.open)
   const drawer = $('drawer')
 
   if (!agent) {
@@ -1618,7 +1666,7 @@ const showDrawer = () => {
   document.title = `${agent.name} · Awesome Agents`
   askGitHub(agent)
 
-  for (const row of document.querySelectorAll('#rows tr, #grid .card[data-id]')) row.classList.toggle('is-open', row.dataset.id === agent.id)
+  for (const row of document.querySelectorAll('#rows tr, #grid .card[data-id]')) row.classList.toggle('is-open', row.dataset.id === agent.id || row.querySelector('.agent-name')?.dataset.open === agent.id)
 }
 
 const hideDrawer = () => {
@@ -1628,7 +1676,7 @@ const hideDrawer = () => {
   $('scrim').classList.remove('is-in')
   document.body.style.overflow = ''
   document.title = 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
-  for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card.is-open')) row.classList.remove('is-open')
+  for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card[data-id].is-open')) row.classList.remove('is-open')
   setTimeout(() => {
     if (!drawer.classList.contains('is-in')) {
       drawer.hidden = true
@@ -1641,7 +1689,7 @@ const hideDrawer = () => {
 
 function closeDrawer() {
   if (history.state?.drawer) {
-    history.back()
+    history.go(-history.state.drawer)
     return
   }
 
@@ -1692,6 +1740,7 @@ const readUrl = () => {
   }
 
   if (byId.has(params.get('agent'))) state.open = params.get('agent')
+  else if (repositoryOf(params.get('repo'))) state.open = `${REPO_ID}${params.get('repo')}`
   if (VIEWS.includes(params.get('view'))) view = params.get('view')
   $('search').value = state.query
 }
@@ -1782,7 +1831,7 @@ const refreshViews = names => {
 
   renderRows()
 
-  const agent = byId.get(state.open)
+  const agent = itemOf(state.open)
   const drawer = $('drawer')
 
   if (agent && !drawer.hidden && names.includes(agent.repo)) {
@@ -1843,7 +1892,7 @@ async function askGitHub(agent) {
     refreshViews(applyRepo(name, { stars: answer.stargazers_count, forks: answer.forks_count, pushed: answer.pushed_at }) ? [name] : [])
   } catch {}
 
-  if (byId.get(state.open)?.repo === name) badge()?.replaceWith(liveBadge(agent))
+  if (itemOf(state.open)?.repo === name) badge()?.replaceWith(liveBadge(agent))
 }
 
 const setupTheme = () => {
@@ -1976,11 +2025,12 @@ $('rows').addEventListener('click', event => {
   if (link && (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1)) return
 
   const row = event.target.closest('tr[data-id]')
+  const id = row?.dataset.id ?? link?.dataset.open
 
-  if (!row || (event.target.closest('a') && !link)) return
+  if (!id || (event.target.closest('a') && !link)) return
 
   event.preventDefault()
-  openAgent(row.dataset.id)
+  openAgent(id)
 })
 
 $('scrim').addEventListener('click', closeDrawer)
