@@ -75,7 +75,25 @@ for (const [title, group] of byTitle) {
 
 const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
 
-const page = ({ path, title, description, body, data }) => {
+// The same tabs as in app.js, where the plugins of every app share one.
+const PLUGINS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
+const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'framework']
+const isPlugin = id => PLUGINS.some(([plugin]) => plugin === id)
+const countOf = Object.fromEntries(kinds.map(kind => [kind.id, agents.filter(agent => agent.kind === kind.id).length]))
+const pluginCount = PLUGINS.reduce((sum, [id]) => sum + (countOf[id] ?? 0), 0)
+
+const navLink = (css, href, label, count, current) => `<a class="${css}${current ? ' is-current' : ''}" href="${href}"${current ? ' aria-current="true"' : ''}>${escape(label)}<small>${compact.format(count)}</small></a>`
+
+const tabs = (current, root) => `<nav class="page-tabs" aria-label="Types">
+    <div class="tabs-row">${navLink('tab', root, 'All', agents.length, false)}${TABS.map(id => (id === 'plugin'
+      ? navLink('tab', `${root}${pathOfKind(id)}`, 'Plugins', pluginCount, isPlugin(current))
+      : navLink('tab', `${root}${pathOfKind(id)}`, kindOf[id].label, countOf[id], id === current))).join('')}</div>
+  </nav>`
+
+const pluginChips = (current, root) => (isPlugin(current) ? `
+    <nav class="type-sub" aria-label="Plugins for"><span class="type-sub-label">For</span>${PLUGINS.map(([id, label]) => navLink('chip', `${root}${pathOfKind(id)}`, label, countOf[id], id === current)).join('')}</nav>` : '')
+
+const page = ({ path, kind, title, description, body, data }) => {
   const root = rootOf(path)
 
   return `<!doctype html>
@@ -103,13 +121,17 @@ const page = ({ path, title, description, body, data }) => {
   ${data.map(jsonLd).join('\n  ')}
 </head>
 <body>
+  <a class="skip" href="#content">Skip to the content</a>
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="${root}" aria-label="Awesome Agents, home"><img src="${root}favicon.svg" width="24" height="24" alt=""><span>Awesome Agents</span></a>
-      <nav class="top-nav" aria-label="Sections"><a href="${root}">Search all agents</a><a href="${root}#how">How it works</a></nav>
+      <form class="search" role="search" action="${root}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="Search ${whole.format(agents.length)} skills, plugins, MCP servers and agents" aria-label="Search agents" autocomplete="off" spellcheck="false"></form>
+      <nav class="top-nav" aria-label="Sections"><a href="${root}#how">How it works</a><a href="https://github.com/T-AI-Labs/awesome-agents">GitHub</a></nav>
     </div>
   </header>
-  <main class="page">
+  ${tabs(kind.id, root)}
+  <script>{ const tab = document.querySelector('.tab.is-current'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 60 }</script>
+  <main class="page" id="content">
 ${body}
   </main>
   <footer class="bottom">
@@ -187,7 +209,7 @@ const entryPage = agent => {
     ...(repo?.pushed ? { dateModified: repo.pushed } : {}),
   }
 
-  write(path, page({ path, title, description, body, data: [code, crumbs(trail)] }), repo?.pushed)
+  write(path, page({ path, kind, title, description, body, data: [code, crumbs(trail)] }), repo?.pushed)
 }
 
 const listPath = (kind, number) => (number === 1 ? kindPath(kind) : `${kindPath(kind)}page/${number}/`)
@@ -208,7 +230,7 @@ const listPage = (kind, members, number, total) => {
   const title = `${kind.label}: ${whole.format(members.length)} ranked by GitHub stars${number > 1 ? `, page ${number}` : ''} | Awesome Agents`
   const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], ...(number > 1 ? [[`Page ${number}`, path]] : [])]
   const root = rootOf(path)
-  const body = `${crumbLinks(trail, root)}
+  const body = `${crumbLinks(trail, root)}${pluginChips(kind.id, root)}
     <h1>${escape(kind.label)}${number > 1 ? `, page ${number}` : ''}</h1>
     ${number === 1 ? `<p class="page-lede">${escape(kind.description)}</p>` : ''}
     <p class="page-sub">${escape(count)}, ${total > 1 ? `${whole.format(offset + 1)} to ${whole.format(offset + listed.length)} ` : ''}by GitHub stars. Data from ${escape(longDate(generatedAt))}. <a href="${root}?category=${kind.id}">Search and filter all ${escape(count)}</a></p>
@@ -222,7 +244,7 @@ const listPage = (kind, members, number, total) => {
     mainEntity: { '@type': 'ItemList', numberOfItems: members.length, itemListElement: listed.map((agent, index) => ({ '@type': 'ListItem', position: offset + index + 1, url: `${SITE}${agentPath(agent)}`, name: agent.name })) },
   }
 
-  write(path, page({ path, title, description: shorten(`${number > 1 ? `Page ${number} of ${total}: ` : ''}${count}, ranked by GitHub stars. ${kind.description}`, 155), body, data: [list, crumbs(trail)] }), generatedAt)
+  write(path, page({ path, kind, title, description: shorten(`${number > 1 ? `Page ${number} of ${total}: ` : ''}${count}, ranked by GitHub stars. ${kind.description}`, 155), body, data: [list, crumbs(trail)] }), generatedAt)
 }
 
 const kindPage = kind => {
