@@ -1302,7 +1302,8 @@ for (const [asked, answer] of found) {
     created: answer.createdAt,
     pushed: answer.pushedAt,
     archived: answer.isArchived || undefined,
-    homepage: answer.homepageUrl || undefined,
+    // Some repositories name their website without a scheme, which a browser would look up on this site.
+    homepage: answer.homepageUrl ? answer.homepageUrl.replace(/^(?!https?:\/\/)/i, 'https://') : undefined,
     license: answer.licenseInfo?.spdxId && answer.licenseInfo.spdxId !== 'NOASSERTION' ? answer.licenseInfo.spdxId : undefined,
     language: answer.primaryLanguage?.name,
     issues: answer.issues?.totalCount,
