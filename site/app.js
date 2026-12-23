@@ -699,6 +699,32 @@ const facetHead = (id, title, shut, clear) => el('h3', { id: `facet-${id}` },
   }, el('span', { class: 'chevron', 'aria-hidden': 'true' }), title),
   clear ? el('button', { class: 'facet-clear', type: 'button', 'aria-label': `Clear ${title}`, onclick: clear }, 'Clear') : null)
 
+const holderKey = holder => holder.dataset.id ?? holder.dataset.bundle ?? holder.querySelector('[id]')?.id
+const controlsIn = node => [...node.querySelectorAll('a, button, input')]
+const labelOf = control => control.id || (control.querySelector('.facet-label')?.textContent ?? (control.matches('.facet-more') ? 'more' : null))
+
+// Drawing again replaces the button in use, so the same button in the new drawing takes over its focus.
+const keepFocus = draw => {
+  const focused = document.activeElement
+  const area = focused?.closest('#facet-list, #type-tabs, #type-sub, #head, #rows, #grid, #drawer')
+
+  if (!area) return draw()
+
+  const holders = '[data-id], [data-bundle], .facet'
+  const holder = focused.closest(holders)
+  const key = holder && holderKey(holder)
+  const label = labelOf(focused)
+  const index = controlsIn(holder ?? area).indexOf(focused)
+
+  draw()
+
+  const redrawn = holder ? [...area.querySelectorAll(holders)].find(one => holderKey(one) === key) : area
+  const controls = redrawn ? controlsIn(redrawn) : []
+  const next = label ? controls.find(control => labelOf(control) === label) : controls[index]
+
+  next?.focus({ preventScroll: true })
+}
+
 const facetSection = (id, title, items, { radio = false, keepEmpty = false, hint, limit = FACET_LIMIT, clear, active: picked } = {}) => {
   const visible = items.filter(item => item.heading || keepEmpty || item.keep || item.checked || item.count > 0)
 
@@ -817,7 +843,7 @@ const kindFacets = dot => {
   return []
 }
 
-const renderFacets = () => {
+const drawFacets = () => {
   const hostCounts = countBy('host', platformsOf)
   const categoryCounts = countBy('category', agent => agent.category)
   const licenseCounts = countBy('license', agent => agent.licenses)
@@ -828,7 +854,6 @@ const renderFacets = () => {
   const ownCategories = ['orca', 'bot', 'mod'].includes(state.kind)
   // Skills, MCP servers and most other types share one set of platforms, so ticking one would change nothing.
   const hostNarrows = state.host.length > 0 || [...hostCounts].some(([id, count]) => id !== '*' && count < hostCounts.get('*'))
-  const focused = document.activeElement?.closest('.range') ? document.activeElement.id : ''
 
   $('facet-list').replaceChildren(...[
     ...kindFacets(dot),
@@ -854,9 +879,9 @@ const renderFacets = () => {
       label: fact.label, checked: state.privacy.includes(fact.id), count: privacyCounts.get(fact.id), onclick: () => toggle('privacy', fact.id),
     })), { hint: PRIVACY_HINTS[state.kind] }),
   ].filter(Boolean))
-  // Keyboard steps on a range slider rebuild the list, so the slider gets its focus back.
-  if (focused) $(focused)?.focus()
 }
+
+const renderFacets = () => keepFocus(drawFacets)
 
 const tabButton = ({ label, count, current, onclick }) => el('button', {
   class: current ? 'tab is-current' : 'tab',
@@ -892,7 +917,7 @@ const renderAppChips = countOf => {
   }, label, el('small', {}, compact.format(countOf(id))))))
 }
 
-const renderTabs = () => {
+const drawTabs = () => {
   const kindCounts = countBy('kind', agent => agent.kind)
   const countOf = id => kindsIn(id).reduce((sum, kind) => sum + (kindCounts.get(kind) ?? 0), 0)
 
@@ -908,6 +933,8 @@ const renderTabs = () => {
   if (current) row.scrollLeft = Math.min(Math.max(scrolled, current.offsetLeft + current.offsetWidth + 40 - row.clientWidth), current.offsetLeft - 40)
   renderAppChips(countOf)
 }
+
+const renderTabs = () => keepFocus(drawTabs)
 
 const activeFilters = () => [
   state.kind !== 'all' ? { label: kindOf[state.kind].label, clear: () => setKind('all') } : null,
@@ -1239,7 +1266,7 @@ const bundleInstall = item => {
 
     return el('div', { class: 'inst' },
       el('div', {}, el('b', {}, 'Use one of these bots'), el('span', {}, 'Copy the folder of a bot, then in Orca choose New bot → Import from another app… → Another app… and add the folder. OpenClaw reads the same files from its workspace folder. Claude Code takes the SOUL.md: open a bot for the command.')),
-      el('code', {}, clone, miniCopy(clone)))
+      el('code', {}, el('span', {}, clone), miniCopy(clone)))
   }
 
   if (plugin) {
@@ -1247,7 +1274,7 @@ const bundleInstall = item => {
 
     return el('div', { class: 'inst' },
       el('div', {}, el('b', {}, 'Install everything at once'), el('span', {}, `The ${plugin.kind} brings ${plugin.contents?.skills || skills || 'its'} skills into Claude Code`)),
-      installOf(plugin).map(step => el('code', {}, step.command, miniCopy(step.command))))
+      installOf(plugin).map(step => el('code', {}, el('span', {}, step.command), miniCopy(step.command))))
   }
 
   return null
@@ -1300,7 +1327,7 @@ const emptyCard = () => el('div', { class: 'empty card' },
   el('p', {}, 'Try fewer words, another place it runs in, or clear the filters.'),
   el('button', { class: 'button primary', type: 'button', onclick: reset }, 'Clear filters'))
 
-const renderRows = () => {
+const drawRows = () => {
   const items = list.slice(0, shown)
   const table = view !== 'cards'
 
@@ -1332,6 +1359,8 @@ const renderRows = () => {
   $('more').hidden = left <= 0
   $('more').textContent = `Show ${Math.min(PAGE, left)} more of ${whole.format(left)}`
 }
+
+const renderRows = () => keepFocus(drawRows)
 
 const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
 
@@ -1481,7 +1510,7 @@ const orcaSection = agent => {
       agent.orca.capabilities.map(capability => el('li', { class: 'fact note' }, ORCA_CAPABILITIES[capability] ?? capability))))
 }
 
-const stat = (label, value, sub) => el('div', { class: 'stat' }, el('dt', {}, label), el('dd', {}, value ?? '—', sub ? el('small', {}, ` ${sub}`) : null))
+const stat = (label, value, sub) => el('div', { class: 'stat' }, el('dt', {}, label), el('dd', {}, value ?? '—', sub ? [' ', el('small', {}, sub)] : null))
 
 const openAgent = id => {
   state.open = id
@@ -1665,7 +1694,7 @@ const renderDrawer = agent => {
             : agent.kind === 'subagent' ? stat('Model', agent.model || 'inherit')
             : agent.kind === 'skill' ? stat('Files', String(agent.files))
             : isPluginKind(agent.kind) ? stat('Contains', contentsOf(agent) || 'nothing listed')
-            : agent.kind === 'mcp' ? stat('Runs as', agent.runs?.map(run => MCP_RUNS[run] ?? run).join(', ') || null)
+            : agent.kind === 'mcp' ? (agent.runs?.length ? stat('Runs as', agent.runs.map(run => MCP_RUNS[run] ?? run).join(', ')) : null)
             : agent.kind === 'orca' ? stat('Version', agent.orca.version ? `v${agent.orca.version}` : null)
             : agent.kind === 'bot' ? (agent.bot?.template ? stat('Needs', agent.bot.connectors?.join(', ') || 'nothing') : stat('Abilities', String(agent.bot?.skills ?? 0)))
             : agent.downloads && agent.forks >= 0 ? stat('Forks', whole.format(agent.forks)) : null)),
@@ -1878,7 +1907,7 @@ const refreshViews = names => {
   if (agent && !drawer.hidden && names.includes(agent.repo)) {
     const top = drawer.scrollTop
 
-    drawer.replaceChildren(...renderDrawer(agent))
+    keepFocus(() => drawer.replaceChildren(...renderDrawer(agent)))
     drawer.scrollTop = top
   }
 
