@@ -28,12 +28,12 @@ jobs:
     timeout-minutes: 60
     steps:
       # Main as it is now, not the commit that started the run: a run waits for the one before, whose bot commit it builds on.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -68,7 +68,7 @@ jobs:
           PAPERCLIP_HOME: ${{ runner.temp }}/paperclip
         run: npm run companies:check
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: companies
           path: |
@@ -88,17 +88,17 @@ jobs:
       LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' || github.event_name == 'push' }}
     steps:
       # Main as it is now: README.md and data/history.json are written anew in full, so a run built on an older commit conflicts with the bot commit of the run before.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - run: npm ci
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.companies.result == 'success'
         with:
           name: companies
@@ -158,7 +158,7 @@ jobs:
           git pull -q --rebase
           git push
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
@@ -175,4 +175,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
