@@ -136,7 +136,7 @@ ${section('Claude Code plugins', 'Plugin marketplaces. Add one with `/plugin mar
 
 ${section('Claude Code mods', 'Plugins whose hooks module changes Claude Code itself.', tops.mod, seeAll('mod', 'Claude Code mods'))}
 
-${section('Bots', 'SOUL.md folders. In Orca: New bot → Import from another app.', tops.bot, seeAll('bot', 'bots'))}
+${section('Bots', 'SOUL.md folders. In Orca: New bot → Import from another app. In Claude Code: `claude --append-system-prompt-file <folder>/SOUL.md`.', tops.bot, seeAll('bot', 'bots'))}
 
 ${section('AI agents', 'Agents you run yourself, for coding, support, SEO and more.', tops.runtime, seeAll('runtime', 'AI agents'))}
 
