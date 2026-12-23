@@ -19,17 +19,19 @@ const NOT_A_RELEASE = /(^|\/)(tests?|fixtures?|__misc__|samples?|examples?|worke
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-// The code search API allows 10 requests a minute, and in CI it answered the first one with HTTP 429 twice in a row.
-const searchPage = async (page, attempt = 1) => {
+const GIVE_UP_AT = Date.now() + 45 * 60_000
+
+// The code search API allows 10 requests a minute, and in CI it refuses many of them although api() waits as long as GitHub asks.
+const searchPage = async page => {
   await pause(6500)
 
   try {
     return await api(`search/code?q=${encodeURIComponent(QUERY)}&per_page=100&page=${page}`)
   } catch (error) {
-    if (attempt >= 4 || !/HTTP (403|429)/.test(error.message)) throw error
-    await pause(60_000 * attempt)
+    if (Date.now() > GIVE_UP_AT || !/HTTP (403|429)/.test(error.message)) throw error
+    await pause(60_000)
 
-    return searchPage(page, attempt + 1)
+    return searchPage(page)
   }
 }
 

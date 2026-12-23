@@ -234,6 +234,49 @@ console.log('Paperclip adapters on npm')
 
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
 
+const codeSearch = async (label, query, pages, file) => {
+  const found = new Set()
+
+  for (let page = 1; page <= pages; page++) {
+    // The code search API allows 10 requests a minute.
+    await pause(6500)
+
+    let items
+
+    try {
+      items = (await api(`search/code?q=${encodeURIComponent(query)}&per_page=100&page=${page}`))?.items ?? []
+    } catch (error) {
+      warn(`Code search for ${label}: ${error.message}`)
+
+      return { found, refused: true }
+    }
+
+    for (const item of items) if (file.test(item.path)) found.add(item.repository.full_name.toLowerCase())
+    if (items.length < 100) break
+  }
+
+  return { found, refused: false }
+}
+
+const botConfig = readJson('data/bots.json')
+
+// GitHub keeps code searches waiting for minutes, so they run one after the other while the rest is collected.
+// Most mods carry no topic, so their hooks.json, which names the hooks module, finds them.
+const modSearch = codeSearch('mods', '"modules" filename:hooks.json', 5, /(^|\/)hooks\/hooks\.json$/)
+
+const botSearch = modSearch.then(async () => {
+  const repos = new Set()
+
+  for (const query of botConfig.searches) {
+    const { found, refused } = await codeSearch('bots', query, 3, /(^|\/)SOUL\.md$/)
+
+    for (const repo of found) repos.add(repo)
+    if (refused) break
+  }
+
+  return repos
+})
+
 const npmJson = async (url, attempt = 1) => {
   const response = await steadyFetch(url)
 
@@ -491,25 +534,6 @@ for (const topic of modConfig.topics) {
   for (const item of (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${discovery.minStars}`)}&sort=stars&per_page=100`))?.items ?? []) modRepos.add(item.full_name.toLowerCase())
 }
 
-// Most mods carry no topic, so their hooks.json, which names the hooks module, finds them.
-for (let page = 1; page <= 5; page++) {
-  // The code search API allows 10 requests a minute.
-  await pause(6500)
-
-  let items = []
-
-  try {
-    items = (await api(`search/code?q=${encodeURIComponent('"modules" filename:hooks.json')}&per_page=100&page=${page}`))?.items ?? []
-  } catch (error) {
-    warn(`Code search for mods: ${error.message}`)
-  }
-
-  for (const item of items.filter(one => /(^|\/)hooks\/hooks\.json$/.test(one.path))) modRepos.add(item.repository.full_name.toLowerCase())
-  if (items.length < 100) break
-}
-
-for (const repo of modRepos) candidates.add(repo)
-
 for (const topic of discovery.topics) {
   for (let page = 1; page <= 3; page++) {
     // The search API allows 30 requests a minute.
@@ -535,6 +559,9 @@ const searchWord = async (word, add) => {
 
 // Many skill repositories carry no topic, so a skill in their name or description finds them too.
 for (const word of discovery.keywords) await searchWord(word, repo => candidates.add(repo))
+
+for (const repo of (await modSearch).found) modRepos.add(repo)
+for (const repo of modRepos) candidates.add(repo)
 
 // Some plugins only say what they do for Claude. Many agents say that too, so such a repository counts only as a plugin marketplace that is not listed yet.
 const known = new Set([...byRepo.keys(), ...[...candidates].map(repo => repo.toLowerCase())])
@@ -1039,7 +1066,6 @@ for (const catalog of orcaConfig.catalogs) {
 console.log(`  ${orcaPlugins.length} Orca plugins, ${orcaPlugins.filter(plugin => plugin.orca.official).length} of them official`)
 console.log('Bots from SOUL.md folders and the Orca templates')
 
-const botConfig = readJson('data/bots.json')
 const botRepos = new Set(botConfig.extra.map(repo => repo.toLowerCase()))
 const botSkip = new Set(botConfig.skip.map(repo => repo.toLowerCase()))
 const publishedAgents = async () => (await (await steadyFetch('https://t-ai-labs.github.io/awesome-agents/data/agents.json')).json()).agents
@@ -1051,24 +1077,7 @@ try {
   warn(`Published bots: ${error.message}`)
 }
 
-search: for (const query of botConfig.searches) {
-  for (let page = 1; page <= 3; page++) {
-    // The code search API allows 10 requests a minute.
-    await pause(6500)
-
-    let items = []
-
-    try {
-      items = (await api(`search/code?q=${encodeURIComponent(query)}&per_page=100&page=${page}`))?.items ?? []
-    } catch (error) {
-      warn(`Code search for bots: ${error.message}`)
-      break search
-    }
-
-    for (const item of items.filter(one => /(^|\/)SOUL\.md$/.test(one.path))) botRepos.add(item.repository.full_name.toLowerCase())
-    if (items.length < 100) break
-  }
-}
+for (const repo of await botSearch) botRepos.add(repo)
 
 const botInfo = []
 const botList = [...botRepos].filter(repo => !botSkip.has(repo))
@@ -1302,7 +1311,8 @@ for (const [asked, answer] of found) {
     created: answer.createdAt,
     pushed: answer.pushedAt,
     archived: answer.isArchived || undefined,
-    homepage: answer.homepageUrl || undefined,
+    // Some repositories name their website without a scheme, which a browser would look up on this site.
+    homepage: answer.homepageUrl ? answer.homepageUrl.replace(/^(?!https?:\/\/)/i, 'https://') : undefined,
     license: answer.licenseInfo?.spdxId && answer.licenseInfo.spdxId !== 'NOASSERTION' ? answer.licenseInfo.spdxId : undefined,
     language: answer.primaryLanguage?.name,
     issues: answer.issues?.totalCount,

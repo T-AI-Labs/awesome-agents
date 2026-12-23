@@ -39,13 +39,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Find new Paperclip companies on GitHub
-        # A failed search leaves data/companies/found.json as it is, and the known companies are still checked.
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: npm run companies:discover
-
       - name: Install Paperclip
         # 2026.1221.0 does not start: it is installed without its @opentelemetry/api module.
         run: npm install --global paperclipai@2026.1214.0
@@ -71,9 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: companies
-          path: |
-            results/companies-check.json
-            data/companies/found.json
+          path: results/companies-check.json
 
   build:
     needs: companies
@@ -102,7 +93,7 @@ jobs:
         if: needs.companies.result == 'success'
         with:
           name: companies
-          path: .
+          path: results
 
       - name: Read the companies that passed
         if: needs.companies.result == 'success'
@@ -122,11 +113,15 @@ jobs:
           key: mcp-stars-${{ github.run_id }}
           restore-keys: mcp-stars-
 
-      - name: Collect agents
+      - name: Collect agents and find new Paperclip companies on GitHub
         if: env.LIVE_ONLY != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: npm run fetch
+        # GitHub keeps the search for companies waiting for up to an hour, so it runs alongside. The next run tests what it finds, and a failed search leaves data/companies/found.json as it is.
+        run: |
+          (npm run companies:discover || echo "::warning::The search for new Paperclip companies failed") &
+          npm run fetch
+          wait
 
       - name: Assemble the site and the README
         if: env.LIVE_ONLY != 'true'
