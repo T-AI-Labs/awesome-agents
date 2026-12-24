@@ -126,6 +126,7 @@ jobs:
       - name: Assemble the site and the README
         if: env.LIVE_ONLY != 'true'
         run: |
+          npm run describe results/agents.json
           npm run assemble
           npm run pages
           npm run readme
@@ -136,6 +137,7 @@ jobs:
           cp -r site public
           curl -fsSL --retry 3 --create-dirs -o public/data/agents.json https://t-ai-labs.github.io/awesome-agents/data/agents.json
           cp results/companies.json public/data/companies.json
+          npm run describe public/data/agents.json
           npm run pages
 
       - name: Refresh the live numbers
