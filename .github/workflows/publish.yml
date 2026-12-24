@@ -125,6 +125,8 @@ jobs:
 
       - name: Assemble the site and the README
         if: env.LIVE_ONLY != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           npm run describe results/agents.json
           npm run assemble
@@ -133,6 +135,8 @@ jobs:
 
       - name: Take the agents from the published site
         if: env.LIVE_ONLY == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           cp -r site public
           curl -fsSL --retry 3 --create-dirs -o public/data/agents.json https://t-ai-labs.github.io/awesome-agents/data/agents.json
