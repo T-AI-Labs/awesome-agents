@@ -156,8 +156,8 @@ const deriveNumbers = agent => {
   agent.stars = repo?.stars ?? -1
   agent.forks = repo?.forks ?? -1
   agent.issues = repo?.issues ?? -1
-  agent.growthRate = repo?.growth ? repo.growth.gained / repo.growth.days : -1
-  agent.weekRate = repo?.week ? repo.week.gained / repo.week.days : -1
+  agent.monthGain = repo?.growth?.gained ?? ''
+  agent.weekGain = repo?.week?.gained ?? ''
   // Official Orca plugins share one repository, so each release date tells them apart.
   agent.updatedAt = agent.orca?.updated ?? repo?.pushed ?? agent.published?.modified ?? ''
 }
@@ -199,10 +199,10 @@ for (const group of groups.values()) {
 }
 
 const SORTS = {
-  trending: { label: 'Trending this month', hint: 'Fast growers among the popular ones, past month', value: agent => agent.growthRate, descending: true, tiered: true },
-  'trending-week': { label: 'Trending this week', hint: 'Fast growers among the popular ones, past week', value: agent => agent.weekRate, descending: true, tiered: true },
-  popular: { label: 'Popular', hint: 'Top lists first, then stars', compare: (a, b) => a.tier - b.tier || b.stars - a.stars || b.dl - a.dl },
-  growth: { label: 'Fastest growing', hint: 'Most new stars for their size', value: agent => agent.growthRate, descending: true },
+  trending: { label: 'Trending this month', hint: 'Fast growers among the popular ones, past month', value: agent => agent.monthGain, descending: true, tiered: true, signed: true },
+  'trending-week': { label: 'Trending this week', hint: 'Fast growers among the popular ones, past week', value: agent => agent.weekGain, descending: true, tiered: true, signed: true },
+  popular: { label: 'Popular', hint: 'Top lists first, then stars', compare: (a, b) => a.round - b.round || b.stars - a.stars || b.dl - a.dl },
+  growth: { label: 'Fastest growing', hint: 'Most new stars, past month', value: agent => agent.monthGain, descending: true, signed: true },
   stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
   downloads: { label: 'Most downloaded', hint: 'npm and PyPI, last 30 days', value: agent => agent.dl, descending: true },
   clawhub: { label: 'ClawHub downloads', hint: 'All downloads on ClawHub so far', value: agent => agent.clawhub?.downloads ?? -1, descending: true },
@@ -214,7 +214,7 @@ const SORTS = {
   name: { label: 'Name', hint: 'A to Z', value: agent => agent.name.toLowerCase(), descending: false },
 }
 
-const missing = value => value === -1 || value === ''
+const missing = (value, signed) => value === '' || (value === -1 && !signed)
 const TRENDING = ['trending', 'trending-week', 'growth']
 // New stars follow the week only while the list is sorted by this week's trend, and the past month otherwise.
 const weekly = () => state.sort === 'trending-week'
@@ -231,8 +231,8 @@ const sorter = () => {
   return (a, b) => {
     const [left, right] = [sort.value(a), sort.value(b)]
 
-    if (sort.tiered && a.tier !== b.tier) return a.tier - b.tier
-    if (missing(left) !== missing(right)) return missing(left) ? 1 : -1
+    if (sort.tiered && a.round !== b.round) return a.round - b.round
+    if (missing(left, sort.signed) !== missing(right, sort.signed)) return missing(left, sort.signed) ? 1 : -1
 
     return (left < right ? -1 : left > right ? 1 : 0) * direction || b.stars - a.stars || a.name.localeCompare(b.name)
   }
@@ -1339,10 +1339,24 @@ const syncUrl = () => {
   return `${location.pathname}${query ? `?${query}` : ''}`
 }
 
+// A filter can hide the best-known agent of a project, and then the next one that matches takes its place.
+const setRounds = matching => {
+  const seen = new Map()
+
+  for (const agent of matching.toSorted((a, b) => a.tier - b.tier)) {
+    const key = sourceOf(agent)
+
+    agent.round = seen.get(key) ?? 0
+    seen.set(key, agent.round + 1)
+  }
+
+  return matching
+}
+
 const render = () => {
   const filter = filterOf()
 
-  list = agents.filter(agent => matches(agent, filter)).sort(sorter())
+  list = setRounds(agents.filter(agent => matches(agent, filter))).sort(sorter())
   matched = list.length
 
   const compare = sorter()

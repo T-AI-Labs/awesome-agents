@@ -1363,15 +1363,37 @@ for (const repo of wanted.filter(one => !found.has(one))) {
 const bundled = new Set([...skills, ...plugins, ...bots].map(entry => entry.repo))
 const history = existsSync(HISTORY) ? readJson(HISTORY) : {}
 const repos = {}
-const GROWTH_DAYS = 31
+const GROWTH_DAYS = 30
+const dayBefore = age => dayOf(new Date(Date.parse(today) - age * DAY))
 const ageOf = day => Math.round((Date.parse(today) - Date.parse(day)) / DAY)
-const isWeekAgo = day => ageOf(day) >= 5 && ageOf(day) <= 10
 
-const newcomers = [...found.values()].filter(({ nameWithOwner }) => !Object.keys(history[nameWithOwner] ?? {}).some(isWeekAgo))
+const starsAgo = (snapshots, days) => {
+  const known = Object.entries(snapshots).map(([day, stars]) => ({ age: ageOf(day), stars })).sort((a, b) => a.age - b.age)
+  const before = known.find(({ age }) => age >= days)
+  const after = known.findLast(({ age }) => age <= days)
+
+  if (!before || !after) return null
+
+  // Nightly runs skip a day now and then, so a missing day lies on the line between its neighbours.
+  return before === after ? before.stars : Math.round(before.stars + (after.stars - before.stars) * (before.age - days) / (before.age - after.age))
+}
+
+const gainOver = (snapshots, days) => {
+  const stars = starsAgo(snapshots, days)
+
+  return stars === null ? undefined : { gained: snapshots[today] - stars, days, since: dayBefore(days) }
+}
+
+const REST_RESERVE = 1000
+const newcomers = [...found.values()]
+  .filter(({ nameWithOwner }) => !Object.keys(history[nameWithOwner] ?? {}).some(day => ageOf(day) >= GROWTH_DAYS))
+  .sort((a, b) => b.stargazerCount - a.stargazerCount)
 let backfilled = 0
 
-// GitHub counts the stars given each day, so a repository without snapshots of our own gets its last month from there.
+// GitHub counts the stars given each day, so a repository whose snapshots do not reach back a month gets the days before from there.
 await each(newcomers, async ({ nameWithOwner, createdAt, stargazerCount }) => {
+  if (restBudget.remaining !== null && restBudget.remaining < REST_RESERVE) return
+
   let given
 
   try {
@@ -1386,17 +1408,18 @@ await each(newcomers, async ({ nameWithOwner, createdAt, stargazerCount }) => {
   const snapshots = (history[nameWithOwner] ??= {})
   let stars = stargazerCount
 
-  for (let age = 0; age <= GROWTH_DAYS; age++) {
-    const day = dayOf(new Date(Date.parse(today) - age * DAY))
+  for (let age = 1; age <= GROWTH_DAYS; age++) {
+    const day = dayBefore(age)
 
-    stars = day < createdAt.slice(0, 10) ? 0 : Math.max(0, stars - (perDay.get(day) ?? 0))
-    if (age > 0) snapshots[day] ??= stars
+    // Our own count goes first, because GitHub's history leaves out the stars taken back.
+    snapshots[day] ??= day < createdAt.slice(0, 10) ? 0 : Math.max(0, stars - (perDay.get(day) ?? 0))
+    stars = snapshots[day]
   }
 
   backfilled++
-}, 6)
+}, 3)
 
-console.log(`  star history looked up for ${backfilled} of ${newcomers.length} new repositories`)
+console.log(`  star history looked up for ${backfilled} of ${newcomers.length} repositories without a month of snapshots`)
 
 for (const [asked, answer] of found) {
   const key = answer.nameWithOwner
@@ -1404,9 +1427,6 @@ for (const [asked, answer] of found) {
 
   snapshots[today] = answer.stargazerCount
 
-  const then = Object.keys(snapshots).filter(day => ageOf(day) >= 5 && ageOf(day) <= GROWTH_DAYS).sort()[0]
-  // Nightly runs skip a day now and then, so the week counts from the snapshot nearest to seven days ago.
-  const weekAgo = Object.keys(snapshots).filter(isWeekAgo).sort((a, b) => Math.abs(ageOf(a) - 7) - Math.abs(ageOf(b) - 7) || a.localeCompare(b))[0]
   const target = answer.defaultBranchRef?.target
 
   repos[key] = {
@@ -1423,8 +1443,8 @@ for (const [asked, answer] of found) {
     issues: answer.issues?.totalCount,
     topics: answer.repositoryTopics?.nodes.map(node => node.topic.name),
     commits: target ? weeks.map((_, index) => target[`w${index}`]?.totalCount ?? 0) : undefined,
-    growth: then ? { gained: answer.stargazerCount - snapshots[then], days: ageOf(then), since: then } : undefined,
-    week: weekAgo ? { gained: answer.stargazerCount - snapshots[weekAgo], days: ageOf(weekAgo), since: weekAgo } : undefined,
+    growth: gainOver(snapshots, GROWTH_DAYS),
+    week: gainOver(snapshots, 7),
   }
 
   for (const entry of all) if (entry.repo === asked) entry.repo = key
