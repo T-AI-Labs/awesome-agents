@@ -1,6 +1,6 @@
 const ENGLISH = /\b(the|and|of|for|with|that|from|to|an|is|are|on|your|you|by|through|into|it|its|this|when|which|or|as|at|any|all|every|using|without|runs?|use|build|based|in|a|not|no|across|via|between|per)\b/gi
 const UNMISTAKABLE = /\b(the|and|of|for|with|that|from|to|an|is|are|on|your|you|by|through|into|its?|this|when|which|or|in|any|every|using|without|across)\b/i
-const FOREIGN = /\b(und|der|die|das|mit|von|ein|eine|einen|auf|ist|nicht|zur|zum|para|uma|um|em|que|el|los|las|del|una|con|en|es|se|su|sus|y|et|le|la|les|pour|des|une|dans|avec|sur|du|aux|pas|ao|na|nos|nas|dos|das|sob|por|seu|sua|ou|di|il|che|della|dei|gli|nel|dla|jest|oraz|och|med|att|som|yang|dan|untuk|dengan|dari|dalam|bahasa|ke|tidak|ini|ve|bir|ile|da|de|cho|trong|o|e|sem|mais|porque|cada|requer)\b/gi
+const FOREIGN = /\b(und|der|die|das|dem|den|im|aus|nach|oder|mit|von|ein|eine|einen|auf|ist|nicht|zur|zum|para|uma|um|em|que|el|los|las|del|una|con|en|es|se|su|sus|y|et|le|la|les|pour|des|une|dans|avec|sur|du|aux|pas|ao|na|nos|nas|dos|das|sob|por|seu|sua|ou|di|il|che|della|dei|gli|nel|dla|jest|oraz|och|med|att|som|yang|dan|untuk|dengan|dari|dalam|bahasa|ke|tidak|ini|ve|bir|ile|da|de|cho|trong|o|e|sem|mais|porque|cada|requer)\b/gi
 const ACCENTED = /(?<!\p{L})\p{L}*[ãõçñłśżźćęąěščřžýůőűğışđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹßøåæáàâäéèêëíìîïóòôöúùûü]\p{L}*/giu
 const OTHER_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Thai}]/u
 const OTHER = OTHER_SCRIPT.source.slice(1, -1)
@@ -10,7 +10,7 @@ const TRIGGERS = /^((english )?triggers?|keywords?|never|do not|don't|not for|sk
 
 const GARBAGE = /src=|href=|<|badge|^[=)\]}>,;:"“'‘]|\b(npm (i|install)|npx|pip install|git clone)\b/i
 const ASIDE = /^unofficial community plugin\b.*not affiliated|https?:\/\/|discord|follow us|star (us|this)|join (our|us|the)|^(news|update|announcement|note)\b/i
-const NOT_ABOUT = /\?|^(i|we|you|your|my|our|already|why|when|stop|if|since|previously|or|and|but|have|found|this (repo|repository|project)|thanks|welcome|built for|made for)\b|\b(grew into|formerly|deprecated|archived|moved to|no longer|sped up|previous version|fork of)\b/i
+const NOT_ABOUT = /\?|^(i|we|you|your|my|our|already|why|when|stop|if|since|previously|or|and|but|have|found|this (repo|repository|project)|thanks|welcome|built for|made for)\b|^new:|\b(grew into|formerly|deprecated|archived|moved to|no longer|sped up|previous version|fork of|readme)\b/i
 const KIND = { skill: /\bskills?\b/i, orca: /\borca\b/i, plugin: /\bplugins?\b/i, mcp: /\bmcp\b/i, adapter: /\badapter\b/i, mod: /\b(mod|plugin)\b/i }
 const COMMON_NAMES = /^(orca|skills?|agents?|plugins?|server|tools?|claude|code|open|the|with|for)$/i
 
@@ -58,6 +58,11 @@ const englishPart = text => {
   // Without another script in between, the sentences of a foreign text that look English mostly are not.
   if (!OTHER_SCRIPT.test(text)) return ''
 
+  const halves = text.split(' / ')
+  const translation = halves.length === 2 && halves.find(half => !OTHER_SCRIPT.test(half) && !/[。；]/.test(half))
+
+  if (translation && words(translation).length >= 5 && isSurelyEnglish(translation)) return translation
+
   return text
     .replace(/[（(【「][^（()）【】「」]*[）)】」]/g, aside => (OTHER_SCRIPT.test(aside) ? '' : aside))
     .split(PIECES)
@@ -73,10 +78,10 @@ const tidy = markdown => {
   return shorten(kept.charAt(0).toUpperCase() + kept.slice(1))
 }
 
-const speaksOf = (text, { kind, name }) =>
-  KIND[kind]?.test(text) || words(name).some(word => word.length > 3 && !COMMON_NAMES.test(word) && text.toLowerCase().includes(word.toLowerCase().slice(0, Math.max(4, word.length - 2))))
+const names = (text, { name }) => words(name).some(word => word.length > 3 && !COMMON_NAMES.test(word) && text.toLowerCase().includes(word.toLowerCase().slice(0, Math.max(4, word.length - 2))))
+const defines = (text, entry) => names(text.split(' ').slice(0, 3).join(' '), entry) || (/^an? /i.test(text) && KIND[entry.kind]?.test(sentences(text)[0]))
 
-export const readmeText = markdown => {
+export const readmeTexts = markdown => {
   const body = markdown
     .replace(/\r/g, '')
     .replace(/^---\n[\s\S]*?\n---\n/, '')
@@ -84,19 +89,20 @@ export const readmeText = markdown => {
     .replace(/```[\s\S]*?```/g, '\n\n')
     .replace(BLOCK_TAG, '\n\n')
     .replace(/<br[^>]*>/gi, '\n')
+  const texts = []
   let sections = 0
 
   for (const block of body.split(/\n\s*\n/).slice(0, 40)) {
     const lines = block.split('\n').map(line => line.replace(/^\s*>\s?/, '').trim()).filter(Boolean)
 
-    if (lines.some(line => /^#{2,}\s/.test(line)) && ++sections > 3) return ''
+    if (lines.some(line => /^#{2,}\s/.test(line)) && ++sections > 3) break
 
     const text = plain(lines.filter(line => !NOT_PROSE.test(line)).join(' '))
 
-    if (text.length >= 40 && words(text).length >= 7 && !HEADING.test(text) && count(text, /[·•|]/g) <= 2 && isEnglish(text)) return text
+    if (text.length >= 40 && words(text).length >= 7 && !HEADING.test(text) && count(text, /[·•|]/g) <= 2 && isEnglish(text)) texts.push(text)
   }
 
-  return ''
+  return texts
 }
 
 export const englishReadme = markdown => {
@@ -105,20 +111,29 @@ export const englishReadme = markdown => {
   return path && !/zh|cn|ja|ko/i.test(path.split('/').at(-1)) ? path : null
 }
 
+const bareName = name => name.toLowerCase().replace(/[-_.]/g, ' ').replace(/\b(orca|skills?|plugins?|claude|code|agents?|mcp|server|the|for|cc)\b/g, '').replace(/[^\p{L}\d]/gu, '')
+
+export const isNamedAfterRepo = ({ name, repo }) => bareName(name).length >= 4 && bareName(name) === bareName(repo.split('/')[1])
+
+const speaksOf = (text, entry) => KIND[entry.kind]?.test(text) || names(text, entry) || isNamedAfterRepo(entry)
+
 export const needsEnglish = ({ description }) => /^no description/i.test(description) || !isEnglish(description) || words(description).length < 3
 
 // The author's own words come first: held against 160 entries rated by hand, they fit more often than the repository's description on GitHub.
-export const bestEnglish = (entry, github = '', readme = '') => {
+export const bestEnglish = (entry, github = '', readmes = []) => {
   const usable = (text, least) => words(text).length >= least && isSurelyEnglish(text) && !GARBAGE.test(text)
   const own = /^no description/i.test(entry.description) ? '' : tidy(entry.description)
 
   if (usable(own, 5)) return { source: 'own', text: own }
 
   const about = tidy(github)
-  const intro = tidy(readmeText(readme))
 
-  if (usable(about, 5) && speaksOf(about, entry)) return { source: 'github', text: about }
-  if (usable(intro, 7) && !NOT_ABOUT.test(sentences(intro)[0]) && speaksOf(intro, entry)) return { source: 'readme', text: intro }
+  if (usable(about, 7) && speaksOf(about, entry)) return { source: 'github', text: about }
+
+  // Past its first paragraph a README soon turns to news and instructions, so from there on only a definition counts.
+  const intro = readmes.flatMap(readme => readmeTexts(readme).map(tidy).filter((text, index) => usable(text, 7) && !NOT_ABOUT.test(sentences(text)[0]) && (index === 0 ? speaksOf(text, entry) : defines(text, entry))))[0]
+
+  if (intro) return { source: 'readme', text: intro }
   if (usable(about, 3) && speaksOf(about, entry)) return { source: 'github', text: about }
 
   return null
