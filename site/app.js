@@ -756,6 +756,18 @@ const setKind = id => {
   changed()
 }
 
+// One picked type opens its own list with its own filters, several stay together in All.
+const pickKinds = ids => {
+  if (ids.length === 1) setKind(ids[0])
+  else if (state.kind !== 'all') {
+    state.kinds = ids
+    setKind('all')
+  } else {
+    state.kinds = ids
+    changed()
+  }
+}
+
 const openFacets = new Set()
 const shutFacets = new Set(['license', 'lang', 'privacy'])
 const FACET_LIMIT = 6
@@ -822,7 +834,7 @@ const facetSection = (id, title, items, { radio = false, keepEmpty = false, hint
     facetHead(id, title, shut, active ? clear ?? (() => { state[id] = []; changed() }) : null),
     shut ? null : [
       hint ? el('p', { class: 'facet-hint' }, hint) : null,
-      el('div', { class: 'facet-items', role: radio ? 'radiogroup' : 'group', 'aria-labelledby': `facet-${id}` }, listed.map(item => (item.heading ? el('p', { class: 'facet-sub' }, item.heading) : facetItem({ ...item, radio })))),
+      el('div', { class: 'facet-items', role: radio ? 'radiogroup' : 'group', 'aria-labelledby': `facet-${id}` }, listed.map(item => (item.heading ? el('p', { class: 'facet-sub' }, item.heading) : facetItem({ radio, ...item })))),
       visible.length > limit + 2 ? el('button', {
         class: 'facet-more',
         type: 'button',
@@ -897,14 +909,29 @@ const rangeSection = (key, title) => {
 const byCount = (a, b) => (b.count ?? 0) - (a.count ?? 0)
 
 const PICKED_KINDS = [...TAB_KINDS, 'project']
+const PLUGIN_APPS = [['plugins', 'All apps'], ['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
+const pickedKinds = () => (state.kind === 'all' ? state.kinds : [mainKindOf(state.kind).id])
 
-const kindFacets = dot => {
-  if (state.kind === 'all') {
-    const kindCounts = countBy('kinds', agent => mainKindOf(agent.kind).id)
+// Another type drops the filters that only this one has, so its number leaves them out too.
+const countKinds = () => countBy(['kind', 'kinds', ...(state.kind === 'all' ? [] : ['privacy', ...KIND_FILTERS[state.kind] ?? []])], agent => agent.kind)
 
-    return [facetSection('kinds', 'Type', PICKED_KINDS.map(id => ({ label: kindOf[id].label, checked: state.kinds.includes(id), count: kindCounts.get(id), onclick: () => toggle('kinds', id) })).sort(byCount))]
-  }
+const typeFacet = () => {
+  const kindCounts = countKinds()
+  const countOf = id => sum(kindsIn(id).map(kind => kindCounts.get(kind) ?? 0))
+  const picked = pickedKinds()
+  const types = PICKED_KINDS.map(id => ({
+    id, label: kindOf[id].label, checked: picked.includes(id), count: countOf(id), onclick: () => fromTop(() => pickKinds(picked.includes(id) ? picked.filter(one => one !== id) : [...picked, id])),
+  })).sort(byCount)
+  const apps = picked.length === 1 && picked[0] === 'plugins'
+    ? PLUGIN_APPS.map(([id, label]) => ({ label, nested: true, radio: true, checked: state.kind === id, count: countOf(id), onclick: () => fromTop(() => setKind(id)) }))
+    : []
 
+  return facetSection('kinds', 'Type', types.flatMap(type => (type.id === 'plugins' ? [type, ...apps] : [type])), {
+    limit: PICKED_KINDS.length + PLUGIN_APPS.length, clear: () => fromTop(() => pickKinds([])),
+  })
+}
+
+const kindFacets = () => {
   if (state.kind === 'orca') {
     const sourceCounts = countBy('orcaSource', agent => (agent.orca ? (agent.orca.official ? 'official' : 'community') : null))
     const typeCounts = countBy('orcaType', agent => agent.orca?.types)
@@ -947,7 +974,8 @@ const drawFacets = () => {
   const hostNarrows = state.host.length > 0 || [...hostCounts].some(([id, count]) => id !== '*' && count < hostCounts.get('*'))
 
   $('facet-list').replaceChildren(...[
-    ...kindFacets(dot),
+    typeFacet(),
+    ...kindFacets(),
     ownCategories ? null : facetSection('category', 'Category', categories.map(category => ({
       label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
@@ -985,15 +1013,15 @@ const tabButton = ({ label, count, current, onclick }) => el('button', {
 const stickyTop = () => parseFloat(getComputedStyle($('type-tabs')).top)
 const markStuck = () => $('type-tabs').classList.toggle('is-stuck', $('type-tabs').getBoundingClientRect().top <= stickyTop())
 
-const pickTab = id => {
-  setKind(state.kind === id && id !== 'all' ? 'all' : id)
+const fromTop = pick => {
+  pick()
 
   const past = document.querySelector('.hero').getBoundingClientRect().bottom - stickyTop()
 
   if (past < 0) scrollBy({ top: past, behavior: 'instant' })
 }
 
-const PLUGIN_APPS = [['plugins', 'All apps'], ['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
+const pickTab = id => fromTop(() => setKind(state.kind === id && id !== 'all' ? 'all' : id))
 
 const renderAppChips = countOf => {
   const sub = $('type-sub')
@@ -1010,14 +1038,14 @@ const renderAppChips = countOf => {
 }
 
 const drawTabs = () => {
-  // A tab drops the picked categories, so its number leaves them out too.
-  const kindCounts = countBy(['kind', 'kinds'], agent => agent.kind)
+  const kindCounts = countKinds()
+  const picked = pickedKinds()
   const countOf = id => kindsIn(id).reduce((sum, kind) => sum + (kindCounts.get(kind) ?? 0), 0)
 
   const scrolled = $('type-tabs').firstElementChild?.scrollLeft ?? 0
   const row = el('div', { class: 'tabs-row' },
-    tabButton({ label: 'All', count: state.kind === 'all' ? matched : kindCounts.get('*') ?? 0, current: state.kind === 'all', onclick: () => pickTab('all') }),
-    TAB_KINDS.map(id => tabButton({ label: kindOf[id].label, count: countOf(id), current: state.kind === id || kindsIn(id).includes(state.kind), onclick: () => pickTab(id) })))
+    tabButton({ label: 'All', count: kindCounts.get('*') ?? 0, current: picked.length === 0, onclick: () => pickTab('all') }),
+    TAB_KINDS.map(id => tabButton({ label: kindOf[id].label, count: countOf(id), current: picked.includes(id), onclick: () => pickTab(id) })))
 
   $('type-tabs').replaceChildren(row)
 
@@ -1029,9 +1057,11 @@ const drawTabs = () => {
 
 const renderTabs = () => keepFocus(drawTabs)
 
+const hasTab = id => TAB_KINDS.includes(mainKindOf(id).id)
+
 const activeFilters = () => [
-  state.kind !== 'all' ? { label: kindOf[state.kind].label, clear: () => setKind('all') } : null,
-  ...state.kinds.map(id => ({ label: kindOf[id].label, clear: () => toggle('kinds', id) })),
+  state.kind !== 'all' ? { label: kindOf[state.kind].label, tab: hasTab(state.kind), clear: () => setKind('all') } : null,
+  ...state.kinds.map(id => ({ label: kindOf[id].label, tab: hasTab(id), clear: () => pickKinds(state.kinds.filter(one => one !== id)) })),
   ...state.host.map(id => ({ label: PLATFORMS.find(host => host.id === id)?.label ?? id, clear: () => toggle('host', id) })),
   ...state.category.map(id => ({ label: categoryOf[id]?.label ?? id, clear: () => toggle('category', id) })),
   ...RANGE_KEYS.filter(key => !isFullRange(key, state[key])).map(key => ({ label: rangeLabel(key, state[key]), clear: () => { state[key] = fullRange(key); changed() } })),
@@ -1047,10 +1077,11 @@ const activeFilters = () => [
 
 const renderActive = () => {
   const active = activeFilters()
+  const listed = active.filter(filter => !filter.tab)
 
-  $('active').replaceChildren(...active.map(filter => el('button', { class: 'chip', type: 'button', onclick: filter.clear, 'aria-label': `Remove filter ${filter.label}` },
+  $('active').replaceChildren(...listed.map(filter => el('button', { class: 'chip', type: 'button', onclick: filter.clear, 'aria-label': `Remove filter ${filter.label}` },
     filter.label, el('span', { 'aria-hidden': 'true' }, '×'))),
-  ...(active.length > 1 ? [el('button', { class: 'text-button', type: 'button', onclick: reset }, 'Clear all')] : []))
+  ...(listed.length > 0 && active.length > 1 ? [el('button', { class: 'text-button', type: 'button', onclick: reset }, 'Clear all')] : []))
   $('filter-count').textContent = active.length > 0 ? String(active.length) : ''
 }
 
@@ -2005,7 +2036,12 @@ const readUrl = () => {
 
   if (kindId) state.kind = kindId
 
-  if (state.kind === 'all') state.kinds = listOf('kinds', id => PICKED_KINDS.includes(id))
+  if (state.kind === 'all') {
+    const picked = listOf('kinds', id => PICKED_KINDS.includes(id))
+
+    if (picked.length === 1) state.kind = picked[0]
+    else state.kinds = picked
+  }
   state.orcaSource = listOf('orcaSource', id => ORCA_SOURCES.some(source => source.id === id))
   state.orcaType = listOf('orcaType', id => ORCA_TYPES.some(type => type.id === id))
   state.botGroup = listOf('botGroup', group => agents.some(agent => agent.bot?.group === group))

@@ -121,6 +121,18 @@ const filterGroup = (kind, title, key, items, shut = false) => {
 
 const byCount = (a, b) => b.count - a.count
 
+// The current type leads back to all types, as if its tick were taken away.
+const typeGroup = kind => {
+  const link = ({ id, label, count, current, nested }) => `<a${nested ? ' class="is-nested"' : ''} href="{root}${current ? '' : pathOfKind(id)}"${current ? ' aria-current="true" title="Show all types"' : ''}>${escape(label)}<small>${whole.format(count)}</small></a>`
+  const apps = isPlugin(kind.id) ? PLUGINS.map(([id, label]) => ({ id, label, count: countOf[id], current: id === kind.id, nested: true })) : []
+  const types = [...TABS, 'project']
+    .map(id => (id === 'plugin' ? { id, label: 'Plugins', count: pluginCount, current: isPlugin(kind.id) } : { id, label: kindOf[id].label, count: countOf[id], current: id === kind.id }))
+    .filter(type => type.count > 0)
+    .sort(byCount)
+
+  return `<details class="facet" open><summary>Type</summary><div class="facet-items">${types.flatMap(type => (type.id === 'plugin' ? [type, ...apps] : [type])).map(link).join('')}</div></details>`
+}
+
 const filterGroups = kind => {
   const members = agents.filter(agent => agent.kind === kind.id)
   const tally = valuesOf => {
@@ -140,6 +152,7 @@ const filterGroups = kind => {
   const age = member => (updatedOf(member) ? (Date.parse(generatedAt) - Date.parse(updatedOf(member))) / 86_400_000 : Infinity)
 
   return [
+    typeGroup(kind),
     ...(kind.id === 'orca' ? [
       filterGroup(kind, 'Source', 'orcaSource', known(ORCA_SOURCES, member => (member.orca?.official ? 'official' : 'community'))),
       filterGroup(kind, 'Plugin type', 'orcaType', known(ORCA_TYPES, member => member.orca?.types).sort(byCount)),
