@@ -8,7 +8,7 @@ on:
       - data/history.json
   schedule:
     - cron: "41 2 * * *"
-    # Hourly runs and pushes take the entries from the published site and only refresh data/live.json. Start the workflow by hand to collect everything at once.
+    # Hourly runs and pushes take the entries from the published site and add the ones that are new in data/. Hourly runs also refresh data/live.json. Start the workflow by hand to collect everything at once.
     - cron: "17 * * * *"
   workflow_dispatch:
 
@@ -140,11 +140,15 @@ jobs:
         run: |
           cp -r site public
           curl -fsSL --retry 3 --create-dirs -o public/data/agents.json https://t-ai-labs.github.io/awesome-agents/data/agents.json
+          curl -fsSL --retry 3 -o public/data/live.json https://t-ai-labs.github.io/awesome-agents/data/live.json
           cp results/companies.json public/data/companies.json
+          npm run fetch:new || echo "::warning::The new entries could not be collected, the next run tries again"
           npm run describe public/data/agents.json
           npm run pages
 
+      # This takes seven of the eight minutes, so a push keeps the numbers published last and shows its changes at once.
       - name: Refresh the live numbers
+        if: github.event_name != 'push'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run live

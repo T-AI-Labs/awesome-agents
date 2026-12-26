@@ -202,7 +202,7 @@ The most-starred projects from GitHub's top 100 searches for AI Agents, Claude, 
 
 ## How it works
 
-A GitHub Action collects everything again every night and publishes the site. Every hour it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
+A GitHub Action collects everything again every night and publishes the site. A merged suggestion is added within minutes. Every hour it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
 - **Found automatically:** repositories with at least 1,000 stars that hold skills, Claude Code plugins and mods, or MCP servers, repositories with an agent topic and at least 1,000 stars, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, Orca's plugin catalogs, and ClawHub, the skill registry of OpenClaw.
 - **Picked by hand:** well-known AI agents, frameworks, agent tools and subagent collections, in [`data/`](data).
