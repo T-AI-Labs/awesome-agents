@@ -1,3 +1,10 @@
+// Names in the commands come from third-party files. Double quotes work in sh, PowerShell and cmd; a name that would act even inside them gives null.
+export const shellWord = value => {
+  if (/^[\w.:@/-]+$/.test(value)) return value
+
+  return /["`$\\\p{Cc}\p{Cf}]/u.test(value) ? null : `"${value}"`
+}
+
 export const installOf = agent => {
   if (agent.kind === 'bot' && agent.install) {
     const folder = agent.install[0].command.split(' ').at(-1)
@@ -28,9 +35,11 @@ export const installOf = agent => {
   }
 
   if (agent.kind === 'skill') {
-    return [
-      { label: 'Add it to the agents in this project', command: `npx skills add ${agent.repo} --skill ${agent.slug}` },
-      { label: 'Or for all your projects', command: `npx skills add ${agent.repo} --skill ${agent.slug} -g` },
+    const name = shellWord(agent.slug)
+
+    return name === null ? [] : [
+      { label: 'Add it to the agents in this project', command: `npx skills add ${agent.repo} --skill ${name}` },
+      { label: 'Or for all your projects', command: `npx skills add ${agent.repo} --skill ${name} -g` },
     ]
   }
 
