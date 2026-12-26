@@ -2,6 +2,6 @@
   "topics": ["mcp-server", "mcp-servers"],
   "minStars": 1000,
   "perRepo": 30,
-  "extra": ["sipyourdrink-ltd/yople", "leadsets/leadsets-mcp", "mnemoverse/mcp-memory-server", "AL-Global-Org/martllm", "al-global-tech/martllm", "blogmojo/whichprogram-connectors"],
+  "extra": ["sipyourdrink-ltd/yople", "leadsets/leadsets-mcp", "mnemoverse/mcp-memory-server", "AL-Global-Org/martllm", "al-global-tech/martllm", "blogmojo/whichprogram-connectors", "blogmojo/runningcompass-connectors", "blogmojo/gradually-connectors"],
   "skip": ["modelcontextprotocol/registry"]
 }
