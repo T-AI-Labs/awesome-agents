@@ -15,7 +15,12 @@ refreshed every night, filterable by where they run, each with a command ready t
 
 **[Open the site →](https://t-ai-labs.github.io/awesome-agents/)** &nbsp;·&nbsp; [Skills](https://t-ai-labs.github.io/awesome-agents/skills/) &nbsp;·&nbsp; [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/claude-code-plugins/) &nbsp;·&nbsp; [MCP servers](https://t-ai-labs.github.io/awesome-agents/mcp-servers/) &nbsp;·&nbsp; [Runs in Claude Code](https://t-ai-labs.github.io/awesome-agents/?runs=claude-code)
 
-<a href="https://t-ai-labs.github.io/awesome-agents/"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: a headline with the number of entries, type tabs, filters on the left, and a compact ranked list with owner avatars, stars, weekly trending and activity"></a>
+<a href="https://t-ai-labs.github.io/awesome-agents/">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-light.png">
+    <img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: a headline with the number of entries, type tabs, filters on the left, and a compact ranked list with owner avatars, stars, weekly trending and activity">
+  </picture>
+</a>
 
 <sub>If this list saves you a search, <a href="https://github.com/T-AI-Labs/awesome-agents">⭐ star it</a> so others find it too.</sub>
 
