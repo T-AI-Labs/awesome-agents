@@ -547,6 +547,9 @@ const COLUMNS = {
   lang: { label: 'Language', static: true, cls: 'col-lang', cell: agent => el('td', { class: 'lang col-lang', 'data-label': 'Language' }, agent.lang ? [el('span', { class: 'lang-dot', style: `--lang: ${LANGUAGES[agent.lang] ?? 'var(--muted)'}` }), agent.lang] : none()) },
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
   age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
+  license: { label: 'License', static: true, cell: agent => el('td', { class: 'muted col-license', 'data-label': 'License', title: agent.license || undefined }, agent.license || none('No license found')) },
+  topic: { label: 'Topic', static: true, cell: agent => el('td', { class: 'muted col-topic', 'data-label': 'Topic' }, categoryOf[agent.category]?.label ?? agent.category ?? none()) },
+  created: { label: 'Created', sort: 'created', num: true, title: 'Creation of the repository, or the first release on npm', cell: agent => el('td', { class: 'num', 'data-label': 'Created' }, agent.createdAt ? el('span', { title: longDate(agent.createdAt) }, ageOf(agent.createdAt, view === 'compact' ? relativeShort : relative)) : none()) },
   orcaType: { label: 'Type', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Type' }, orcaTypeOf(agent)?.one ?? none()) },
   orcaSource: { label: 'Source', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Source' }, agent.orca?.official ? 'Official' : 'Community') },
 }
@@ -558,18 +561,145 @@ const inText = label => (/^(Claude|ClawHub|Orca|Paperclip)\b/.test(label) ? labe
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const hasSort = (id, kind) => (id === 'downloads' ? kind === 'all' || PACKAGED.has(kind) : id !== 'clawhub' || kind === 'skill')
-const columnsFor = kind => (PACKAGED.has(kind)
-  ? ['rank', 'agent', 'stars', 'growth', 'downloads', 'activity', 'forks', 'lang', 'updated']
+const defaultColumns = kind => (PACKAGED.has(kind)
+  ? ['stars', 'growth', 'downloads', 'activity', 'forks', 'updated']
   : kind === 'orca'
-    ? ['rank', 'agent', 'stars', 'orcaType', 'orcaSource', 'updated']
+    ? ['stars', 'orcaType', 'orcaSource', 'updated']
     : kind === 'all'
-      ? ['rank', 'agent', 'stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'lang', 'updated']
+      ? ['stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'updated']
       : state.sort === 'clawhub'
-        ? ['rank', 'agent', 'clawhub', 'stars', 'growth', 'forks', 'lang', 'updated']
-        : ['rank', 'agent', 'stars', 'growth', 'activity', 'forks', 'issues', 'lang', 'updated'])
+        ? ['clawhub', 'stars', 'growth', 'forks', 'updated']
+        : ['stars', 'growth', 'activity', 'forks', 'issues', 'updated'])
 
-const LINE_COLUMNS = { rank: 'rank', agent: ['line', 'kind'], stars: 'stars', growth: 'growth', downloads: 'downloads', clawhub: 'clawhub', updated: 'age' }
-const lineColumnsFor = kind => columnsFor(kind).flatMap(id => LINE_COLUMNS[id] ?? [])
+const COMPACT_COLUMNS = new Set(['stars', 'growth', 'downloads', 'clawhub', 'updated'])
+const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
+
+const COLUMN_ORDER = ['kind', 'clawhub', 'stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const columnExists = id => (id === 'orcaType' || id === 'orcaSource' ? state.kind === 'orca' : hasSort(id, state.kind))
+
+const savedColumns = name => {
+  try {
+    const { order = [], on = {} } = JSON.parse(remembered(`columns-${name}`)) ?? {}
+
+    return { order: order.filter(id => COLUMN_ORDER.includes(id)), on }
+  } catch {
+    return { order: [], on: {} }
+  }
+}
+// The list and the compact view each keep their own columns. Only what the visitor changed is stored, so the rest follows the defaults of each tab.
+const columnPicks = { list: savedColumns('list'), compact: savedColumns('compact') }
+
+const columnOrder = () => [...columnPicks[view].order, ...COLUMN_ORDER.filter(id => !columnPicks[view].order.includes(id))].filter(columnExists)
+const isShown = id => columnPicks[view].on[id] ?? defaultsNow().includes(id)
+// A narrow window leaves out some default columns, and the menu shows what the table really has.
+const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
+const columnsNow = () => ['rank', view === 'compact' ? 'line' : 'agent', ...columnOrder().filter(isShown).map(id => (view === 'compact' && id === 'updated' ? 'age' : id))]
+const columnIdOf = id => (id === 'age' ? 'updated' : id)
+const columnName = id => (id === 'clawhub' ? 'ClawHub downloads' : COLUMNS[id].label)
+
+const saveColumns = picks => {
+  columnPicks[view] = picks
+  remember(`columns-${view}`, JSON.stringify(picks))
+  renderRows()
+}
+
+const placeColumn = (id, target, after) => {
+  const picks = columnPicks[view]
+  const order = [...picks.order, ...COLUMN_ORDER.filter(one => !picks.order.includes(one))].filter(one => one !== id)
+
+  order.splice(order.indexOf(target) + (after ? 1 : 0), 0, id)
+  saveColumns({ ...picks, order })
+}
+
+const dragToMove = (area, axis, place) => area.addEventListener('pointerdown', down => {
+  const item = down.target.closest('[data-column]')
+
+  if (!item || down.button !== 0) return
+
+  const [at, start, size] = axis === 'x' ? ['clientX', 'left', 'width'] : ['clientY', 'top', 'height']
+  let drop = null
+
+  const clear = () => {
+    for (const one of area.querySelectorAll('.drop-before, .drop-after')) one.classList.remove('drop-before', 'drop-after')
+  }
+
+  const move = event => {
+    if (!drop && Math.abs(event[at] - down[at]) < 5) return
+
+    if (!drop) {
+      area.setPointerCapture(event.pointerId)
+      item.classList.add('is-moving')
+    }
+
+    const items = [...area.querySelectorAll('[data-column]')].filter(one => one.offsetWidth > 0)
+    const next = items.find(one => {
+      const box = one.getBoundingClientRect()
+
+      return event[at] < box[start] + box[size] / 2
+    })
+
+    drop = { target: next ?? items.at(-1), after: !next }
+    clear()
+    if (drop.target !== item) drop.target.classList.add(drop.after ? 'drop-after' : 'drop-before')
+  }
+
+  const end = event => {
+    area.removeEventListener('pointermove', move)
+    area.removeEventListener('pointerup', end)
+    area.removeEventListener('pointercancel', end)
+    clear()
+    item.classList.remove('is-moving')
+    if (!drop) return
+
+    // The click that ends a drag would otherwise sort by the column or hide it.
+    const swallow = click => click.stopPropagation()
+
+    area.addEventListener('click', swallow, { capture: true, once: true })
+    setTimeout(() => area.removeEventListener('click', swallow, { capture: true }))
+    if (event.type === 'pointerup' && drop.target !== item) place(item.dataset.column, drop.target.dataset.column, drop.after)
+  }
+
+  area.addEventListener('pointermove', move)
+  area.addEventListener('pointerup', end)
+  area.addEventListener('pointercancel', end)
+})
+
+let columnsOpen = false
+
+const showColumns = open => {
+  columnsOpen = open
+  renderColumns()
+  if (open) $('columns-pick').querySelector('.column-menu button').focus()
+}
+
+const columnItem = (id, index, ids) => el('div', { class: 'column-item', 'data-column': id },
+  el('span', { class: 'grip', 'aria-hidden': 'true' }),
+  el('button', {
+    class: 'facet-item',
+    type: 'button',
+    role: 'checkbox',
+    'aria-checked': String(isVisible(id)),
+    onclick: () => saveColumns({ ...columnPicks[view], on: { ...columnPicks[view].on, [id]: !isVisible(id) } }),
+  }, el('span', { class: 'tick', 'aria-hidden': 'true' }), el('span', { class: 'facet-label' }, columnName(id))),
+  el('button', { class: 'nudge', type: 'button', 'aria-label': `Move ${columnName(id)} up`, disabled: index === 0, onclick: () => placeColumn(id, ids[index - 1], false) }, '↑'),
+  el('button', { class: 'nudge', type: 'button', 'aria-label': `Move ${columnName(id)} down`, disabled: index === ids.length - 1, onclick: () => placeColumn(id, ids[index + 1], true) }, '↓'))
+
+const renderColumns = () => {
+  const { order, on } = columnPicks[view] ?? { order: [], on: {} }
+
+  $('columns-pick').hidden = view === 'cards'
+  $('columns').setAttribute('aria-expanded', String(columnsOpen))
+  $('columns-pick').querySelector('.column-menu')?.remove()
+  if (!columnsOpen || view === 'cards') return
+
+  const items = el('div', { class: 'column-items' }, columnOrder().map(columnItem))
+
+  dragToMove(items, 'y', placeColumn)
+  $('columns-pick').append(el('div', { class: 'column-menu', role: 'group', 'aria-label': 'Columns' },
+    el('p', { class: 'facet-note' }, 'Tick to show, drag to move.'),
+    items,
+    order.length > 0 || Object.keys(on).length > 0 ? el('button', { class: 'text-button', type: 'button', onclick: () => saveColumns({ order: [], on: {} }) }, 'Reset to default') : null))
+}
 
 // Orca plugins rarely have stars, so a fresh release says more about them than a ranking by stars.
 const UNRANKED = new Set(['orca'])
@@ -588,11 +718,13 @@ const renderHead = columns => {
     const column = COLUMNS[id]
     const classes = [column.num ? 'num' : '', `col-${id}`].filter(Boolean).join(' ')
 
-    if (column.static) return el('th', { scope: 'col', class: `${classes} static` }, column.label)
+    const movable = id === 'rank' || id === 'agent' || id === 'line' ? undefined : columnIdOf(id)
+
+    if (column.static) return el('th', { scope: 'col', class: `${classes} static`, 'data-column': movable }, column.label)
 
     const active = state.sort === column.sort || (TRENDING.includes(state.sort) && column.sort === 'trending')
 
-    return el('th', { scope: 'col', class: classes, title: column.title, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
+    return el('th', { scope: 'col', class: classes, title: column.title, 'data-column': movable, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
       el('button', { type: 'button', onclick: () => sortBy(column.sort) }, column.label, el('span', { class: 'arrow', 'aria-hidden': 'true' }, active ? (state.descending ? '↓' : '↑') : '')))
   }))
 }
@@ -647,18 +779,18 @@ const facetHead = (id, title, shut, clear) => el('h3', { id: `facet-${id}` },
   }, el('span', { class: 'chevron', 'aria-hidden': 'true' }), title),
   clear ? el('button', { class: 'facet-clear', type: 'button', 'aria-label': `Clear ${title}`, onclick: clear }, 'Clear') : null)
 
-const holderKey = holder => holder.dataset.id ?? holder.dataset.bundle ?? holder.querySelector('[id]')?.id
+const holderKey = holder => holder.dataset.id ?? holder.dataset.bundle ?? holder.dataset.column ?? holder.querySelector('[id]')?.id
 const controlsIn = node => [...node.querySelectorAll('a, button, input')]
-const labelOf = control => control.id || (control.querySelector('.facet-label')?.textContent ?? (control.matches('.facet-more') ? 'more' : null))
+const labelOf = control => control.id || (control.querySelector('.facet-label')?.textContent ?? (control.matches('.facet-more') ? control.dataset.all ?? 'more' : null))
 
 // Drawing again replaces the button in use, so the same button in the new drawing takes over its focus.
 const keepFocus = draw => {
   const focused = document.activeElement
-  const area = focused?.closest('#facet-list, #type-tabs, #type-sub, #head, #rows, #grid, #drawer')
+  const area = focused?.closest('#facet-list, #type-tabs, #type-sub, #head, #rows, #grid, #columns-pick, #drawer')
 
   if (!area) return draw()
 
-  const holders = '[data-id], [data-bundle], .facet'
+  const holders = '[data-id], [data-bundle], [data-column], .facet'
   const holder = focused.closest(holders)
   const key = holder && holderKey(holder)
   const label = labelOf(focused)
@@ -1112,7 +1244,7 @@ const bundleKind = item => {
 const BUNDLE_CELLS = { agent: bundleCell, line: bundleLine, kind: bundleKind }
 
 const memberCells = (member, columns) => {
-  if (columns.includes('line')) return [agentLine(member), kindCell(member.kind), el('td', { colspan: columns.length - 3 })]
+  if (columns.includes('line')) return columns.slice(1).map(id => (id === 'line' || id === 'kind' ? COLUMNS[id].cell(member) : el('td')))
 
   const cell = COLUMNS.agent.cell(member)
 
@@ -1353,6 +1485,14 @@ const emptyCard = () => el('div', { class: 'empty card' },
   el('p', {}, 'Try fewer words, another place it runs in, or clear the filters.'),
   el('button', { class: 'button primary', type: 'button', onclick: reset }, 'Clear filters'))
 
+// Only a table that is too wide scrolls on its own, because its header then no longer sticks to the page.
+const fitFrame = () => {
+  const frame = $('frame')
+
+  frame.classList.remove('is-wide')
+  frame.classList.toggle('is-wide', frame.firstElementChild.offsetWidth > frame.clientWidth + 1)
+}
+
 const drawRows = () => {
   const items = list.slice(0, shown)
   const table = view !== 'cards'
@@ -1368,14 +1508,17 @@ const drawRows = () => {
   if (!table) {
     $('grid').replaceChildren(...(items.length > 0 ? items.map(item => (item.members ? bundleCard(item) : agentCard(item))) : [emptyCard()]))
   } else {
-    const columns = view === 'compact' ? lineColumnsFor(state.kind) : columnsFor(state.kind)
+    const columns = columnsNow()
     const rows = items.flatMap((item, index) => (item.members ? bundleRows(item, columns, index) : [agentRow(item, columns, index)]))
 
     renderHead(columns)
     $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
+    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id]).join(' ')
+    fitFrame()
   }
 
   loadedImages.clear()
+  renderColumns()
 
   $('expand').hidden = !items.some(item => item.members)
   $('expand').setAttribute('aria-pressed', String(expandAll))
@@ -2046,8 +2189,25 @@ $('search').addEventListener('input', event => {
 $('sort').addEventListener('click', event => {
   event.stopPropagation()
   sortOpen = !sortOpen
+  if (sortOpen) showColumns(false)
   renderSort()
 })
+
+$('columns').addEventListener('click', () => {
+  sortOpen = false
+  renderSort()
+  showColumns(!columnsOpen)
+})
+// Every change draws the menu again, so the clicked button is gone before the page could see that it was inside.
+$('columns-pick').addEventListener('click', event => event.stopPropagation())
+$('columns-pick').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !columnsOpen) return
+  event.stopPropagation()
+  showColumns(false)
+  $('columns').focus()
+})
+dragToMove($('head'), 'x', placeColumn)
+new ResizeObserver(fitFrame).observe($('results'))
 
 $('reset').addEventListener('click', reset)
 
@@ -2077,6 +2237,7 @@ $('expand').addEventListener('click', () => {
 })
 
 document.addEventListener('click', event => {
+  if (columnsOpen) showColumns(false)
   if (sortOpen && !event.target.closest('.sort-pick')) {
     sortOpen = false
     renderSort()
