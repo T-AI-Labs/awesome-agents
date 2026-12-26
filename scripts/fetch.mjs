@@ -1133,6 +1133,9 @@ const botName = (meta, body, folder) => {
   return name && name.length <= 48 && !GENERIC_SOUL.test(name) && !name.includes('{{') ? name : titleOf(folder)
 }
 
+// Keeps the letters of every script, because a slug of a folder with a Chinese name would be empty.
+const copyNameOf = folder => folder.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'bot'
+
 // Many souls hold only headings, lists and examples, so the first sentence is looked for between those too.
 const soulSummary = body => {
   const prose = body.replace(/<!--[\s\S]*?-->/g, '').replace(/```[\s\S]*?(```|$)/g, '\n').replace(/^(#{1,6}\s|(name|version|emoji|user|agent)\s*:|---).*$/gim, '\n')
@@ -1175,6 +1178,8 @@ const soulBots = (await each(botInfo, async info => {
 
     if (description === '' || ABOUT_OWNER.test(body)) return null
 
+    const source = shellWord(folder === '.' ? repo : `${repo}/${folder}`)
+
     return {
       id: `bot.${slugify(repo.replace('/', '-'))}.${slugify(folder === '.' ? info.name : folder)}`,
       kind: 'bot',
@@ -1192,7 +1197,7 @@ const soulBots = (await each(botInfo, async info => {
       },
       about: `${info.name} ${info.description ?? ''} ${info.topics.nodes.map(node => node.topic.name).join(' ')} ${body}`,
       paperclip: null,
-      install: [{ label: 'Copy the bot folder', command: `npx degit ${repo}${folder === '.' ? '' : `/${folder}`} ${slugify(slug)}` }],
+      install: source === null ? [] : [{ label: 'Copy the bot folder', command: `npx degit ${source} ${copyNameOf(slug)}` }],
     }
   }, 8)
 }, 4)).flat().filter(Boolean)
