@@ -518,7 +518,6 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
 .host i { width: 6px; height: 6px; border-radius: 50%; background: var(--h); }
 
 .growth { color: var(--up); font-weight: 620; }
-.growth small { display: block; color: var(--muted); font-weight: 450; font-size: 11.5px; }
 .none { color: var(--line-strong); }
 .trend-up { color: var(--up); }
 .sub { display: block; color: var(--muted); font-size: 11.5px; font-weight: 450; }
@@ -676,6 +675,10 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
   :where(.dense) .col-forks, :where(.dense) .col-lang { display: none; }
 }
 
+@media (max-width: 1279px) {
+  :where(.dense) .spare { display: none; }
+}
+
 @media (width > 1000px) and (max-width: 1180px) {
   .shop { grid-template-columns: 224px minmax(0, 1fr); gap: 22px; }
   :where(.dense) .col-activity { display: none; }
@@ -814,7 +817,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
 .ranking th:is(.col-agent, .col-line) { min-width: min(260px, 40vw); }
 .ranking td.col-kind { white-space: nowrap; }
 .ranking td:is(.col-license, .col-topic) { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.frame[data-picked~="kind"] .col-kind, .frame[data-picked~="downloads"] .col-downloads, .frame[data-picked~="activity"] .col-activity, .frame[data-picked~="forks"] .col-forks, .frame[data-picked~="issues"] .col-issues, .frame[data-picked~="lang"] .col-lang, .frame[data-picked~="updated"] .col-age { display: table-cell; }
+.frame[data-picked~="kind"] .col-kind, .frame[data-picked~="week"] .col-week, .frame[data-picked~="month"] .col-month, .frame[data-picked~="downloads"] .col-downloads, .frame[data-picked~="activity"] .col-activity, .frame[data-picked~="forks"] .col-forks, .frame[data-picked~="issues"] .col-issues, .frame[data-picked~="lang"] .col-lang, .frame[data-picked~="updated"] .col-age { display: table-cell; }
 .sk { display: block; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .sk-tab { flex: none; width: 92px; height: 18px; margin: 5px 8px; }
@@ -958,7 +961,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
 .lines .ranking td.col-downloads, .lines .ranking td.col-age, .lines .ranking td.col-kind { color: var(--ink-2); }
 .lines .ranking td.col-kind { font-size: 12px; }
 .kind-main { display: none; }
-.lines .growth small, .lines .ranking .sub { display: none; }
+.lines .ranking .sub { display: none; }
 .lines .spark { height: 15px; }
 .lines .ranking tbody tr.member td { padding-top: 3px; padding-bottom: 3px; }
 .lines .ranking tbody tr.member .line { padding-left: 16px; }
@@ -979,7 +982,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
   .kind-exact { display: none; }
   .kind-main { display: inline; }
 }
-@container lines (max-width: 700px) { .col-downloads, .line .flag.soft { display: none; } }
+@container lines (max-width: 700px) { .col-downloads, .spare, .line .flag.soft { display: none; } }
 @container lines (max-width: 520px) {
   .col-kind { display: none; }
   .line { display: block; }

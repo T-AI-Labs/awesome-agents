@@ -89,7 +89,7 @@ const STAR_STEPS = [10, 100, 1000, 10000, 100000, Infinity]
 const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
-  kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
+  kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], gainedMonth: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
   kinds: [], orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], sort: 'trending-week', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
@@ -216,10 +216,7 @@ const SORTS = {
 
 const missing = (value, signed) => value === '' || (value === -1 && !signed)
 const TRENDING = ['trending', 'trending-week', 'growth']
-// New stars follow the week only while the list is sorted by this week's trend, and the past month otherwise.
-const weekly = () => state.sort === 'trending-week'
-const gainOf = agent => (weekly() ? agent.r?.week : agent.r?.growth)
-const periodName = () => (weekly() ? 'this week' : 'this month')
+const byMonth = () => state.sort === 'trending' || state.sort === 'growth'
 
 const sorter = () => {
   const sort = SORTS[state.sort]
@@ -276,6 +273,13 @@ const flagsOf = agent => [
 // Several picks in one filter widen the list, picks in different filters narrow it.
 const anyOf = (chosen, values) => chosen.length === 0 || [].concat(values ?? []).some(value => chosen.includes(value))
 
+const newStars = value => ({
+  steps: GAINED_STEPS,
+  names: GAINED_STEPS.map(step => (step === Infinity ? '∞' : compact.format(step))),
+  presets: [['Any', [0, 4]], ['100+', [1, 4]], ['1K+', [2, 4]], ['10K+', [3, 4]]],
+  value,
+})
+
 const RANGES = {
   stars: {
     steps: STAR_STEPS,
@@ -283,12 +287,8 @@ const RANGES = {
     presets: [['Any', [0, 5]], ['100+', [1, 5]], ['1K+', [2, 5]], ['10K+', [3, 5]], ['100K+', [4, 5]]],
     value: agent => agent.stars,
   },
-  gained: {
-    steps: GAINED_STEPS,
-    names: GAINED_STEPS.map(step => (step === Infinity ? '∞' : compact.format(step))),
-    presets: [['Any', [0, 4]], ['100+', [1, 4]], ['1K+', [2, 4]], ['10K+', [3, 4]]],
-    value: agent => gainOf(agent)?.gained ?? -1,
-  },
+  gained: newStars(agent => agent.r?.week?.gained ?? -1),
+  gainedMonth: newStars(agent => agent.r?.growth?.gained ?? -1),
   updated: {
     steps: UPDATED_STEPS,
     ticks: ['Now', '1d', '1w', '1m', '3m', '1y', '∞'],
@@ -297,6 +297,7 @@ const RANGES = {
     value: agent => (agent.updatedAt ? Math.max(0, daysSince(agent.updatedAt)) : -1),
   },
 }
+const RANGE_KEYS = Object.keys(RANGES)
 const fullRange = key => [0, RANGES[key].steps.length - 1]
 const isFullRange = (key, range) => range[0] === 0 && range[1] === RANGES[key].steps.length - 1
 // Entries below the first step or without a value (not on GitHub, never published) only show while the range is full.
@@ -317,7 +318,7 @@ const rangeLabel = (key, [from, to]) => {
   const last = RANGES[key].steps.length - 1
 
   if (key === 'stars') return to === last ? `${names[from]}+ stars` : `${names[from]}–${names[to]} stars`
-  if (key === 'gained') return `${to === last ? `${names[from]}+` : `${names[from]}–${names[to]}`} new stars ${periodName()}`
+  if (key !== 'updated') return `${to === last ? `${names[from]}+` : `${names[from]}–${names[to]}`} new stars this ${key === 'gained' ? 'week' : 'month'}`
 
   return from === 0 ? `Updated within ${names[to]}` : to === last ? `Updated over ${names[from]} ago` : `Updated ${names[from]}–${names[to]} ago`
 }
@@ -337,9 +338,7 @@ const matches = (agent, filter, skip = []) => {
   if (!skips.includes('license') && !anyOf(filter.license, agent.licenses)) return false
   if (!skips.includes('lang') && !anyOf(filter.lang, agent.lang || null)) return false
   if (!skips.includes('privacy') && filter.privacy.length > 0 && !PRIVACY.some(fact => filter.privacy.includes(fact.id) && fact.test(agent))) return false
-  if (!skips.includes('stars') && !inRange('stars', agent, filter.stars)) return false
-  if (!skips.includes('gained') && !inRange('gained', agent, filter.gained)) return false
-  if (!skips.includes('updated') && !inRange('updated', agent, filter.updated)) return false
+  if (RANGE_KEYS.some(key => !skips.includes(key) && !inRange(key, agent, filter[key]))) return false
 
   return filter.words.every(word => agent.haystack.includes(word))
 }
@@ -461,14 +460,21 @@ const fromLine = agent => {
 
 const downloadChange = downloads => (downloads.previous30 > 0 ? Math.round(((downloads.last30 - downloads.previous30) / downloads.previous30) * 100) : null)
 
-const growthCell = agent => {
-  const growth = gainOf(agent)
+const gainCell = (agent, gain) => {
+  if (!gain) return none(agent.r ? `No star history yet for ${agent.repo}.` : 'Not on GitHub')
 
-  if (!growth) return none(agent.r ? `No star history yet for ${agent.repo}.` : 'Not on GitHub')
-
-  return el('span', { class: 'growth', title: `${whole.format(growth.gained)} stars since ${longDate(growth.since)}` },
-    `${growth.gained >= 0 ? '+' : ''}${compact.format(growth.gained)}`, el('small', {}, `${growth.days} days`))
+  return el('span', { class: 'growth', title: `${whole.format(gain.gained)} stars since ${longDate(gain.since)}` }, `${gain.gained >= 0 ? '+' : ''}${compact.format(gain.gained)}`)
 }
+
+// A narrow table has room for one of the two, so it keeps the one the list is sorted by.
+const spareGain = () => (byMonth() ? 'week' : 'month')
+const gainColumn = (id, sort, days, gainOf) => ({
+  label: `This ${id}`,
+  sort,
+  num: true,
+  title: `Stars gained in the past ${days} days`,
+  cell: agent => el('td', { class: `num col-${id}${id === spareGain() ? ' spare' : ''}`, 'data-label': `This ${id}` }, gainCell(agent, gainOf(agent))),
+})
 
 const nameLink = agent => el('a', { class: 'agent-name', href: `?agent=${encodeURIComponent(agent.id)}`, 'data-open': agent.id }, agent.name)
 
@@ -511,7 +517,8 @@ const COLUMNS = {
     title: 'GitHub stars of the repository. Paperclip agents, subagents, skills and plugins show the stars of the repository they come from.',
     cell: agent => el('td', { class: 'num', 'data-label': 'Stars', 'data-stars': agent.stars >= 0 ? agent.repo : undefined }, agent.stars >= 0 ? el('span', { title: `${whole.format(agent.stars)} stars on ${agent.repo}` }, compact.format(agent.stars)) : none('Not on GitHub')),
   },
-  growth: { label: 'Trending', sort: 'trending', num: true, title: 'Stars gained in the past month, or the past week while sorted by this week', cell: agent => el('td', { class: 'num', 'data-label': 'Trending' }, growthCell(agent)) },
+  week: gainColumn('week', 'trending-week', 7, agent => agent.r?.week),
+  month: gainColumn('month', 'trending', 30, agent => agent.r?.growth),
   downloads: {
     label: 'Downloads',
     sort: 'downloads',
@@ -563,19 +570,19 @@ const inText = label => (/^(Claude|ClawHub|Orca|Paperclip)\b/.test(label) ? labe
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const hasSort = (id, kind) => (id === 'downloads' ? kind === 'all' || PACKAGED.has(kind) : id !== 'clawhub' || kind === 'skill')
 const defaultColumns = kind => (PACKAGED.has(kind)
-  ? ['stars', 'growth', 'downloads', 'activity', 'forks', 'updated']
+  ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated']
   : kind === 'orca'
     ? ['stars', 'orcaType', 'orcaSource', 'updated']
     : kind === 'all'
-      ? ['stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'updated']
+      ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'updated']
       : state.sort === 'clawhub'
-        ? ['clawhub', 'stars', 'growth', 'forks', 'updated']
-        : ['stars', 'growth', 'activity', 'forks', 'issues', 'updated'])
+        ? ['clawhub', 'stars', 'week', 'month', 'forks', 'updated']
+        : ['stars', 'week', 'month', 'activity', 'forks', 'issues', 'updated'])
 
-const COMPACT_COLUMNS = new Set(['stars', 'growth', 'downloads', 'clawhub', 'updated'])
+const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'clawhub', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'clawhub', 'stars', 'growth', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_ORDER = ['kind', 'clawhub', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
 const columnExists = id => (id === 'orcaType' || id === 'orcaSource' ? state.kind === 'orca' : hasSort(id, state.kind))
 
 const savedColumns = name => {
@@ -596,7 +603,8 @@ const isShown = id => columnPicks[view].on[id] ?? defaultsNow().includes(id)
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
 const columnsNow = () => ['rank', view === 'compact' ? 'line' : 'agent', ...columnOrder().filter(isShown).map(id => (view === 'compact' && id === 'updated' ? 'age' : id))]
 const columnIdOf = id => (id === 'age' ? 'updated' : id)
-const columnName = id => (id === 'clawhub' ? 'ClawHub downloads' : COLUMNS[id].label)
+const COLUMN_NAMES = { clawhub: 'ClawHub downloads', week: 'New stars this week', month: 'New stars this month' }
+const columnName = id => COLUMN_NAMES[id] ?? COLUMNS[id].label
 
 const saveColumns = picks => {
   columnPicks[view] = picks
@@ -717,13 +725,13 @@ const sortBy = id => {
 const renderHead = columns => {
   $('head').replaceChildren(...columns.map(id => {
     const column = COLUMNS[id]
-    const classes = [column.num ? 'num' : '', `col-${id}`].filter(Boolean).join(' ')
+    const classes = [column.num ? 'num' : '', `col-${id}`, id === spareGain() ? 'spare' : ''].filter(Boolean).join(' ')
 
     const movable = id === 'rank' || id === 'agent' || id === 'line' ? undefined : columnIdOf(id)
 
     if (column.static) return el('th', { scope: 'col', class: `${classes} static`, 'data-column': movable }, column.label)
 
-    const active = state.sort === column.sort || (TRENDING.includes(state.sort) && column.sort === 'trending')
+    const active = state.sort === column.sort || (id === 'month' && byMonth())
 
     return el('th', { scope: 'col', class: classes, title: column.title, 'data-column': movable, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
       el('button', { type: 'button', onclick: () => sortBy(column.sort) }, column.label, el('span', { class: 'arrow', 'aria-hidden': 'true' }, active ? (state.descending ? '↓' : '↑') : '')))
@@ -950,7 +958,8 @@ const drawFacets = () => {
       label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
     rangeSection('stars', 'Stars'),
-    rangeSection('gained', `New stars ${periodName()}`),
+    rangeSection('gained', 'New stars this week'),
+    rangeSection('gainedMonth', 'New stars this month'),
     !hostNarrows ? null : facetSection('host', 'Platform', [
       ...HOSTS.map(host => ({
         label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
@@ -1031,7 +1040,7 @@ const activeFilters = () => [
   ...state.kinds.map(id => ({ label: kindOf[id].label, clear: () => toggle('kinds', id) })),
   ...state.host.map(id => ({ label: PLATFORMS.find(host => host.id === id)?.label ?? id, clear: () => toggle('host', id) })),
   ...state.category.map(id => ({ label: categoryOf[id]?.label ?? id, clear: () => toggle('category', id) })),
-  ...['stars', 'gained', 'updated'].filter(key => !isFullRange(key, state[key])).map(key => ({ label: rangeLabel(key, state[key]), clear: () => { state[key] = fullRange(key); changed() } })),
+  ...RANGE_KEYS.filter(key => !isFullRange(key, state[key])).map(key => ({ label: rangeLabel(key, state[key]), clear: () => { state[key] = fullRange(key); changed() } })),
   ...state.license.map(id => ({ label: LICENSES.find(license => license.id === id)?.label ?? id, clear: () => toggle('license', id) })),
   ...state.lang.map(lang => ({ label: lang, clear: () => toggle('lang', lang) })),
   ...state.privacy.map(id => ({ label: PRIVACY.find(fact => fact.id === id)?.label ?? id, clear: () => toggle('privacy', id) })),
@@ -1345,9 +1354,9 @@ const starsOf = agent => (agent.stars >= 0
   : null)
 
 const growthOf = agent => {
-  const growth = gainOf(agent)
+  const gain = byMonth() ? agent.r?.growth : agent.r?.week
 
-  return growth?.gained > 0 ? el('span', { class: `up${TRENDING.includes(state.sort) ? ' hl' : ''}`, title: `${whole.format(growth.gained)} stars since ${longDate(growth.since)}` }, `↗ +${compact.format(growth.gained)}`) : null
+  return gain?.gained > 0 ? el('span', { class: `up${TRENDING.includes(state.sort) ? ' hl' : ''}`, title: `${whole.format(gain.gained)} stars since ${longDate(gain.since)}` }, `↗ +${compact.format(gain.gained)}`) : null
 }
 
 // The card shows the number the list is sorted by, so the order explains itself.
@@ -1553,7 +1562,7 @@ const syncUrl = () => {
   if (state.query) params.set('q', state.query)
   if (state.host.length > 0) params.set('runs', state.host.join(','))
   if (state.category.length > 0) params.set('topic', state.category.join(','))
-  for (const key of ['stars', 'gained', 'updated']) {
+  for (const key of RANGE_KEYS) {
     const { steps } = RANGES[key]
     const [from, to] = state[key]
 
@@ -2002,7 +2011,7 @@ const readUrl = () => {
   state.license = listOf('license', id => LICENSES.some(license => license.id === id))
   state.lang = listOf('lang', lang => agents.some(agent => agent.lang === lang))
   state.privacy = listOf('privacy', id => privacyOf(state.kind).some(fact => fact.id === id))
-  for (const key of ['stars', 'gained', 'updated']) {
+  for (const key of RANGE_KEYS) {
     const { steps } = RANGES[key]
     const parts = (params.get(key) ?? '').split('-')
     // Older links held one step: a minimum for stars, a maximum age for updated.
