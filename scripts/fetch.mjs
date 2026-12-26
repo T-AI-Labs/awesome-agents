@@ -4,8 +4,11 @@ import { dirname, posix } from 'node:path'
 import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } from './checks.mjs'
 import { packageUrl } from './companies/lib.mjs'
 import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
+import { slim } from './slim.mjs'
 
 const [outPath = 'results/agents.json', companiesPath = 'results/companies.json'] = process.argv.slice(2)
+// --new only adds the entries that data/ names and the published list lacks, so a merge shows at once; whatever has to be searched for waits for the daily run.
+const onlyNew = process.argv.includes('--new')
 const HISTORY = 'data/history.json'
 const BOTS_FOUND = 'data/bots-found.json'
 const WEEKS = 12
@@ -15,6 +18,29 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const dayOf = date => date.toISOString().slice(0, 10)
 const today = dayOf(new Date())
 const warn = message => console.warn(`  ! ${message}`)
+const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
+const published = onlyNew ? readJson(outPath) : { agents: [], repos: {} }
+const publishedIds = new Set(published.agents.map(agent => agent.id))
+
+const unpublished = async (repos, kinds) => {
+  if (!onlyNew) return repos
+
+  const have = new Set(published.agents.filter(agent => agent.repo && kinds.includes(agent.kind)).map(agent => agent.repo.toLowerCase()))
+  const unseen = [...new Set(repos)].filter(repo => !have.has(repo.toLowerCase()))
+  const infos = await each(unseen, repo => api(`repos/${repo}`).catch(error => warn(error.message)))
+
+  // A renamed repository is published under its new name.
+  return unseen.filter((_, index) => infos[index] && !infos[index].archived && !infos[index].fork && !have.has(infos[index].full_name.toLowerCase()))
+}
+
+const searchRepos = async (query, page = 1) => {
+  if (onlyNew) return []
+
+  // The search API allows 30 requests a minute.
+  await pause(2500)
+
+  return (await api(`search/repositories?q=${encodeURIComponent(query)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+}
 
 const text = value => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const slugify = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -102,7 +128,7 @@ const labelOf = info => (GENERIC_REPO.test(info.name) ? info.nameWithOwner : tit
 
 console.log('Roles from Paperclip companies')
 
-const { companies } = readJson(companiesPath)
+const { companies } = onlyNew ? { companies: [] } : readJson(companiesPath)
 
 const roles = await each(companies.flatMap(company => company.agents.map(agent => ({ company, agent }))), async ({ company, agent }) => {
   const prefix = company.path === '.' ? '' : `${company.path}/`
@@ -150,9 +176,12 @@ const NOT_AN_AGENT = /(^|\/)(readme|claude|contributing|changelog|license|skill|
 const NOT_AGENT_FOLDERS = /(^|\/)(commands|skills|docs?|templates?|examples?|tests?|hooks|\.github)\//i
 
 const subagents = []
-const seenSubagents = new Set()
+const nameKey = ({ name, description }) => `${name.toLowerCase()}|${description.slice(0, 80).toLowerCase()}`
+const seenSubagents = new Set(published.agents.filter(agent => agent.kind === 'subagent').map(nameKey))
+const collections = readJson('data/collections.json')
+const newCollections = await unpublished(collections.map(collection => collection.repo), ['subagent'])
 
-for (const collection of readJson('data/collections.json')) {
+for (const collection of collections.filter(one => newCollections.includes(one.repo))) {
   const info = await api(`repos/${collection.repo}`)
 
   if (info === null || info.archived || !isOpen(info.license?.spdx_id)) {
@@ -197,7 +226,7 @@ for (const collection of readJson('data/collections.json')) {
   let kept = 0
 
   for (const agent of read.filter(Boolean)) {
-    const key = `${agent.name.toLowerCase()}|${agent.description.slice(0, 80).toLowerCase()}`
+    const key = nameKey(agent)
 
     if (seenSubagents.has(key)) continue
 
@@ -211,7 +240,7 @@ for (const collection of readJson('data/collections.json')) {
 
 console.log('Runtimes, frameworks and tools')
 
-const curated = (kind, list) => list.map(entry => ({
+const curated = (kind, list) => list.filter(entry => !publishedIds.has(entry.id)).map(entry => ({
   id: entry.id,
   kind,
   name: entry.name,
@@ -233,10 +262,10 @@ const tools = curated('tool', readJson('data/tools.json'))
 
 console.log('Paperclip adapters on npm')
 
-const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
-
 const codeSearch = async (label, query, pages, file) => {
   const found = new Set()
+
+  if (onlyNew) return found
 
   for (let page = 1; page <= pages; page++) {
     // The code search API allows 10 requests a minute.
@@ -332,7 +361,7 @@ const pypiDownloads = async name => {
   return answer?.data ? downloadsFrom(new Map(answer.data.filter(row => row.category === 'without_mirrors').map(({ date, downloads }) => [date, downloads]))) : null
 }
 
-const searchNpm = async query => (await npmJson(`https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=250`))?.objects.map(object => object.package) ?? []
+const searchNpm = async query => (onlyNew ? [] : (await npmJson(`https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=250`))?.objects.map(object => object.package) ?? [])
 
 const hits = new Map()
 
@@ -411,7 +440,7 @@ console.log(`  ${adapters.length} adapters from ${adapterCandidates.length} cand
 
 console.log('Top 100 rankings from GitHub search')
 
-const rankings = readJson('data/rankings.json')
+const rankings = onlyNew ? [] : readJson('data/rankings.json')
 console.log('AI agents on GitHub')
 
 const agentSearch = readJson('data/agent-search.json')
@@ -427,9 +456,7 @@ const foundAgents = new Map()
 
 for (const topic of agentSearch.topics) {
   for (let page = 1; page <= 10; page++) {
-    await pause(2500)
-
-    const items = (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${agentSearch.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+    const items = await searchRepos(`topic:${topic} stars:>=${agentSearch.minStars}`, page)
 
     for (const item of items) {
       const key = item.full_name.toLowerCase()
@@ -465,7 +492,7 @@ runtimes.push(...foundAgents.values())
 
 const projects = []
 const RANKED = 100
-const byRepo = new Map([...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
+const byRepo = new Map([...published.agents.filter(agent => ['runtime', 'framework', 'tool', 'adapter', 'project'].includes(agent.kind)), ...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
 const roleRepos = new Map(roles.map(role => [role.repo.toLowerCase(), role.from]))
 const collectionRepos = new Set(subagents.map(agent => agent.repo.toLowerCase()))
 
@@ -523,23 +550,18 @@ console.log(`  ${projects.length} projects not listed elsewhere`)
 console.log('Skills, plugins and mods on GitHub')
 
 const discovery = readJson('data/skills.json')
-const candidates = new Set([...discovery.extra, ...projects.map(project => project.repo), ...subagents.map(agent => agent.repo)])
+const candidates = new Set(await unpublished([...discovery.extra, ...projects.map(project => project.repo), ...subagents.map(agent => agent.repo)], ['skill', 'plugin', 'mod']))
 
 const modConfig = readJson('data/mods.json')
 const modRepos = new Set()
 
 for (const topic of modConfig.topics) {
-  await pause(2500)
-
-  for (const item of (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${discovery.minStars}`)}&sort=stars&per_page=100`))?.items ?? []) modRepos.add(item.full_name.toLowerCase())
+  for (const item of await searchRepos(`topic:${topic} stars:>=${discovery.minStars}`)) modRepos.add(item.full_name.toLowerCase())
 }
 
 for (const topic of discovery.topics) {
   for (let page = 1; page <= 3; page++) {
-    // The search API allows 30 requests a minute.
-    await pause(2500)
-
-    const items = (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${discovery.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+    const items = await searchRepos(`topic:${topic} stars:>=${discovery.minStars}`, page)
 
     for (const item of items) candidates.add(item.full_name)
     if (items.length < 100) break
@@ -548,9 +570,7 @@ for (const topic of discovery.topics) {
 
 const searchWord = async (word, add) => {
   for (let page = 1; page <= 10; page++) {
-    await pause(2500)
-
-    const items = (await api(`search/repositories?q=${encodeURIComponent(`${word} in:name,description stars:>=${discovery.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+    const items = await searchRepos(`${word} in:name,description stars:>=${discovery.minStars}`, page)
 
     for (const item of items) add(item.full_name)
     if (items.length < 100) break
@@ -628,7 +648,7 @@ const sources = (await each(sourceInfo.filter(info => !info.isFork && !info.isAr
 }, 8)).filter(Boolean).sort((a, b) => b.stars - a.stars)
 
 const skills = []
-const seenSkills = new Set()
+const seenSkills = new Set(published.agents.filter(agent => agent.kind === 'skill').flatMap(skill => [skill.id, nameKey(skill)]))
 
 for (const source of sources.filter(one => one.skillPaths.length > 0)) {
   // A few files more than are kept, for skills without a name or description.
@@ -666,7 +686,7 @@ for (const source of sources.filter(one => one.skillPaths.length > 0)) {
   let kept = 0
 
   for (const skill of read.filter(Boolean)) {
-    const key = `${skill.name.toLowerCase()}|${skill.description.slice(0, 80).toLowerCase()}`
+    const key = nameKey(skill)
 
     if (kept === discovery.perRepo || seenSkills.has(skill.id) || seenSkills.has(key)) continue
 
@@ -682,7 +702,7 @@ console.log('Skills on ClawHub')
 
 const hubSkills = []
 
-for (let cursor = ''; cursor !== null;) {
+for (let cursor = onlyNew ? null : ''; cursor !== null;) {
   const answer = await npmJson(`https://clawhub.ai/api/v1/skills?sort=downloads&limit=100&nonSuspiciousOnly=true${cursor && `&cursor=${encodeURIComponent(cursor)}`}`)
 
   if (!answer) {
@@ -828,7 +848,9 @@ for (const source of sources.filter(one => one.market)) {
 console.log(`  ${plugins.filter(plugin => plugin.kind === 'plugin').length} plugins and ${plugins.filter(plugin => plugin.kind === 'mod').length} mods from ${new Set(plugins.map(plugin => plugin.repo)).size} marketplaces`)
 const galleryOf = ({ tagline, where, benefits, images, category, access }) => ({ tagline, where, benefits, images, category, access })
 
-for (const mod of modConfig.mods) {
+const publishedMods = new Set(published.agents.filter(agent => agent.kind === 'mod').map(({ repo, plugin }) => `${repo} ${plugin.name}`.toLowerCase()))
+
+for (const mod of modConfig.mods.filter(one => !publishedMods.has(`${one.repo} ${one.name}`.toLowerCase()))) {
   const known = plugins.find(entry => entry.repo.toLowerCase() === mod.repo.toLowerCase() && entry.plugin.name === mod.name)
 
   if (known) {
@@ -860,7 +882,7 @@ for (const mod of modConfig.mods) {
 
 console.log(`  ${modConfig.mods.length} mods picked by hand, each with a preview`)
 
-applyFixes([...skills, ...plugins], readJson('data/checks.json'))
+applyFixes([...skills, ...plugins], readJson('data/checks.json').filter(fix => !publishedIds.has(fix.id)))
 
 console.log('MCP servers from the official registry')
 
@@ -886,13 +908,14 @@ const registrySlice = async (from, to) => {
   }
 }
 
-const listed = (await each(MCP_SLICES.map((from, index) => [from, MCP_SLICES[index + 1]]), ([from, to]) => registrySlice(from, to), 8))
+const mcpExtras = await unpublished(mcpConfig.extra, ['mcp'])
+const listed = (await each(onlyNew && mcpExtras.length === 0 ? [] : MCP_SLICES.map((from, index) => [from, MCP_SLICES[index + 1]]), ([from, to]) => registrySlice(from, to), 8))
   .flat()
   .filter(one => one._meta?.[OFFICIAL]?.status !== 'deprecated')
   .map(one => ({ ...one.server, meta: one._meta?.[OFFICIAL] ?? {} }))
 
 // The registry holds tens of thousands of servers, so only the stars of their repositories decide which are listed.
-const mcpRepos = [...new Set([...listed.map(server => githubRepoOf(server.repository?.url)).filter(Boolean), ...mcpConfig.extra])]
+const mcpRepos = onlyNew ? mcpExtras : [...new Set([...listed.map(server => githubRepoOf(server.repository?.url)).filter(Boolean), ...mcpExtras])]
 const mcpStars = new Map()
 
 // Almost all registry repositories are far below the star bar, so those are looked up only once a week.
@@ -924,8 +947,11 @@ await each(Array.from({ length: Math.ceil(mcpLookups.length / 100) }, (_, index)
 
 const registryRepos = new Set(mcpRepos.map(repo => repo.toLowerCase()))
 
-mkdirSync(dirname(MCP_CACHE), { recursive: true })
-writeFileSync(MCP_CACHE, JSON.stringify(Object.fromEntries(Object.entries(mcpCache).filter(([repo]) => registryRepos.has(repo)))))
+if (!onlyNew) {
+  mkdirSync(dirname(MCP_CACHE), { recursive: true })
+  writeFileSync(MCP_CACHE, JSON.stringify(Object.fromEntries(Object.entries(mcpCache).filter(([repo]) => registryRepos.has(repo)))))
+}
+
 console.log(`  stars looked up for ${mcpLookups.length} of ${mcpRepos.length} repositories`)
 
 const mcpExtra = new Set(mcpConfig.extra.map(repo => repo.toLowerCase()))
@@ -935,9 +961,7 @@ const keepsMcp = info => info && !info.isFork && !info.isArchived && !mcpSkip.ha
 // Servers that are not in the registry yet still show up by their GitHub topic.
 for (const topic of mcpConfig.topics) {
   for (let page = 1; page <= 10; page++) {
-    await pause(2500)
-
-    const items = (await api(`search/repositories?q=${encodeURIComponent(`topic:${topic} stars:>=${mcpConfig.minStars}`)}&sort=stars&per_page=100&page=${page}`))?.items ?? []
+    const items = await searchRepos(`topic:${topic} stars:>=${mcpConfig.minStars}`, page)
 
     for (const item of items) {
       if (!mcpStars.has(item.full_name.toLowerCase())) mcpStars.set(item.full_name.toLowerCase(), { nameWithOwner: item.full_name, name: item.name, description: item.description, stargazerCount: item.stargazers_count, isFork: item.fork, isArchived: item.archived })
@@ -1062,7 +1086,7 @@ const orcaConfig = readJson('data/orca.json')
 const ORCA_CATEGORIES = { themes: 'design', 'terminal-themes': 'design', icons: 'design', games: 'games', 'language-packs': 'general' }
 const orcaPlugins = []
 
-for (const catalog of orcaConfig.catalogs) {
+for (const catalog of onlyNew ? [] : orcaConfig.catalogs) {
   const head = (await api(`repos/${catalog.repo}/commits/HEAD`))?.sha
   let listed = []
 
@@ -1114,11 +1138,11 @@ console.log(`  ${orcaPlugins.length} Orca plugins, ${orcaPlugins.filter(plugin =
 console.log('Bots from SOUL.md folders and the Orca templates')
 
 const handPickedBots = new Set(botConfig.extra.map(repo => repo.toLowerCase()))
-const botRepos = new Set(handPickedBots)
+const botRepos = new Set((await unpublished(botConfig.extra, ['bot'])).map(repo => repo.toLowerCase()))
 const botSkip = new Set(botConfig.skip.map(repo => repo.toLowerCase()))
 
 // GitHub refuses many code searches and answers the same one differently each time, so every repository found once is looked up again.
-for (const repo of [...readJson(BOTS_FOUND), ...await botSearch]) botRepos.add(repo.toLowerCase())
+for (const repo of onlyNew ? [] : [...readJson(BOTS_FOUND), ...await botSearch]) botRepos.add(repo.toLowerCase())
 
 const botInfo = []
 const botList = [...botRepos].filter(repo => !botSkip.has(repo))
@@ -1219,14 +1243,16 @@ const soulBots = (await each(botInfo, async info => {
 
 const foundBots = botInfo.map(info => info.nameWithOwner).filter(repo => !noLongerBots.has(repo) && !handPickedBots.has(repo.toLowerCase()))
 
-writeFileSync(BOTS_FOUND, `[\n${foundBots.sort((a, b) => a.localeCompare(b)).map(repo => `  ${JSON.stringify(repo)}`).join(',\n')}\n]\n`)
+if (!onlyNew) writeFileSync(BOTS_FOUND, `[\n${foundBots.sort((a, b) => a.localeCompare(b)).map(repo => `  ${JSON.stringify(repo)}`).join(',\n')}\n]\n`)
 
 // Many repositories are uploaded copies of a bot collection, so each bot stays only in the most-starred one.
 const botStars = new Map(botInfo.map(info => [info.nameWithOwner, info.stargazerCount]))
 const bestBots = new Map()
+const botKey = bot => `${bot.name}|${bot.description}`.toLowerCase()
+const publishedBots = new Set(published.agents.filter(agent => agent.kind === 'bot').map(botKey))
 
-for (const bot of soulBots) {
-  const key = `${bot.name}|${bot.description}`.toLowerCase()
+for (const bot of soulBots.filter(one => !publishedBots.has(botKey(one)))) {
+  const key = botKey(bot)
   const kept = bestBots.get(key)
 
   if (!kept || botStars.get(bot.repo) > botStars.get(kept.repo)) bestBots.set(key, bot)
@@ -1241,7 +1267,7 @@ for (const bot of bots) if (!handPickedBots.has(bot.repo.toLowerCase()) && new S
 console.log(`  ${soulBots.length - bots.length} copies of the same bot left out`)
 
 const templateRepo = botConfig.orcaTemplates.repo
-const templateHead = (await api(`repos/${templateRepo}/commits/HEAD`))?.sha
+const templateHead = onlyNew ? null : (await api(`repos/${templateRepo}/commits/HEAD`))?.sha
 const templateFiles = templateHead ? (await api(`repos/${templateRepo}/contents/${botConfig.orcaTemplates.folder}?ref=${templateHead}`)) ?? [] : []
 const TEMPLATE = /id: '([a-z0-9-]+)',\s*category: '([a-z-]+)',\s*name: '([^']+)',\s*line:\s*'([^']+)'/g
 const CONNECTORS = { github: 'GitHub', slack: 'Slack', linear: 'Linear', google: 'Google', composio: 'Apps' }
@@ -1272,7 +1298,7 @@ for (const file of templateFiles.filter(one => one.name.endsWith('.ts'))) {
 }
 
 // The templates live in Orca's source rather than a catalog, so a refactor there keeps the last ones that parsed.
-if (templates.length === 0) {
+if (templates.length === 0 && !onlyNew) {
   warn('No Orca bot templates parsed, keeping the published ones')
 
   try {
@@ -1470,7 +1496,7 @@ for (const snapshots of Object.values(history)) {
 
 const sortedHistory = Object.keys(history).sort((a, b) => a.localeCompare(b)).map(repo => `  ${JSON.stringify(repo)}: ${JSON.stringify(Object.fromEntries(Object.entries(history[repo]).sort()))}`)
 
-writeFileSync(HISTORY, `{\n${sortedHistory.join(',\n')}\n}\n`)
+if (!onlyNew) writeFileSync(HISTORY, `{\n${sortedHistory.join(',\n')}\n}\n`)
 
 const HOSTS = [
   ['claude-code', 'anthropics/claude-code', /claude[\s-]?code|\.claude\/|claude-plugin|claude-skills?/i],
@@ -1508,7 +1534,7 @@ for (const entry of all) {
   delete entry.about
 }
 
-const ids = new Set()
+const ids = new Set(publishedIds)
 
 for (const entry of all) {
   let id = entry.id
@@ -1519,10 +1545,22 @@ for (const entry of all) {
   ids.add(id)
 }
 
-mkdirSync(dirname(outPath), { recursive: true })
-writeFileSync(outPath, `${JSON.stringify({ generatedAt: new Date().toISOString(), repos, agents: all })}\n`)
+if (onlyNew) {
+  const listedNow = new Map([...runtimes, ...frameworks, ...tools].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
+  // An entry found on GitHub makes way for the one that is now kept by hand, as in the daily run.
+  const replaced = published.agents.filter(agent => agent.id.startsWith('gh.') && agent.repo && (listedNow.has(agent.repo.toLowerCase()) || extensionRepos.has(agent.repo.toLowerCase())))
 
-const counts = Object.entries(Object.groupBy(all, entry => entry.kind)).map(([kind, list]) => `${list.length} ${kind}s`).join(', ')
+  for (const { repo, ranks } of replaced) if (ranks && listedNow.has(repo.toLowerCase())) listedNow.get(repo.toLowerCase()).ranks = ranks
 
-console.log(`${all.length} agents written to ${outPath}: ${counts}, ${Object.keys(repos).length} repositories`)
+  writeFileSync(outPath, JSON.stringify({ ...published, repos: { ...repos, ...published.repos }, agents: [...published.agents.filter(agent => !replaced.includes(agent)), ...all.map(slim)] }))
+  console.log(`${all.length} new entries added to ${outPath}: ${all.map(entry => entry.id).join(', ') || 'none'}`)
+} else {
+  mkdirSync(dirname(outPath), { recursive: true })
+  writeFileSync(outPath, `${JSON.stringify({ generatedAt: new Date().toISOString(), repos, agents: all })}\n`)
+
+  const counts = Object.entries(Object.groupBy(all, entry => entry.kind)).map(([kind, list]) => `${list.length} ${kind}s`).join(', ')
+
+  console.log(`${all.length} agents written to ${outPath}: ${counts}, ${Object.keys(repos).length} repositories`)
+}
+
 console.log(`GitHub REST requests left this hour: ${restBudget.remaining} of ${restBudget.limit}`)
