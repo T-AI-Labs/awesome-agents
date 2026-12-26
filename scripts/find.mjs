@@ -21,7 +21,7 @@ const shorten = text => {
 }
 
 // Assistants may run these commands, and names in them come from third-party files: one that a shell would read as more than a name is left out.
-const SHELL = /[;&|`$\\\p{Cc}\p{Cf}]/u
+const actsInShell = command => /[`$\\\p{Cc}\p{Cf}]/u.test(command) || /[;&|]/.test(command.replace(/"[^"]*"/g, ''))
 const HAND_PICKED = new Set(['runtime', 'framework', 'tool'])
 const SEQUENCES = new Set(['plugin', 'mod', 'bot'])
 
@@ -29,15 +29,9 @@ const commandsOf = agent => {
   // Their install field holds an npm package to enter in Paperclip, not a command.
   if (agent.kind === 'adapter') return []
 
-  if (agent.kind === 'skill') {
-    if (/["`$\\\p{Cc}\p{Cf}]/u.test(agent.slug)) return []
-
-    return [installOf({ ...agent, slug: /^[\w.:@/-]+$/.test(agent.slug) ? agent.slug : `"${agent.slug}"` })[0].command]
-  }
-
   const commands = installOf(agent).map(step => step.command)
 
-  if (!HAND_PICKED.has(agent.kind) && commands.some(command => SHELL.test(command))) return []
+  if (!HAND_PICKED.has(agent.kind) && commands.some(actsInShell)) return []
 
   return SEQUENCES.has(agent.kind) ? commands : commands.slice(0, 1)
 }

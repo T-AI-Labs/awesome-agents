@@ -5,6 +5,7 @@ import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } fro
 import { packageUrl } from './companies/lib.mjs'
 import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
 import { slim } from './slim.mjs'
+import { shellWord } from '../site/install.js'
 
 const [outPath = 'results/agents.json', companiesPath = 'results/companies.json'] = process.argv.slice(2)
 // --new only adds the entries that data/ names and the published list lacks, so a merge shows at once; whatever has to be searched for waits for the daily run.
@@ -678,10 +679,6 @@ for (const source of sources.filter(one => one.skillPaths.length > 0)) {
       files: source.files.filter(one => one.startsWith(`${folder}/`)).length,
       checks: checksOf({ tracking: trackingIn(content, path) }),
       paperclip: null,
-      install: [
-        { label: 'Add to the agents in this project', command: `npx skills add ${source.repo} --skill ${slug}` },
-        { label: 'Or for all your projects', command: `npx skills add ${source.repo} --skill ${slug} -g` },
-      ],
     }
   }, 24)
 
@@ -937,17 +934,21 @@ const placeholder = name => `<${name.toLowerCase().replace(/_/g, '-')}>`
 const envFlags = variables => (variables ?? []).filter(variable => variable.isRequired).map(variable => `--env ${variable.name}=${placeholder(variable.name)} `).join('')
 const headerFlags = headers => (headers ?? []).filter(header => header.isRequired).map(header => ` --header "${header.name}: ${placeholder(header.name)}"`).join('')
 
+// Publishers write these values themselves, and a shell would act on some characters in them.
+const plainNames = values => (values ?? []).filter(value => value.isRequired).every(value => /^[\w.-]+$/.test(value.name))
+
 const mcpInstall = (server, handle) => {
-  const remote = server.remotes?.find(one => /^https:\/\//.test(one.url) && !/[{}]/.test(one.url))
-  const local = ['npm', 'pypi', 'oci'].map(type => server.packages?.find(pack => pack.registryType === type)).find(Boolean)
+  const remote = server.remotes?.find(one => /^https:\/\//.test(one.url) && !/[{}]/.test(one.url) && shellWord(one.url) !== null && plainNames(one.headers))
+  const local = ['npm', 'pypi', 'oci'].map(type => server.packages?.find(pack => pack.registryType === type && shellWord(pack.identifier) !== null && plainNames(pack.environmentVariables))).find(Boolean)
   const steps = []
 
-  if (remote) steps.push({ label: 'Connect Claude Code to the hosted server', command: `claude mcp add --transport ${remote.type === 'sse' ? 'sse' : 'http'} ${handle} ${remote.url}${headerFlags(remote.headers)}` })
+  if (remote) steps.push({ label: 'Connect Claude Code to the hosted server', command: `claude mcp add --transport ${remote.type === 'sse' ? 'sse' : 'http'} ${handle} ${shellWord(remote.url)}${headerFlags(remote.headers)}` })
 
   if (local) {
-    const run = local.registryType === 'npm' ? `npx -y ${local.identifier}`
-      : local.registryType === 'pypi' ? `uvx ${local.identifier}`
-      : `docker run -i --rm ${(local.environmentVariables ?? []).filter(variable => variable.isRequired).map(variable => `-e ${variable.name} `).join('')}${local.identifier}`
+    const name = shellWord(local.identifier)
+    const run = local.registryType === 'npm' ? `npx -y ${name}`
+      : local.registryType === 'pypi' ? `uvx ${name}`
+      : `docker run -i --rm ${(local.environmentVariables ?? []).filter(variable => variable.isRequired).map(variable => `-e ${variable.name} `).join('')}${name}`
 
     steps.push({ label: remote ? 'Or run it on your machine' : 'Add it to Claude Code', command: `claude mcp add ${envFlags(local.environmentVariables)}--transport stdio ${handle} -- ${run}` })
   }
