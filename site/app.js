@@ -90,7 +90,7 @@ const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
   kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
-  orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], sort: 'trending-week', descending: true,
+  kinds: [], orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], sort: 'trending-week', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
@@ -326,6 +326,7 @@ const matches = (agent, filter, skip = []) => {
   const skips = [].concat(skip)
 
   if (!skips.includes('kind') && filter.kind !== 'all' && !kindsIn(filter.kind).includes(agent.kind)) return false
+  if (!skips.includes('kinds') && filter.kinds.length > 0 && !filter.kinds.includes(mainKindOf(agent.kind).id)) return false
   if (!skips.includes('orcaSource') && filter.orcaSource.length > 0 && !(agent.orca && filter.orcaSource.includes(agent.orca.official ? 'official' : 'community'))) return false
   if (!skips.includes('orcaType') && filter.orcaType.length > 0 && !anyOf(filter.orcaType, agent.orca?.types)) return false
   if (!skips.includes('botGroup') && filter.botGroup.length > 0 && !anyOf(filter.botGroup, agent.bot?.group)) return false
@@ -739,7 +740,7 @@ const toggle = (key, id) => {
   changed()
 }
 
-const KIND_FILTERS = { orca: ['orcaSource', 'orcaType'], bot: ['botGroup'], mod: ['modCategory', 'modWhere'] }
+const KIND_FILTERS = { all: ['kinds'], orca: ['orcaSource', 'orcaType'], bot: ['botGroup'], mod: ['modCategory', 'modWhere'] }
 
 const setKind = id => {
   state.kind = id
@@ -893,7 +894,15 @@ const rangeSection = (key, title) => {
 
 const byCount = (a, b) => (b.count ?? 0) - (a.count ?? 0)
 
+const PICKED_KINDS = [...TAB_KINDS, 'project']
+
 const kindFacets = dot => {
+  if (state.kind === 'all') {
+    const kindCounts = countBy('kinds', agent => mainKindOf(agent.kind).id)
+
+    return [facetSection('kinds', 'Category', PICKED_KINDS.map(id => ({ label: kindOf[id].label, checked: state.kinds.includes(id), count: kindCounts.get(id), onclick: () => toggle('kinds', id) })).sort(byCount))]
+  }
+
   if (state.kind === 'orca') {
     const sourceCounts = countBy('orcaSource', agent => (agent.orca ? (agent.orca.official ? 'official' : 'community') : null))
     const typeCounts = countBy('orcaType', agent => agent.orca?.types)
@@ -998,12 +1007,13 @@ const renderAppChips = countOf => {
 }
 
 const drawTabs = () => {
-  const kindCounts = countBy('kind', agent => agent.kind)
+  // A tab drops the picked categories, so its number leaves them out too.
+  const kindCounts = countBy(['kind', 'kinds'], agent => agent.kind)
   const countOf = id => kindsIn(id).reduce((sum, kind) => sum + (kindCounts.get(kind) ?? 0), 0)
 
   const scrolled = $('type-tabs').firstElementChild?.scrollLeft ?? 0
   const row = el('div', { class: 'tabs-row' },
-    tabButton({ label: 'All', count: kindCounts.get('*'), current: state.kind === 'all', onclick: () => pickTab('all') }),
+    tabButton({ label: 'All', count: state.kind === 'all' ? matched : kindCounts.get('*') ?? 0, current: state.kind === 'all', onclick: () => pickTab('all') }),
     TAB_KINDS.map(id => tabButton({ label: kindOf[id].label, count: countOf(id), current: state.kind === id || kindsIn(id).includes(state.kind), onclick: () => pickTab(id) })))
 
   $('type-tabs').replaceChildren(row)
@@ -1018,6 +1028,7 @@ const renderTabs = () => keepFocus(drawTabs)
 
 const activeFilters = () => [
   state.kind !== 'all' ? { label: kindOf[state.kind].label, clear: () => setKind('all') } : null,
+  ...state.kinds.map(id => ({ label: kindOf[id].label, clear: () => toggle('kinds', id) })),
   ...state.host.map(id => ({ label: PLATFORMS.find(host => host.id === id)?.label ?? id, clear: () => toggle('host', id) })),
   ...state.category.map(id => ({ label: categoryOf[id]?.label ?? id, clear: () => toggle('category', id) })),
   ...['stars', 'gained', 'updated'].filter(key => !isFullRange(key, state[key])).map(key => ({ label: rangeLabel(key, state[key]), clear: () => { state[key] = fullRange(key); changed() } })),
@@ -1217,7 +1228,7 @@ const bundleCell = item => {
 }
 
 const mostCommonKind = ({ lead, main, members }) => {
-  if (main) return { kind: main.kind, count: 1 }
+  if (members.includes(main)) return { kind: main.kind, count: 1 }
 
   const countOf = kind => members.filter(member => member.kind === kind).length
   const kind = kinds.reduce((most, { id }) => (countOf(id) > countOf(most) ? id : most), lead.kind)
@@ -1533,7 +1544,7 @@ const drawRows = () => {
 
 const renderRows = () => keepFocus(drawRows)
 
-const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
+const URL_LISTS = ['kinds', 'orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
 
 const syncUrl = () => {
   const params = new URLSearchParams()
@@ -1978,6 +1989,7 @@ const readUrl = () => {
 
   if (kindId) state.kind = kindId
 
+  if (state.kind === 'all') state.kinds = listOf('kinds', id => PICKED_KINDS.includes(id))
   state.orcaSource = listOf('orcaSource', id => ORCA_SOURCES.some(source => source.id === id))
   state.orcaType = listOf('orcaType', id => ORCA_TYPES.some(type => type.id === id))
   state.botGroup = listOf('botGroup', group => agents.some(agent => agent.bot?.group === group))
