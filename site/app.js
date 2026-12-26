@@ -585,7 +585,8 @@ const savedColumns = name => {
 const columnPicks = { list: savedColumns('list'), compact: savedColumns('compact') }
 
 const columnOrder = () => [...columnPicks[view].order, ...COLUMN_ORDER.filter(id => !columnPicks[view].order.includes(id))].filter(columnExists)
-const isShown = id => columnPicks[view].on[id] ?? defaultsNow().includes(id)
+const sortedColumn = () => (byMonth() ? 'month' : COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort))
+const isShown = id => columnPicks[view].on[id] ?? (defaultsNow().includes(id) || id === sortedColumn())
 // A narrow window leaves out some default columns, and the menu shows what the table really has.
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
 const columnsNow = () => ['rank', view === 'compact' ? 'line' : 'agent', ...columnOrder().filter(isShown).map(id => (view === 'compact' && id === 'updated' ? 'age' : id))]
@@ -597,6 +598,14 @@ const saveColumns = picks => {
   columnPicks[view] = picks
   remember(`columns-${view}`, JSON.stringify(picks))
   renderRows()
+}
+
+const unhideColumn = id => {
+  for (const [name, picks] of Object.entries(columnPicks)) {
+    if (picks.on[id] !== false) continue
+    delete picks.on[id]
+    remember(`columns-${name}`, JSON.stringify(picks))
+  }
 }
 
 const placeColumn = (id, target, after) => {
@@ -1051,6 +1060,7 @@ let sortOpen = false
 
 const pickSort = id => {
   state.sort = id
+  unhideColumn(sortedColumn())
   state.descending = Boolean(SORTS[id].descending ?? true)
   sortOpen = false
   shown = PAGE
@@ -1300,10 +1310,16 @@ const treeRows = (item, columns) => {
   })
 }
 
-const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index)))
+const markSorted = (id, cell) => {
+  if (columnIdOf(id) === sortedColumn()) cell.classList.add('sorted')
+
+  return cell
+}
+
+const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => markSorted(id, COLUMNS[id].cell(agent, index))))
 
 const bundleRows = (item, columns, index) => {
-  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === bundleTarget(item) ? ' is-open' : ''}` }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
+  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === bundleTarget(item) ? ' is-open' : ''}` }, columns.map(id => markSorted(id, BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index))))
 
   if (!isExpanded(item)) return [head]
   if (state.kind === 'all') return [head, ...treeRows(item, columns)]
@@ -1522,7 +1538,8 @@ const drawRows = () => {
 
     renderHead(columns)
     $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
-    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id]).join(' ')
+    $('frame').dataset.sorted = sortedColumn() ?? ''
+    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id] || (id === sortedColumn() && isShown(id))).join(' ')
     fitFrame()
   }
 
@@ -1832,9 +1849,15 @@ const relatedButton = agent => el('button', { type: 'button', onclick: () => ope
   el('span', {}, el('b', {}, agent.name), el('span', {}, agent.title || agent.description)),
   el('em', {}, agent.stars >= 0 ? `★ ${compact.format(agent.stars)}` : agent.dl >= 0 ? `${compact.format(agent.dl)}/mo` : ''))
 
+const zipOf = repo => `https://github.com/${repo}/archive/HEAD.zip`
+const linkTo = ([label, href]) => (href.endsWith('/archive/HEAD.zip')
+  ? el('a', { href, title: 'The whole repository as a ZIP file from GitHub' }, label, el('span', { 'aria-hidden': 'true' }, '↓'))
+  : el('a', { href, rel: 'noopener', target: '_blank' }, label, el('span', { 'aria-hidden': 'true' }, '↗')))
+
 const linksOf = agent => [
   agent.file ? ['Source file', agent.file] : null,
   agent.repo ? ['Repository', `https://github.com/${agent.repo}`] : null,
+  agent.repo ? ['Download ZIP', zipOf(agent.repo)] : null,
   agent.kind === 'role' ? ['Company', agent.from.url] : null,
   agent.orca ? ['orca.dev', agent.orca.page] : null,
   agent.packages?.npm ? ['npm', `https://www.npmjs.com/package/${agent.packages.npm}`] : null,
@@ -1900,7 +1923,7 @@ const renderDrawer = agent => {
           repo?.commits ? barChart('Commits per week', repo.commits, `${whole.format(agent.activity)} commits`, shortDate(weeksAgo)) : null,
           agent.downloads ? barChart(`Downloads per week on ${agent.downloads.registry}`, agent.downloads.weekly, `${compact.format(sum(agent.downloads.weekly))} total`, shortDate(weeksAgo)) : null)) : null,
       inside ? contentSections({ members: inside }) : null,
-      el('section', { class: 'd-section' }, el('h3', {}, 'Links'), el('div', { class: 'links' }, linksOf(agent).map(([label, href]) => el('a', { href, rel: 'noopener', target: '_blank' }, label, el('span', { 'aria-hidden': 'true' }, '↗'))))),
+      el('section', { class: 'd-section' }, el('h3', {}, 'Links'), el('div', { class: 'links' }, linksOf(agent).map(linkTo))),
       siblings.length > 0 && !inside ? el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, `More from ${agent.from?.name ?? agent.repo}`, repository ? el('button', { class: 'facet-more', type: 'button', onclick: () => openAgent(repository.id) }, `All ${repository.members.length} entries`) : null), el('div', { class: 'related' }, siblings.map(relatedButton))) : null),
   ]
 }

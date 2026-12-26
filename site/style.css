@@ -761,8 +761,15 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
   :where(.dense) .ranking td { border: 0; padding: 0; }
   :where(.dense) .ranking td.cell-agent { flex: 1 1 0; min-width: 0; padding: 7px 8px 7px 12px; }
   :where(.dense) .ranking td.rank { display: none; }
-  :where(.dense) .ranking td.num:not([data-label="Stars"]), :where(.dense) .ranking td.lang { display: none; }
-  :where(.dense) .ranking td.num[data-label="Stars"] { padding: 0 38px 0 0; font-size: 12.5px; }
+  :where(.dense) .ranking td.num:not([data-label="Stars"], .sorted), :where(.dense) .ranking td.lang { display: none; }
+  :where(.dense) .ranking tbody tr:has(> td.num) { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-right: 38px; }
+  :where(.dense) .ranking tbody tr:has(> td.num) td.cell-agent { grid-area: 1 / 1 / 3; }
+  :where(.dense) .ranking td.num { grid-column: 2; font-size: 12.5px; }
+  :where(.dense) .ranking tr:has(> td.sorted:not([data-label="Stars"])) td[data-label="Stars"] { grid-row: 1; align-self: end; }
+  :where(.dense) .ranking td.num.sorted:not([data-label="Stars"]) { display: block; grid-row: 2; align-self: start; font-size: 11.5px; }
+  :where(.dense) .ranking td.sorted .sub { display: none; }
+  :where(.dense) .ranking td.sorted svg { width: auto; height: 13px; }
+  :where(.dense) .ranking td.sorted:is(.col-forks, .col-issues, .col-downloads)::after { content: " " attr(data-label); text-transform: lowercase; color: var(--muted); }
   :where(.dense) .ranking td.num[data-label="Stars"]::before { content: "★"; margin-right: 4px; font-size: 11px; color: var(--muted); }
   :where(.dense) .ranking td:is(.col-kind, .col-license, .col-topic) { display: none; }
   :where(.dense) .ranking td.empty { flex: 1 1 100%; }
@@ -817,6 +824,18 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 24px; }
 .ranking th:is(.col-agent, .col-line) { min-width: min(260px, 40vw); }
 .ranking td.col-kind { white-space: nowrap; }
 .ranking td:is(.col-license, .col-topic) { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1400px) {
+  .dense:is([data-sorted="forks"], [data-sorted="issues"], [data-sorted="created"]) .spare { display: none; }
+}
+@media (max-width: 920px) {
+  .dense:is([data-sorted="forks"], [data-sorted="issues"], [data-sorted="created"], [data-sorted="activity"]) .col-week { display: none; }
+}
+@container lines (max-width: 900px) {
+  .lines:is([data-sorted="forks"], [data-sorted="issues"], [data-sorted="created"], [data-sorted="activity"]) .spare { display: none; }
+}
+@container lines (max-width: 520px) {
+  .lines:is([data-sorted="forks"], [data-sorted="issues"], [data-sorted="created"], [data-sorted="activity"], [data-sorted="downloads"], [data-sorted="updated"]) .col-week { display: none; }
+}
 .frame[data-picked~="kind"] .col-kind, .frame[data-picked~="week"] .col-week, .frame[data-picked~="month"] .col-month, .frame[data-picked~="downloads"] .col-downloads, .frame[data-picked~="activity"] .col-activity, .frame[data-picked~="forks"] .col-forks, .frame[data-picked~="issues"] .col-issues, .frame[data-picked~="lang"] .col-lang, .frame[data-picked~="updated"] .col-age { display: table-cell; }
 .sk { display: block; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }

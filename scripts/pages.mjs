@@ -259,6 +259,7 @@ const entryPage = agent => {
   const siblings = (byRepo.get(agent.repo) ?? []).filter(one => one.id !== agent.id).sort(byStars).slice(0, 12)
   const links = [
     agent.file ? ['Source', agent.file] : agent.repo ? ['Source', `https://github.com/${agent.repo}`] : null,
+    agent.repo ? ['Download ZIP', `https://github.com/${agent.repo}/archive/HEAD.zip`] : null,
     homepage ? ['Website', homepage] : null,
   ].filter(Boolean)
   const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], [agent.name, path]]
