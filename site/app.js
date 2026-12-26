@@ -504,7 +504,7 @@ const COLUMNS = {
             state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill' }, kindOf[agent.kind].one) : null,
             flagsOf(agent)),
           el('div', { class: 'agent-from' }, fromLine(agent)),
-          el('p', { class: 'agent-desc' }, agent.description),
+          el('p', { class: 'agent-desc', title: agent.description }, agent.description),
           agent.worksWith?.length ? el('div', { class: 'hosts' }, agent.worksWith.map(hostChip)) : null))),
   },
   line: { label: 'Agent', sort: 'name', cell: agentLine },
@@ -560,13 +560,9 @@ const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : labe
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const hasSort = (id, kind) => id !== 'downloads' || kind === 'all' || PACKAGED.has(kind)
-const defaultColumns = kind => (PACKAGED.has(kind)
-  ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated']
-  : kind === 'orca'
-    ? ['stars', 'orcaType', 'orcaSource', 'updated']
-    : kind === 'all'
-      ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'updated']
-      : ['stars', 'week', 'month', 'activity', 'forks', 'issues', 'updated'])
+const defaultColumns = kind => (kind === 'orca'
+  ? ['stars', 'orcaType', 'orcaSource', 'updated']
+  : ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated'].filter(id => hasSort(id, kind)))
 
 const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
@@ -1110,6 +1106,7 @@ let list = []
 let matched = 0
 const flipped = new Set()
 let expandAll = remembered('expand-all') === '1'
+let fullText = remembered('full-text') === '1'
 
 // Stars belong to a repository, not to one skill or bot, so they rank as one entry per repository.
 const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot'])
@@ -1230,7 +1227,7 @@ const bundleCell = item => {
           el('span', { class: 'stack' }, tally),
           flagsOf({ checks: mergedChecks(members) })),
         el('div', { class: 'agent-from' }, lead.repo),
-        el('p', { class: 'agent-desc' }, noteOf(item)),
+        el('p', { class: 'agent-desc', title: noteOf(item) }, noteOf(item)),
         el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) }, `${open ? 'Hide' : 'Show'} ${tally}`),
         hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
 }
@@ -1531,6 +1528,7 @@ const drawRows = () => {
   $('frame').hidden = !table
   $('frame').classList.toggle('dense', view === 'list')
   $('frame').classList.toggle('lines', view === 'compact')
+  $('frame').classList.toggle('full', fullText)
   for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view))
 
   if (!table) {
@@ -1551,6 +1549,8 @@ const drawRows = () => {
 
   $('expand').hidden = !items.some(item => item.members)
   $('expand').setAttribute('aria-pressed', String(expandAll))
+  $('full-text').setAttribute('aria-pressed', String(fullText))
+  $('full-text').hidden = view !== 'list'
 
   const left = list.length - shown
 
@@ -1638,8 +1638,8 @@ const render = () => {
 
   $('count').replaceChildren(
     el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}`,
-    repoCount > 0 ? ` · ${whole.format(list.length)} results, repositories counted once` : '',
-    state.sort !== DEFAULTS.sort ? ` · by ${inText(SORTS[state.sort].label)}` : '')
+    repoCount > 0 ? el('span', { class: 'count-results' }, ` · ${whole.format(list.length)} results`, el('span', { class: 'count-rule' }, ', repositories counted once')) : '',
+    state.sort !== DEFAULTS.sort ? el('span', { class: 'count-sort' }, ` · by ${inText(SORTS[state.sort].label)}`) : '')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
 }
@@ -2263,6 +2263,12 @@ $('expand').addEventListener('click', () => {
   expandAll = !expandAll
   flipped.clear()
   remember('expand-all', expandAll ? '1' : '0')
+  renderRows()
+})
+
+$('full-text').addEventListener('click', () => {
+  fullText = !fullText
+  remember('full-text', fullText ? '1' : '0')
   renderRows()
 })
 
