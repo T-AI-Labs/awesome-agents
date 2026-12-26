@@ -55,6 +55,16 @@ refreshed every night, filterable by where they run, each with a command ready t
 | [Frameworks](https://t-ai-labs.github.io/awesome-agents/frameworks/) | 33 | Libraries and SDKs for building your own agents |
 | [Popular repos](https://t-ai-labs.github.io/awesome-agents/popular-repos/) | 127 | The most-starred AI repos on GitHub not listed elsewhere |
 
+## Let your agent search the list
+
+The free `find-agents` skill lets Claude Code, Codex, Cursor and other agents search this list for you. It needs Node.js, but no account and no key:
+
+```bash
+npx skills add T-AI-Labs/awesome-agents --skill find-agents
+```
+
+Then ask for what you need, such as "find me a skill for PDF forms" or "is there an MCP server for Postgres?". The skill tells the agent to ask you before it installs anything. Assistants without a shell can read [llms.txt](https://t-ai-labs.github.io/awesome-agents/llms.txt), which explains the search files.
+
 ## Top picks
 
 The five most-starred of each type. The site ranks all of them, by stars, growth, activity or downloads.
