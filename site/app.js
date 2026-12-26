@@ -585,7 +585,8 @@ const savedColumns = name => {
 const columnPicks = { list: savedColumns('list'), compact: savedColumns('compact') }
 
 const columnOrder = () => [...columnPicks[view].order, ...COLUMN_ORDER.filter(id => !columnPicks[view].order.includes(id))].filter(columnExists)
-const isShown = id => columnPicks[view].on[id] ?? defaultsNow().includes(id)
+const sortedColumn = () => (byMonth() ? 'month' : COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort))
+const isShown = id => columnPicks[view].on[id] ?? (defaultsNow().includes(id) || id === sortedColumn())
 // A narrow window leaves out some default columns, and the menu shows what the table really has.
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
 const columnsNow = () => ['rank', view === 'compact' ? 'line' : 'agent', ...columnOrder().filter(isShown).map(id => (view === 'compact' && id === 'updated' ? 'age' : id))]
@@ -597,6 +598,14 @@ const saveColumns = picks => {
   columnPicks[view] = picks
   remember(`columns-${view}`, JSON.stringify(picks))
   renderRows()
+}
+
+const unhideColumn = id => {
+  for (const [name, picks] of Object.entries(columnPicks)) {
+    if (picks.on[id] !== false) continue
+    delete picks.on[id]
+    remember(`columns-${name}`, JSON.stringify(picks))
+  }
 }
 
 const placeColumn = (id, target, after) => {
@@ -1051,6 +1060,7 @@ let sortOpen = false
 
 const pickSort = id => {
   state.sort = id
+  unhideColumn(sortedColumn())
   state.descending = Boolean(SORTS[id].descending ?? true)
   sortOpen = false
   shown = PAGE
@@ -1300,10 +1310,16 @@ const treeRows = (item, columns) => {
   })
 }
 
-const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index)))
+const markSorted = (id, cell) => {
+  if (columnIdOf(id) === sortedColumn()) cell.classList.add('sorted')
+
+  return cell
+}
+
+const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => markSorted(id, COLUMNS[id].cell(agent, index))))
 
 const bundleRows = (item, columns, index) => {
-  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === bundleTarget(item) ? ' is-open' : ''}` }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
+  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === bundleTarget(item) ? ' is-open' : ''}` }, columns.map(id => markSorted(id, BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index))))
 
   if (!isExpanded(item)) return [head]
   if (state.kind === 'all') return [head, ...treeRows(item, columns)]
@@ -1522,7 +1538,8 @@ const drawRows = () => {
 
     renderHead(columns)
     $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
-    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id]).join(' ')
+    $('frame').dataset.sorted = sortedColumn() ?? ''
+    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id] || (id === sortedColumn() && isShown(id))).join(' ')
     fitFrame()
   }
 
