@@ -75,7 +75,7 @@ const SHORT = {
 const GROUPS = { agents: 'Agents', extend: 'Add to your agent', apps: 'For Orca and Paperclip', build: 'Build your own' }
 
 const categoryTable = [
-  '| Category | Entries | What it is |',
+  '| Type | Entries | What it is |',
   '| :--- | ---: | :--- |',
   ...Object.entries(GROUPS).flatMap(([group, heading]) => [
     `| **${heading}** | | |`,
@@ -105,7 +105,12 @@ refreshed every night, filterable by where they run, each with a command ready t
 
 **[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}${kindPath('skill')}) &nbsp;·&nbsp; [Claude Code plugins](${SITE}${kindPath('plugin')}) &nbsp;·&nbsp; [MCP servers](${SITE}${kindPath('mcp')}) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
 
-<a href="${SITE}"><img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: a headline with the number of entries, type tabs, filters on the left, and a compact ranked list with owner avatars, stars, weekly trending and activity"></a>
+<a href="${SITE}">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-light.png">
+    <img src="docs/screenshot.png" width="880" alt="The Awesome Agents site: a headline with the number of entries, type tabs, filters on the left, and a compact ranked list with owner avatars, stars, weekly trending and activity">
+  </picture>
+</a>
 
 <sub>If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
@@ -118,13 +123,13 @@ refreshed every night, filterable by where they run, each with a command ready t
 - **Filter by where it runs.** Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot, OpenClaw, Hermes, Orca or Paperclip.
 - **Ready to use.** Every entry has its install command ready to copy, and plugins that call the internet, track or run hooks are marked.
 
-## Browse by category
+## Browse by type
 
 ${categoryTable}
 
 ## Top picks
 
-The five most-starred of each category. The site ranks all of them, by stars, growth, activity or downloads.
+The five most-starred of each type. The site ranks all of them, by stars, growth, activity or downloads.
 
 ${section('Skills', 'Repositories with the most-starred skills. Install one with `npx skills add <repo> --skill <name>`.', tops.skill, seeAll('skill', 'skills'))}
 
@@ -154,12 +159,12 @@ ${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${S
 
 A GitHub Action collects everything again every night and publishes the site. A merged suggestion is added within minutes. Every hour it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
-- **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, repositories with an agent topic and at least ${whole(agentSearch.minStars)} stars, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, Orca's plugin catalogs, and ClawHub, the skill registry of OpenClaw.
+- **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, repositories with an agent topic and at least ${whole(agentSearch.minStars)} stars, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
 - **Picked by hand:** well-known AI agents, frameworks, agent tools and subagent collections, in [\`data/\`](data).
 - **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json). Where they do not reach back 30 days yet, the days before come from GitHub's own star history, which runs a little higher than our own counts.
 
 <details>
-<summary><b>Where each category comes from</b></summary>
+<summary><b>Where each type comes from</b></summary>
 
 - **Paperclip agents** come from Paperclip companies found on GitHub, each with a license file and import-tested every night in a throwaway Paperclip. The companies themselves are in [data/companies.json](https://t-ai-labs.github.io/awesome-agents/data/companies.json).
 - **Subagents** come from openly licensed Claude Code collections in [\`data/collections.json\`](data/collections.json).
@@ -167,7 +172,7 @@ A GitHub Action collects everything again every night and publishes the site. A 
 - **Frameworks** and **agent tools** are picked by hand in [\`data/frameworks.json\`](data/frameworks.json) and [\`data/tools.json\`](data/tools.json).
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [\`data/rankings.json\`](data/rankings.json).
-- **Skills** and **Claude Code plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json) or a skill in their name or description, from plugin marketplaces that mention Claude there, and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${whole(discovery.minStars)} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins. Skills with at least ${whole(discovery.clawhub.minDownloads)} downloads on [ClawHub](https://clawhub.ai) are listed too, unless ClawHub marks them as suspicious, and link to their page there.
+- **Skills** and **Claude Code plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json) or a skill in their name or description, from plugin marketplaces that mention Claude there, and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${whole(discovery.minStars)} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.
 - **Claude Code mods** are plugins whose \`hooks/hooks.json\` names a hooks module. They are found like plugins, and also by the GitHub topics in [\`data/mods.json\`](data/mods.json) and by searching GitHub for such \`hooks.json\` files. Their repositories need ${whole(discovery.minStars)} stars as well. The mods listed by hand in the same file are added too, whatever their stars, with a screenshot or recording and what they may do.
 - **Orca plugins** are every plugin in Orca's [official](https://github.com/stablyai/orca-plugins) and [community](https://github.com/stablyai/orca-community-plugins) catalogs, whatever their stars.
 - **Bots** are folders with a \`SOUL.md\`, found by the GitHub code searches in [\`data/bots.json\`](data/bots.json) plus the repositories listed there, whatever their stars, and the templates built into Orca. A repository found once stays in [\`data/bots-found.json\`](data/bots-found.json) and is read again every night, because GitHub's code search misses many of them on some days. Orca imports OpenClaw, Hermes and OpenBot bots and any plain folder, so every bot is listed for Orca.
@@ -176,7 +181,7 @@ A GitHub Action collects everything again every night and publishes the site. A 
 - **Checks** read each plugin's hook scripts, a mod's hooks module, and its agent, skill and command files for calls to the internet and tracking links. Corrections by hand go in [\`data/checks.json\`](data/checks.json).
 - **Activity** counts weekly commits on the default branch; **downloads** come from npm and PyPI.
 
-"Runs in" is exact for roles, subagents, runtimes, adapters and plugins. MCP servers are listed for every agent here that speaks MCP. Skills follow the open Agent Skills format, so they are listed for every agent here that loads it. Skills from ClawHub are listed for OpenClaw and Hermes, which install from there. For tools and projects it is read from their description and topics.
+"Runs in" is exact for roles, subagents, runtimes, adapters and plugins. MCP servers are listed for every agent here that speaks MCP. Skills follow the open Agent Skills format, so they are listed for every agent here that loads it. For tools and projects it is read from their description and topics.
 
 </details>
 
@@ -186,7 +191,7 @@ A popular repository does not prove that an agent does good work, and nothing he
 
 Missing something? **[Suggest it in an issue](${REPO}/issues/new?template=suggest-agent.yml)** with the repository, or open a pull request that adds it to one of the files in \`data/\`.
 
-Two rules decide what is listed. Repositories with at least ${whole(discovery.minStars)} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the categories. Orca plugins and bots are added whatever their stars.
+Two rules decide what is listed. Repositories with at least ${whole(discovery.minStars)} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the types. Orca plugins and bots are added whatever their stars.
 
 ## Star history
 

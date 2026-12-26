@@ -30,7 +30,7 @@ const shorten = (text, length) => {
 }
 const jsonLd = value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`
 
-const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
+const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 const kindPath = kind => pathOfKind(kind.id)
 const agentPath = agent => pathOfAgent(agent.id)
 const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
@@ -47,7 +47,7 @@ const baseTitle = agent => {
 
   return `${agent.name}: ${kindOf[agent.kind].one}${source && source !== agent.name ? ` from ${source}` : ''}`
 }
-const NAMES = [agent => (agent.clawhub ? `@${agent.clawhub.owner}/${agent.slug}` : agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1]), agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
+const NAMES = [agent => agent.file?.match(/github\.com\/([^/]+\/[^/]+)\/blob\//)?.[1], agent => agent.repo, agent => agent.packages?.npm, agent => agent.packages?.pypi]
 const filePartsOf = agent => (agent.file?.match(/\/blob\/[^/]+\/(.+)$/)?.[1] ?? '').split('/')
 // Entries that would share a title get the part that tells them apart: their repository or package, or else the folders their files differ in.
 const distinctOf = group => {
@@ -76,11 +76,13 @@ for (const [title, group] of byTitle) {
 const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
 
 // The same tabs as in app.js, where the plugins of every app share one.
-const PLUGINS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
+const PLUGIN_APPS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
 const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'framework']
-const isPlugin = id => PLUGINS.some(([plugin]) => plugin === id)
+const isPlugin = id => PLUGIN_APPS.some(([plugin]) => plugin === id)
 const countOf = Object.fromEntries(kinds.map(kind => [kind.id, agents.filter(agent => agent.kind === kind.id).length]))
-const pluginCount = PLUGINS.reduce((sum, [id]) => sum + (countOf[id] ?? 0), 0)
+// A type added in data/kinds.json has no entries and no page before the next daily run.
+const PLUGINS = PLUGIN_APPS.filter(([id]) => countOf[id] > 0)
+const pluginCount = PLUGINS.reduce((sum, [id]) => sum + countOf[id], 0)
 
 const navLink = (css, href, label, count, current) => `<a class="${css}${current ? ' is-current' : ''}" href="${href}"${current ? ' aria-current="true"' : ''}>${escape(label)}<small>${compact.format(count)}</small></a>`
 
@@ -144,10 +146,10 @@ const filterGroups = kind => {
     ] : kind.id === 'bot' ? [filterGroup(kind, 'Bot category', 'botGroup', named(member => member.bot?.group))]
       : kind.id === 'mod' ? [filterGroup(kind, 'Mod category', 'modCategory', known(MOD_CATEGORIES, member => member.gallery?.category))]
       : []),
+    ['orca', 'bot', 'mod'].includes(kind.id) ? '' : filterGroup(kind, 'Category', 'topic', known(categories, member => member.category).sort(byCount)),
+    filterGroup(kind, 'Stars', 'stars', STARS.map(([label, value, least]) => ({ label, value, count: members.filter(member => starsOf(member) >= least).length }))),
     // Types whose entries all share one set of platforms have nothing to narrow here.
     platforms.some(({ count }) => count > 0 && count < members.length) ? filterGroup(kind, 'Platform', 'runs', platforms) : '',
-    ['orca', 'bot', 'mod'].includes(kind.id) ? '' : filterGroup(kind, 'Topic', 'topic', known(categories, member => member.category).sort(byCount)),
-    filterGroup(kind, 'Stars', 'stars', STARS.map(([label, value, least]) => ({ label, value, count: members.filter(member => starsOf(member) >= least).length }))),
     filterGroup(kind, 'Updated', 'updated', UPDATED.map(([label, value, days]) => ({ label, value, count: members.filter(member => age(member) < days).length }))),
     filterGroup(kind, 'License', 'license', known(LICENSES, licensesIn), true),
     filterGroup(kind, 'Language', 'lang', named(member => repoOf(member)?.language).slice(0, LANGUAGES_SHOWN), true),
@@ -247,19 +249,17 @@ const entryPage = agent => {
     repo ? ['Forks', whole.format(repo.forks)] : null,
     repo?.pushed ? ['Last push', longDate(repo.pushed)] : null,
     agent.downloads?.last30 ? ['Downloads', `${whole.format(agent.downloads.last30)} in 30 days on ${agent.downloads.registry}`] : null,
-    agent.clawhub ? ['Downloads', `${whole.format(agent.clawhub.downloads)} in total on ClawHub`] : null,
-    agent.clawhub ? ['Updated', longDate(agent.published.modified)] : null,
     agent.published?.version ? ['Version', agent.published.version] : null,
     repo?.language ? ['Language', repo.language] : null,
     agent.license ?? repo?.license ? ['License', agent.license ?? repo.license] : null,
-    categoryOf[agent.category] ? ['Topic', categoryOf[agent.category].label] : null,
+    categoryOf[agent.category] ? ['Category', categoryOf[agent.category].label] : null,
     agent.worksWith?.length ? ['Platform', agent.worksWith.map(hostLabel).join(', ')] : ['Platform', 'Standalone'],
   ].filter(Boolean)
   const steps = installOf(agent)
   const siblings = (byRepo.get(agent.repo) ?? []).filter(one => one.id !== agent.id).sort(byStars).slice(0, 12)
   const links = [
     agent.file ? ['Source', agent.file] : agent.repo ? ['Source', `https://github.com/${agent.repo}`] : null,
-    homepage ? [agent.clawhub ? 'ClawHub' : 'Website', homepage] : null,
+    homepage ? ['Website', homepage] : null,
   ].filter(Boolean)
   const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], [agent.name, path]]
   const root = rootOf(path)

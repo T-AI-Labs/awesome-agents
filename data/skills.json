@@ -4,6 +4,5 @@
   "pluginKeywords": ["claude"],
   "minStars": 1000,
   "perRepo": 30,
-  "clawhub": { "minDownloads": 10000 },
   "extra": ["akii-technologies-ltd/akii-seo-ai-search-optimizer", "radres/call-me", "healthvietnam/healthvietnam.com", "hindsightai/hindsight", "leadsets/leadsets-skills", "AL-Global-Org/martllm"]
 }
