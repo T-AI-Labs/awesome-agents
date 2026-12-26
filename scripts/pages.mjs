@@ -30,7 +30,7 @@ const shorten = (text, length) => {
 }
 const jsonLd = value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`
 
-const inText = label => (/^(Claude|Orca)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
+const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 const kindPath = kind => pathOfKind(kind.id)
 const agentPath = agent => pathOfAgent(agent.id)
 const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
@@ -76,11 +76,13 @@ for (const [title, group] of byTitle) {
 const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
 
 // The same tabs as in app.js, where the plugins of every app share one.
-const PLUGINS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
+const PLUGIN_APPS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
 const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'framework']
-const isPlugin = id => PLUGINS.some(([plugin]) => plugin === id)
+const isPlugin = id => PLUGIN_APPS.some(([plugin]) => plugin === id)
 const countOf = Object.fromEntries(kinds.map(kind => [kind.id, agents.filter(agent => agent.kind === kind.id).length]))
-const pluginCount = PLUGINS.reduce((sum, [id]) => sum + (countOf[id] ?? 0), 0)
+// A type added in data/kinds.json has no entries and no page before the next daily run.
+const PLUGINS = PLUGIN_APPS.filter(([id]) => countOf[id] > 0)
+const pluginCount = PLUGINS.reduce((sum, [id]) => sum + countOf[id], 0)
 
 const navLink = (css, href, label, count, current) => `<a class="${css}${current ? ' is-current' : ''}" href="${href}"${current ? ' aria-current="true"' : ''}>${escape(label)}<small>${compact.format(count)}</small></a>`
 
@@ -144,10 +146,10 @@ const filterGroups = kind => {
     ] : kind.id === 'bot' ? [filterGroup(kind, 'Bot category', 'botGroup', named(member => member.bot?.group))]
       : kind.id === 'mod' ? [filterGroup(kind, 'Mod category', 'modCategory', known(MOD_CATEGORIES, member => member.gallery?.category))]
       : []),
+    ['orca', 'bot', 'mod'].includes(kind.id) ? '' : filterGroup(kind, 'Category', 'topic', known(categories, member => member.category).sort(byCount)),
+    filterGroup(kind, 'Stars', 'stars', STARS.map(([label, value, least]) => ({ label, value, count: members.filter(member => starsOf(member) >= least).length }))),
     // Types whose entries all share one set of platforms have nothing to narrow here.
     platforms.some(({ count }) => count > 0 && count < members.length) ? filterGroup(kind, 'Platform', 'runs', platforms) : '',
-    ['orca', 'bot', 'mod'].includes(kind.id) ? '' : filterGroup(kind, 'Topic', 'topic', known(categories, member => member.category).sort(byCount)),
-    filterGroup(kind, 'Stars', 'stars', STARS.map(([label, value, least]) => ({ label, value, count: members.filter(member => starsOf(member) >= least).length }))),
     filterGroup(kind, 'Updated', 'updated', UPDATED.map(([label, value, days]) => ({ label, value, count: members.filter(member => age(member) < days).length }))),
     filterGroup(kind, 'License', 'license', known(LICENSES, licensesIn), true),
     filterGroup(kind, 'Language', 'lang', named(member => repoOf(member)?.language).slice(0, LANGUAGES_SHOWN), true),
