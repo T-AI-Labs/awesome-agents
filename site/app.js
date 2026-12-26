@@ -199,10 +199,9 @@ for (const group of groups.values()) {
 }
 
 const SORTS = {
-  trending: { label: 'Trending this month', hint: 'Fast growers among the popular ones, past month', value: agent => agent.monthGain, descending: true, tiered: true, signed: true },
-  'trending-week': { label: 'Trending this week', hint: 'Fast growers among the popular ones, past week', value: agent => agent.weekGain, descending: true, tiered: true, signed: true },
+  trending: { label: 'Trending this month', hint: 'Most new stars, past month', value: agent => agent.monthGain, descending: true, tiered: true, signed: true },
+  'trending-week': { label: 'Trending this week', hint: 'Most new stars, past week', value: agent => agent.weekGain, descending: true, tiered: true, signed: true },
   popular: { label: 'Popular', hint: 'Top lists first, then stars', compare: (a, b) => a.round - b.round || b.stars - a.stars || b.dl - a.dl },
-  growth: { label: 'Fastest growing', hint: 'Most new stars, past month', value: agent => agent.monthGain, descending: true, signed: true },
   stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
   downloads: { label: 'Most downloaded', hint: 'npm and PyPI, last 30 days', value: agent => agent.dl, descending: true },
   activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
@@ -214,8 +213,8 @@ const SORTS = {
 }
 
 const missing = (value, signed) => value === '' || (value === -1 && !signed)
-const TRENDING = ['trending', 'trending-week', 'growth']
-const byMonth = () => state.sort === 'trending' || state.sort === 'growth'
+const TRENDING = ['trending', 'trending-week']
+const byMonth = () => state.sort === 'trending'
 
 const sorter = () => {
   const sort = SORTS[state.sort]
@@ -585,7 +584,7 @@ const savedColumns = name => {
 const columnPicks = { list: savedColumns('list'), compact: savedColumns('compact') }
 
 const columnOrder = () => [...columnPicks[view].order, ...COLUMN_ORDER.filter(id => !columnPicks[view].order.includes(id))].filter(columnExists)
-const sortedColumn = () => (byMonth() ? 'month' : COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort))
+const sortedColumn = () => COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort)
 const isShown = id => columnPicks[view].on[id] ?? (defaultsNow().includes(id) || id === sortedColumn())
 // A narrow window leaves out some default columns, and the menu shows what the table really has.
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
@@ -727,7 +726,7 @@ const renderHead = columns => {
 
     if (column.static) return el('th', { scope: 'col', class: `${classes} static`, 'data-column': movable }, column.label)
 
-    const active = state.sort === column.sort || (id === 'month' && byMonth())
+    const active = state.sort === column.sort
 
     return el('th', { scope: 'col', class: classes, title: column.title, 'data-column': movable, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
       el('button', { type: 'button', onclick: () => sortBy(column.sort) }, column.label, el('span', { class: 'arrow', 'aria-hidden': 'true' }, active ? (state.descending ? '↓' : '↑') : '')))
@@ -1991,7 +1990,8 @@ function closeDrawer() {
 const readUrl = () => {
   const params = new URLSearchParams(location.search)
   const sort = params.get('sort') ?? ''
-  const id = sort.replace(/^-/, '')
+  // Older links can hold growth, which sorted like trending.
+  const id = sort.replace(/^-/, '').replace(/^growth$/, 'trending')
 
   Object.assign(state, DEFAULTS, { open: null })
   const listOf = (name, valid) => [...new Set((params.get(name) ?? '').split(',').filter(Boolean).filter(valid))]
