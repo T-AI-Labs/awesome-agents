@@ -937,17 +937,17 @@ const drawFacets = () => {
 
   $('facet-list').replaceChildren(...[
     ...kindFacets(dot),
+    ownCategories ? null : facetSection('category', 'Topic', categories.map(category => ({
+      label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
+    })).sort(byCount)),
+    rangeSection('stars', 'Stars'),
+    rangeSection('gained', `New stars ${periodName()}`),
     !hostNarrows ? null : facetSection('host', 'Platform', [
       ...HOSTS.map(host => ({
         label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
       })).sort(byCount),
       { label: STANDALONE.label, title: 'Runs on its own, outside these agents', mark: dot('var(--muted)'), checked: state.host.includes(STANDALONE.id), count: hostCounts.get(STANDALONE.id), onclick: () => toggle('host', STANDALONE.id) },
     ]),
-    ownCategories ? null : facetSection('category', 'Topic', categories.map(category => ({
-      label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
-    })).sort(byCount)),
-    rangeSection('stars', 'Stars'),
-    rangeSection('gained', `New stars ${periodName()}`),
     rangeSection('updated', 'Updated'),
     facetSection('license', 'License', LICENSES.map(license => ({
       label: license.label, nested: Boolean(license.family), checked: state.license.includes(license.id), count: licenseCounts.get(license.id), onclick: () => toggle('license', license.id),
