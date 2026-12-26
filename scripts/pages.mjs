@@ -250,7 +250,7 @@ const entryPage = agent => {
     agent.published?.version ? ['Version', agent.published.version] : null,
     repo?.language ? ['Language', repo.language] : null,
     agent.license ?? repo?.license ? ['License', agent.license ?? repo.license] : null,
-    categoryOf[agent.category] ? ['Topic', categoryOf[agent.category].label] : null,
+    categoryOf[agent.category] ? ['Category', categoryOf[agent.category].label] : null,
     agent.worksWith?.length ? ['Platform', agent.worksWith.map(hostLabel).join(', ')] : ['Platform', 'Standalone'],
   ].filter(Boolean)
   const steps = installOf(agent)

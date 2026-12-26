@@ -75,7 +75,7 @@ const SHORT = {
 const GROUPS = { agents: 'Agents', extend: 'Add to your agent', apps: 'For Orca and Paperclip', build: 'Build your own' }
 
 const categoryTable = [
-  '| Category | Entries | What it is |',
+  '| Type | Entries | What it is |',
   '| :--- | ---: | :--- |',
   ...Object.entries(GROUPS).flatMap(([group, heading]) => [
     `| **${heading}** | | |`,
@@ -123,13 +123,13 @@ refreshed every night, filterable by where they run, each with a command ready t
 - **Filter by where it runs.** Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot, OpenClaw, Hermes, Orca or Paperclip.
 - **Ready to use.** Every entry has its install command ready to copy, and plugins that call the internet, track or run hooks are marked.
 
-## Browse by category
+## Browse by type
 
 ${categoryTable}
 
 ## Top picks
 
-The five most-starred of each category. The site ranks all of them, by stars, growth, activity or downloads.
+The five most-starred of each type. The site ranks all of them, by stars, growth, activity or downloads.
 
 ${section('Skills', 'Repositories with the most-starred skills. Install one with `npx skills add <repo> --skill <name>`.', tops.skill, seeAll('skill', 'skills'))}
 
@@ -164,7 +164,7 @@ A GitHub Action collects everything again every night and publishes the site. A 
 - **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json). Where they do not reach back 30 days yet, the days before come from GitHub's own star history, which runs a little higher than our own counts.
 
 <details>
-<summary><b>Where each category comes from</b></summary>
+<summary><b>Where each type comes from</b></summary>
 
 - **Paperclip agents** come from Paperclip companies found on GitHub, each with a license file and import-tested every night in a throwaway Paperclip. The companies themselves are in [data/companies.json](https://t-ai-labs.github.io/awesome-agents/data/companies.json).
 - **Subagents** come from openly licensed Claude Code collections in [\`data/collections.json\`](data/collections.json).
@@ -191,7 +191,7 @@ A popular repository does not prove that an agent does good work, and nothing he
 
 Missing something? **[Suggest it in an issue](${REPO}/issues/new?template=suggest-agent.yml)** with the repository, or open a pull request that adds it to one of the files in \`data/\`.
 
-Two rules decide what is listed. Repositories with at least ${whole(discovery.minStars)} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the categories. Orca plugins and bots are added whatever their stars.
+Two rules decide what is listed. Repositories with at least ${whole(discovery.minStars)} stars are found and added automatically. Everything suggested by hand is added whatever its size, as long as it fits one of the types. Orca plugins and bots are added whatever their stars.
 
 ## Star history
 

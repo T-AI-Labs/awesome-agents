@@ -507,7 +507,7 @@ const COLUMNS = {
           agent.worksWith?.length ? el('div', { class: 'hosts' }, agent.worksWith.map(hostChip)) : null))),
   },
   line: { label: 'Agent', sort: 'name', cell: agentLine },
-  kind: { label: 'Category', static: true, cell: agent => kindCell(agent.kind) },
+  kind: { label: 'Type', static: true, cell: agent => kindCell(agent.kind) },
   stars: {
     label: 'Stars',
     sort: 'stars',
@@ -545,9 +545,9 @@ const COLUMNS = {
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
   age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
   license: { label: 'License', static: true, cell: agent => el('td', { class: 'muted col-license', 'data-label': 'License', title: agent.license || undefined }, agent.license || none('No license found')) },
-  topic: { label: 'Topic', static: true, cell: agent => el('td', { class: 'muted col-topic', 'data-label': 'Topic' }, categoryOf[agent.category]?.label ?? agent.category ?? none()) },
+  topic: { label: 'Category', static: true, cell: agent => el('td', { class: 'muted col-topic', 'data-label': 'Category' }, categoryOf[agent.category]?.label ?? agent.category ?? none()) },
   created: { label: 'Created', sort: 'created', num: true, title: 'Creation of the repository, or the first release on npm', cell: agent => el('td', { class: 'num', 'data-label': 'Created' }, agent.createdAt ? el('span', { title: longDate(agent.createdAt) }, ageOf(agent.createdAt, view === 'compact' ? relativeShort : relative)) : none()) },
-  orcaType: { label: 'Type', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Type' }, orcaTypeOf(agent)?.one ?? none()) },
+  orcaType: { label: 'Plugin type', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Plugin type' }, orcaTypeOf(agent)?.one ?? none()) },
   orcaSource: { label: 'Source', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Source' }, agent.orca?.official ? 'Official' : 'Community') },
 }
 
@@ -895,7 +895,7 @@ const kindFacets = dot => {
   if (state.kind === 'all') {
     const kindCounts = countBy('kinds', agent => mainKindOf(agent.kind).id)
 
-    return [facetSection('kinds', 'Category', PICKED_KINDS.map(id => ({ label: kindOf[id].label, checked: state.kinds.includes(id), count: kindCounts.get(id), onclick: () => toggle('kinds', id) })).sort(byCount))]
+    return [facetSection('kinds', 'Type', PICKED_KINDS.map(id => ({ label: kindOf[id].label, checked: state.kinds.includes(id), count: kindCounts.get(id), onclick: () => toggle('kinds', id) })).sort(byCount))]
   }
 
   if (state.kind === 'orca') {
@@ -941,7 +941,7 @@ const drawFacets = () => {
 
   $('facet-list').replaceChildren(...[
     ...kindFacets(dot),
-    ownCategories ? null : facetSection('category', 'Topic', categories.map(category => ({
+    ownCategories ? null : facetSection('category', 'Category', categories.map(category => ({
       label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
     rangeSection('stars', 'Stars'),
@@ -1866,7 +1866,7 @@ const renderDrawer = agent => {
       el('div', {},
         el('p', { class: 'd-desc' }, agent.description),
         el('div', { class: 'd-tags' },
-          agent.members ? null : el('span', { class: 'host', style: 'border-style:dashed', title: 'Topic' }, categoryOf[agent.category]?.label ?? agent.category),
+          agent.members ? null : el('span', { class: 'host', style: 'border-style:dashed', title: 'Category' }, categoryOf[agent.category]?.label ?? agent.category),
           (agent.worksWith ?? []).map(hostChip),
           agent.members ? flagsOf(agent) : null)),
       gallerySection(agent),
