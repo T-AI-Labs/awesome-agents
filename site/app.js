@@ -156,6 +156,7 @@ const deriveNumbers = agent => {
   agent.stars = repo?.stars ?? -1
   agent.forks = repo?.forks ?? -1
   agent.issues = repo?.issues ?? -1
+  agent.allIssues = repo?.allIssues ?? -1
   agent.monthGain = repo?.growth?.gained ?? ''
   agent.weekGain = repo?.week?.gained ?? ''
   // Official Orca plugins share one repository, so each release date tells them apart.
@@ -199,23 +200,23 @@ for (const group of groups.values()) {
 }
 
 const SORTS = {
-  trending: { label: 'Trending this month', hint: 'Fast growers among the popular ones, past month', value: agent => agent.monthGain, descending: true, tiered: true, signed: true },
-  'trending-week': { label: 'Trending this week', hint: 'Fast growers among the popular ones, past week', value: agent => agent.weekGain, descending: true, tiered: true, signed: true },
+  trending: { label: 'Trending this month', hint: 'Most new stars, past month', value: agent => agent.monthGain, descending: true, tiered: true, signed: true },
+  'trending-week': { label: 'Trending this week', hint: 'Most new stars, past week', value: agent => agent.weekGain, descending: true, tiered: true, signed: true },
   popular: { label: 'Popular', hint: 'Top lists first, then stars', compare: (a, b) => a.round - b.round || b.stars - a.stars || b.dl - a.dl },
-  growth: { label: 'Fastest growing', hint: 'Most new stars, past month', value: agent => agent.monthGain, descending: true, signed: true },
   stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
   downloads: { label: 'Most downloaded', hint: 'npm and PyPI, last 30 days', value: agent => agent.dl, descending: true },
   activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
   forks: { label: 'Most forks', hint: 'Forks on GitHub', value: agent => agent.forks, descending: true },
   issues: { label: 'Most open issues', hint: 'Open issues on GitHub', value: agent => agent.issues, descending: true },
+  allIssues: { label: 'Most issues', hint: 'Open and closed on GitHub', value: agent => agent.allIssues, descending: true },
   updated: { label: 'Recently updated', hint: 'Last push or release', value: agent => agent.updatedAt || -1, descending: true },
   created: { label: 'Newest', hint: 'Newest repositories first', value: agent => agent.createdAt || -1, descending: true },
   name: { label: 'Name', hint: 'A to Z', value: agent => agent.name.toLowerCase(), descending: false },
 }
 
 const missing = (value, signed) => value === '' || (value === -1 && !signed)
-const TRENDING = ['trending', 'trending-week', 'growth']
-const byMonth = () => state.sort === 'trending' || state.sort === 'growth'
+const TRENDING = ['trending', 'trending-week']
+const byMonth = () => state.sort === 'trending'
 
 const sorter = () => {
   const sort = SORTS[state.sort]
@@ -503,7 +504,7 @@ const COLUMNS = {
             state.kind === 'all' || state.kind in KIND_SETS ? el('span', { class: 'kind-pill' }, kindOf[agent.kind].one) : null,
             flagsOf(agent)),
           el('div', { class: 'agent-from' }, fromLine(agent)),
-          el('p', { class: 'agent-desc' }, agent.description),
+          el('p', { class: 'agent-desc', title: agent.description }, agent.description),
           agent.worksWith?.length ? el('div', { class: 'hosts' }, agent.worksWith.map(hostChip)) : null))),
   },
   line: { label: 'Agent', sort: 'name', cell: agentLine },
@@ -540,7 +541,8 @@ const COLUMNS = {
     cell: agent => el('td', { class: 'num col-activity', 'data-label': 'Activity' }, agent.r?.commits ? el('span', { title: `${whole.format(agent.activity)} commits in 12 weeks` }, sparkline(agent.r.commits, { title: `${agent.activity} commits in 12 weeks` })) : none()),
   },
   forks: { label: 'Forks', sort: 'forks', num: true, cell: agent => el('td', { class: 'num col-forks', 'data-label': 'Forks' }, agent.forks >= 0 ? compact.format(agent.forks) : none()) },
-  issues: { label: 'Issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
+  issues: { label: 'Open issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Open issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
+  allIssues: { label: 'All issues', sort: 'allIssues', num: true, title: 'Open and closed issues on GitHub', cell: agent => el('td', { class: 'num col-allIssues', 'data-label': 'All issues' }, agent.allIssues >= 0 ? compact.format(agent.allIssues) : none()) },
   lang: { label: 'Language', static: true, cls: 'col-lang', cell: agent => el('td', { class: 'lang col-lang', 'data-label': 'Language' }, agent.lang ? [el('span', { class: 'lang-dot', style: `--lang: ${LANGUAGES[agent.lang] ?? 'var(--muted)'}` }), agent.lang] : none()) },
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
   age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
@@ -558,18 +560,14 @@ const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : labe
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const hasSort = (id, kind) => id !== 'downloads' || kind === 'all' || PACKAGED.has(kind)
-const defaultColumns = kind => (PACKAGED.has(kind)
-  ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated']
-  : kind === 'orca'
-    ? ['stars', 'orcaType', 'orcaSource', 'updated']
-    : kind === 'all'
-      ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'updated']
-      : ['stars', 'week', 'month', 'activity', 'forks', 'issues', 'updated'])
+const defaultColumns = kind => (kind === 'orca'
+  ? ['stars', 'orcaType', 'orcaSource', 'updated']
+  : ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated'].filter(id => hasSort(id, kind)))
 
 const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_ORDER = ['kind', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
 const columnExists = id => (id === 'orcaType' || id === 'orcaSource' ? state.kind === 'orca' : hasSort(id, state.kind))
 
 const savedColumns = name => {
@@ -585,7 +583,7 @@ const savedColumns = name => {
 const columnPicks = { list: savedColumns('list'), compact: savedColumns('compact') }
 
 const columnOrder = () => [...columnPicks[view].order, ...COLUMN_ORDER.filter(id => !columnPicks[view].order.includes(id))].filter(columnExists)
-const sortedColumn = () => (byMonth() ? 'month' : COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort))
+const sortedColumn = () => COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort)
 const isShown = id => columnPicks[view].on[id] ?? (defaultsNow().includes(id) || id === sortedColumn())
 // A narrow window leaves out some default columns, and the menu shows what the table really has.
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
@@ -727,7 +725,7 @@ const renderHead = columns => {
 
     if (column.static) return el('th', { scope: 'col', class: `${classes} static`, 'data-column': movable }, column.label)
 
-    const active = state.sort === column.sort || (id === 'month' && byMonth())
+    const active = state.sort === column.sort
 
     return el('th', { scope: 'col', class: classes, title: column.title, 'data-column': movable, 'aria-sort': active ? (state.descending ? 'descending' : 'ascending') : undefined },
       el('button', { type: 'button', onclick: () => sortBy(column.sort) }, column.label, el('span', { class: 'arrow', 'aria-hidden': 'true' }, active ? (state.descending ? '↓' : '↑') : '')))
@@ -1108,6 +1106,7 @@ let list = []
 let matched = 0
 const flipped = new Set()
 let expandAll = remembered('expand-all') === '1'
+let fullText = remembered('full-text') === '1'
 
 // Stars belong to a repository, not to one skill or bot, so they rank as one entry per repository.
 const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot'])
@@ -1202,9 +1201,9 @@ const repositoryOf = name => {
   const lead = members.find(member => member.kind === 'skill') ?? members.find(member => BUNDLED.has(member.kind)) ?? members[0]
   const title = repositoryName(name)
 
-  const { r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
+  const { r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
 
-  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
+  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
 }
 
 const itemOf = id => byId.get(id) ?? (id?.startsWith(REPO_ID) ? repositoryOf(id.slice(REPO_ID.length)) : undefined)
@@ -1228,7 +1227,7 @@ const bundleCell = item => {
           el('span', { class: 'stack' }, tally),
           flagsOf({ checks: mergedChecks(members) })),
         el('div', { class: 'agent-from' }, lead.repo),
-        el('p', { class: 'agent-desc' }, noteOf(item)),
+        el('p', { class: 'agent-desc', title: noteOf(item) }, noteOf(item)),
         el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(open) }, `${open ? 'Hide' : 'Show'} ${tally}`),
         hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
 }
@@ -1369,6 +1368,7 @@ const sortStatOf = agent => {
     activity: agent.activity >= 0 ? `${whole.format(agent.activity)} commits in 12 weeks` : null,
     forks: agent.forks >= 0 ? `${compact.format(agent.forks)} forks` : null,
     issues: agent.issues >= 0 ? `${compact.format(agent.issues)} open issues` : null,
+    allIssues: agent.allIssues >= 0 ? `${compact.format(agent.allIssues)} issues` : null,
     updated: agent.updatedAt ? `Updated ${ageOf(agent.updatedAt)}` : null,
     created: agent.createdAt ? `Created ${longDate(agent.createdAt)}` : null,
   }[state.sort]
@@ -1528,6 +1528,7 @@ const drawRows = () => {
   $('frame').hidden = !table
   $('frame').classList.toggle('dense', view === 'list')
   $('frame').classList.toggle('lines', view === 'compact')
+  $('frame').classList.toggle('full', fullText)
   for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === view))
 
   if (!table) {
@@ -1548,6 +1549,8 @@ const drawRows = () => {
 
   $('expand').hidden = !items.some(item => item.members)
   $('expand').setAttribute('aria-pressed', String(expandAll))
+  $('full-text').setAttribute('aria-pressed', String(fullText))
+  $('full-text').hidden = view !== 'list'
 
   const left = list.length - shown
 
@@ -1635,8 +1638,8 @@ const render = () => {
 
   $('count').replaceChildren(
     el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}`,
-    repoCount > 0 ? ` · ${whole.format(list.length)} results, repositories counted once` : '',
-    state.sort !== DEFAULTS.sort ? ` · by ${inText(SORTS[state.sort].label)}` : '')
+    repoCount > 0 ? el('span', { class: 'count-results' }, ` · ${whole.format(list.length)} results`, el('span', { class: 'count-rule' }, ', repositories counted once')) : '',
+    state.sort !== DEFAULTS.sort ? el('span', { class: 'count-sort' }, ` · by ${inText(SORTS[state.sort].label)}`) : '')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
 }
@@ -1991,7 +1994,8 @@ function closeDrawer() {
 const readUrl = () => {
   const params = new URLSearchParams(location.search)
   const sort = params.get('sort') ?? ''
-  const id = sort.replace(/^-/, '')
+  // Older links can hold growth, which sorted like trending.
+  const id = sort.replace(/^-/, '').replace(/^growth$/, 'trending')
 
   Object.assign(state, DEFAULTS, { open: null })
   const listOf = (name, valid) => [...new Set((params.get(name) ?? '').split(',').filter(Boolean).filter(valid))]
@@ -2259,6 +2263,12 @@ $('expand').addEventListener('click', () => {
   expandAll = !expandAll
   flipped.clear()
   remember('expand-all', expandAll ? '1' : '0')
+  renderRows()
+})
+
+$('full-text').addEventListener('click', () => {
+  fullText = !fullText
+  remember('full-text', fullText ? '1' : '0')
   renderRows()
 })
 

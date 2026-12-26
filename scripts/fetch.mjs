@@ -1295,7 +1295,7 @@ const weeks = Array.from({ length: WEEKS }, (_, index) => ({
 }))
 
 const FIELDS = `nameWithOwner description stargazerCount forkCount createdAt pushedAt isArchived homepageUrl licenseInfo { spdxId } primaryLanguage { name }
-  issues(states: OPEN) { totalCount } repositoryTopics(first: 20) { nodes { topic { name } } }
+  issues(states: OPEN) { totalCount } allIssues: issues { totalCount } repositoryTopics(first: 20) { nodes { topic { name } } }
   defaultBranchRef { target { ... on Commit { ${weeks.map((week, index) => `w${index}: history(since: "${week.since}", until: "${week.until}") { totalCount }`).join(' ')} } } }`
 
 const wanted = [...new Set(all.map(entry => entry.repo).filter(Boolean))]
@@ -1422,6 +1422,7 @@ for (const [asked, answer] of found) {
     license: answer.licenseInfo?.spdxId && answer.licenseInfo.spdxId !== 'NOASSERTION' ? answer.licenseInfo.spdxId : undefined,
     language: answer.primaryLanguage?.name,
     issues: answer.issues?.totalCount,
+    allIssues: answer.allIssues?.totalCount,
     topics: answer.repositoryTopics?.nodes.map(node => node.topic.name),
     commits: target ? weeks.map((_, index) => target[`w${index}`]?.totalCount ?? 0) : undefined,
     growth: gainOver(snapshots, GROWTH_DAYS),
