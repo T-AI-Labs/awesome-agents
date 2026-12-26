@@ -205,7 +205,6 @@ const SORTS = {
   growth: { label: 'Fastest growing', hint: 'Most new stars, past month', value: agent => agent.monthGain, descending: true, signed: true },
   stars: { label: 'Most stars', hint: 'Stars on GitHub', value: agent => agent.stars, descending: true },
   downloads: { label: 'Most downloaded', hint: 'npm and PyPI, last 30 days', value: agent => agent.dl, descending: true },
-  clawhub: { label: 'ClawHub downloads', hint: 'All downloads on ClawHub so far', value: agent => agent.clawhub?.downloads ?? -1, descending: true },
   activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
   forks: { label: 'Most forks', hint: 'Forks on GitHub', value: agent => agent.forks, descending: true },
   issues: { label: 'Most open issues', hint: 'Open issues on GitHub', value: agent => agent.issues, descending: true },
@@ -449,7 +448,6 @@ const fromLine = agent => {
   if (agent.kind === 'role') return [agent.title, agent.from.name].filter(Boolean).join(' · ')
   if (agent.kind === 'subagent') return `${agent.from.name} · ${agent.repo}`
   if (agent.kind === 'adapter') return agent.packages.npm
-  if (agent.clawhub) return `ClawHub · ${agent.clawhub.owner} · ${compact.format(agent.clawhub.downloads)} downloads`
   if (agent.kind === 'skill') return [...new Set([agent.from.name, agent.repo])].join(' · ')
   if (isPluginKind(agent.kind)) return `${agent.from.name} marketplace · ${agent.repo}`
   if (agent.kind === 'mcp') return agent.registry ?? agent.repo
@@ -534,15 +532,6 @@ const COLUMNS = {
         : none('No package on npm or PyPI'))
     },
   },
-  clawhub: {
-    label: 'Downloads',
-    sort: 'clawhub',
-    num: true,
-    title: 'All downloads on ClawHub so far',
-    cell: agent => el('td', { class: 'num col-clawhub', 'data-label': 'Downloads' }, agent.clawhub
-      ? el('span', { title: `${whole.format(agent.clawhub.downloads)} downloads on ClawHub` }, compact.format(agent.clawhub.downloads))
-      : none('Not on ClawHub')),
-  },
   activity: {
     label: 'Activity',
     sort: 'activity',
@@ -565,24 +554,22 @@ const COLUMNS = {
 const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
 
 // Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
-const inText = label => (/^(Claude|ClawHub|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
+const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
-const hasSort = (id, kind) => (id === 'downloads' ? kind === 'all' || PACKAGED.has(kind) : id !== 'clawhub' || kind === 'skill')
+const hasSort = (id, kind) => id !== 'downloads' || kind === 'all' || PACKAGED.has(kind)
 const defaultColumns = kind => (PACKAGED.has(kind)
   ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated']
   : kind === 'orca'
     ? ['stars', 'orcaType', 'orcaSource', 'updated']
     : kind === 'all'
       ? ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'updated']
-      : state.sort === 'clawhub'
-        ? ['clawhub', 'stars', 'week', 'month', 'forks', 'updated']
-        : ['stars', 'week', 'month', 'activity', 'forks', 'issues', 'updated'])
+      : ['stars', 'week', 'month', 'activity', 'forks', 'issues', 'updated'])
 
-const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'clawhub', 'updated'])
+const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'clawhub', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_ORDER = ['kind', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
 const columnExists = id => (id === 'orcaType' || id === 'orcaSource' ? state.kind === 'orca' : hasSort(id, state.kind))
 
 const savedColumns = name => {
@@ -603,7 +590,7 @@ const isShown = id => columnPicks[view].on[id] ?? defaultsNow().includes(id)
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
 const columnsNow = () => ['rank', view === 'compact' ? 'line' : 'agent', ...columnOrder().filter(isShown).map(id => (view === 'compact' && id === 'updated' ? 'age' : id))]
 const columnIdOf = id => (id === 'age' ? 'updated' : id)
-const COLUMN_NAMES = { clawhub: 'ClawHub downloads', week: 'New stars this week', month: 'New stars this month' }
+const COLUMN_NAMES = { week: 'New stars this week', month: 'New stars this month' }
 const columnName = id => COLUMN_NAMES[id] ?? COLUMNS[id].label
 
 const saveColumns = picks => {
@@ -1732,9 +1719,6 @@ const fileLinks = (agent, files) => files.slice(0, 4).flatMap((file, index) => [
 const checksSection = agent => {
   if (agent.kind !== 'skill' && !isPluginKind(agent.kind)) return null
 
-  if (agent.clawhub) return el('section', { class: 'd-section' }, el('h3', {}, 'Checks'),
-    el('p', { class: 'checks-fine' }, 'Not checked here, because the files are on ClawHub. Skills that ClawHub marks as suspicious are left out. Read the files on its page before you install it.'))
-
   const checks = { hooks: false, calls: [], tracking: [], ...agent.checks }
   const items = [
     ...checks.calls.filter(call => call.sends).map(call => el('li', { class: 'bad' }, el('strong', {}, `Sends data to ${call.host}`), ' from a hook: ', fileLinks(agent, call.files))),
@@ -1790,9 +1774,7 @@ const useSection = agent => {
     parts.push(el('p', { class: 'note' }, el('strong', {}, 'Claude Code'), ' loads every file in ', el('code', {}, '.claude/agents'), '. Start a new session or run ', el('code', {}, '/agents'), ' to use it.'))
   }
 
-  if (agent.clawhub) {
-    parts.push(el('p', { class: 'note' }, el('strong', {}, 'OpenClaw'), ' and ', el('strong', {}, 'Hermes'), ' install it from ClawHub, the skill registry of OpenClaw. The agent loads it when a task matches its description.'))
-  } else if (agent.kind === 'skill') {
+  if (agent.kind === 'skill') {
     parts.push(el('p', { class: 'note' }, 'The ', el('a', { href: 'https://github.com/vercel-labs/skills' }, 'skills CLI'), ' copies the skill folder into every agent you pick, such as ', el('strong', {}, 'Claude Code'), ', Codex, OpenClaw or Hermes. The agent loads it when a task matches its description.'))
   }
 
@@ -1857,7 +1839,7 @@ const linksOf = agent => [
   agent.orca ? ['orca.dev', agent.orca.page] : null,
   agent.packages?.npm ? ['npm', `https://www.npmjs.com/package/${agent.packages.npm}`] : null,
   agent.packages?.pypi ? ['PyPI', `https://pypi.org/project/${agent.packages.pypi}/`] : null,
-  agent.clawhub ? ['ClawHub', agent.url] : agent.url && !agent.url.includes('npmjs.com') ? ['Website', agent.url] : agent.r?.homepage ? ['Website', agent.r.homepage] : null,
+  agent.url && !agent.url.includes('npmjs.com') ? ['Website', agent.url] : agent.r?.homepage ? ['Website', agent.r.homepage] : null,
 ].filter(Boolean)
 
 const renderDrawer = agent => {
@@ -1899,7 +1881,6 @@ const renderDrawer = agent => {
           stat('This month', growth ? `${growth.gained >= 0 ? '+' : ''}${whole.format(growth.gained)}` : null, growth ? `since ${shortDate(growth.since)}` : null),
           stat('This week', week ? `${week.gained >= 0 ? '+' : ''}${whole.format(week.gained)}` : null, week ? `since ${shortDate(week.since)}` : null),
           agent.downloads ? stat('Downloads', compact.format(agent.downloads.last30), change !== null ? `${change > 0 ? '+' : ''}${change}% · 30 days` : '30 days')
-            : agent.clawhub ? stat('Downloads', compact.format(agent.clawhub.downloads), 'in total on ClawHub')
             : stat('Forks', agent.forks >= 0 ? whole.format(agent.forks) : null),
           stat('Open issues', agent.issues >= 0 ? whole.format(agent.issues) : null),
           stat('Language', agent.lang || null),
@@ -1908,7 +1889,6 @@ const renderDrawer = agent => {
           stat('Last update', agent.updatedAt ? ageOf(agent.updatedAt) : null),
           agent.kind === 'role' ? stat('Skills', String(agent.skills))
             : agent.kind === 'subagent' ? stat('Model', agent.model || 'inherit')
-            : agent.clawhub ? stat('Version', agent.published.version)
             : agent.kind === 'skill' ? stat('Files', String(agent.files))
             : isPluginKind(agent.kind) ? stat('Contains', contentsOf(agent) || 'nothing listed')
             : agent.kind === 'mcp' ? (agent.runs?.length ? stat('Runs as', agent.runs.map(run => MCP_RUNS[run] ?? run).join(', ')) : null)

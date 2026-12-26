@@ -20,6 +20,8 @@ const today = dayOf(new Date())
 const warn = message => console.warn(`  ! ${message}`)
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
 const published = onlyNew ? readJson(outPath) : { agents: [], repos: {} }
+// ClawHub is no longer collected, and its entries leave with the next run of any kind instead of waiting for the daily one.
+published.agents = published.agents.filter(agent => !agent.clawhub)
 const publishedIds = new Set(published.agents.map(agent => agent.id))
 
 const unpublished = async (repos, kinds) => {
@@ -698,53 +700,6 @@ for (const source of sources.filter(one => one.skillPaths.length > 0)) {
 }
 
 console.log(`  ${skills.length} skills from ${new Set(skills.map(skill => skill.repo)).size} repositories`)
-console.log('Skills on ClawHub')
-
-const hubSkills = []
-
-for (let cursor = onlyNew ? null : ''; cursor !== null;) {
-  const answer = await npmJson(`https://clawhub.ai/api/v1/skills?sort=downloads&limit=100&nonSuspiciousOnly=true${cursor && `&cursor=${encodeURIComponent(cursor)}`}`)
-
-  if (!answer) {
-    warn('ClawHub does not answer, keeping the published skills')
-    hubSkills.splice(0, hubSkills.length, ...(await publishedAgents().catch(() => [])).filter(agent => agent.clawhub))
-    break
-  }
-
-  for (const { ownerHandle: owner, slug, displayName, summary, stats, createdAt, updatedAt, latestVersion } of answer.items) {
-    const description = shorten(plain(text(summary)))
-    const key = `${titleOf(slug).toLowerCase()}|${description.slice(0, 80).toLowerCase()}`
-
-    if (stats.downloads < discovery.clawhub.minDownloads || description.length < 20 || !isEnglish(description) || seenSkills.has(key)) continue
-
-    seenSkills.add(key)
-    hubSkills.push({
-      id: `skill.clawhub.${slugify(owner)}.${slugify(slug)}`,
-      kind: 'skill',
-      name: text(displayName) === slug ? titleOf(slug) : text(displayName),
-      slug,
-      description,
-      category: categoryOf(slug) ?? categoryOf(description) ?? 'general',
-      repo: null,
-      url: `https://clawhub.ai/${owner}/skills/${slug}`,
-      from: { name: 'ClawHub', url: 'https://clawhub.ai' },
-      // ClawHub releases every skill under MIT-0 but names the license only for newer versions.
-      license: 'MIT-0',
-      published: { created: new Date(createdAt).toISOString(), modified: new Date(updatedAt).toISOString(), version: latestVersion?.version ?? null },
-      clawhub: { owner, downloads: stats.downloads },
-      paperclip: null,
-      install: [
-        { label: 'Install in OpenClaw', command: `openclaw skills install @${owner}/${slug}` },
-        { label: 'Or in Hermes', command: `hermes skills install clawhub/@${owner}/${slug}` },
-      ],
-    })
-  }
-
-  cursor = answer.items.some(item => item.stats.downloads < discovery.clawhub.minDownloads) ? null : answer.nextCursor ?? null
-}
-
-skills.push(...hubSkills)
-console.log(`  ${hubSkills.length} skills with at least ${discovery.clawhub.minDownloads} downloads`)
 
 const plugins = []
 const PLUGIN_MARKDOWN = /^(agents\/[^/]+\.md|commands\/.+\.md|skills\/[^/]+\/SKILL\.md)$/i
@@ -1515,7 +1470,7 @@ const HOSTS = [
 const FIXED_HOSTS = { role: ['paperclip'], subagent: ['claude-code'], adapter: ['paperclip'], skill: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot', 'openclaw', 'hermes'], plugin: ['claude-code'], mod: ['claude-code'], mcp: ['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode', 'copilot', 'openclaw', 'hermes'], orca: ['orca'], bot: ['orca'] }
 
 for (const entry of all) {
-  const hosts = new Set(entry.clawhub ? ['openclaw', 'hermes'] : FIXED_HOSTS[entry.kind] ?? [])
+  const hosts = new Set(FIXED_HOSTS[entry.kind] ?? [])
 
   if (entry.paperclip) hosts.add('paperclip')
   if (entry.subagents) hosts.add('claude-code')
