@@ -156,6 +156,7 @@ const deriveNumbers = agent => {
   agent.stars = repo?.stars ?? -1
   agent.forks = repo?.forks ?? -1
   agent.issues = repo?.issues ?? -1
+  agent.allIssues = repo?.allIssues ?? -1
   agent.monthGain = repo?.growth?.gained ?? ''
   agent.weekGain = repo?.week?.gained ?? ''
   // Official Orca plugins share one repository, so each release date tells them apart.
@@ -207,6 +208,7 @@ const SORTS = {
   activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
   forks: { label: 'Most forks', hint: 'Forks on GitHub', value: agent => agent.forks, descending: true },
   issues: { label: 'Most open issues', hint: 'Open issues on GitHub', value: agent => agent.issues, descending: true },
+  allIssues: { label: 'Most issues', hint: 'Open and closed on GitHub', value: agent => agent.allIssues, descending: true },
   updated: { label: 'Recently updated', hint: 'Last push or release', value: agent => agent.updatedAt || -1, descending: true },
   created: { label: 'Newest', hint: 'Newest repositories first', value: agent => agent.createdAt || -1, descending: true },
   name: { label: 'Name', hint: 'A to Z', value: agent => agent.name.toLowerCase(), descending: false },
@@ -539,7 +541,8 @@ const COLUMNS = {
     cell: agent => el('td', { class: 'num col-activity', 'data-label': 'Activity' }, agent.r?.commits ? el('span', { title: `${whole.format(agent.activity)} commits in 12 weeks` }, sparkline(agent.r.commits, { title: `${agent.activity} commits in 12 weeks` })) : none()),
   },
   forks: { label: 'Forks', sort: 'forks', num: true, cell: agent => el('td', { class: 'num col-forks', 'data-label': 'Forks' }, agent.forks >= 0 ? compact.format(agent.forks) : none()) },
-  issues: { label: 'Issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
+  issues: { label: 'Open issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Open issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
+  allIssues: { label: 'All issues', sort: 'allIssues', num: true, title: 'Open and closed issues on GitHub', cell: agent => el('td', { class: 'num col-allIssues', 'data-label': 'All issues' }, agent.allIssues >= 0 ? compact.format(agent.allIssues) : none()) },
   lang: { label: 'Language', static: true, cls: 'col-lang', cell: agent => el('td', { class: 'lang col-lang', 'data-label': 'Language' }, agent.lang ? [el('span', { class: 'lang-dot', style: `--lang: ${LANGUAGES[agent.lang] ?? 'var(--muted)'}` }), agent.lang] : none()) },
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
   age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
@@ -568,7 +571,7 @@ const defaultColumns = kind => (PACKAGED.has(kind)
 const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_ORDER = ['kind', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
 const columnExists = id => (id === 'orcaType' || id === 'orcaSource' ? state.kind === 'orca' : hasSort(id, state.kind))
 
 const savedColumns = name => {
@@ -1201,9 +1204,9 @@ const repositoryOf = name => {
   const lead = members.find(member => member.kind === 'skill') ?? members.find(member => BUNDLED.has(member.kind)) ?? members[0]
   const title = repositoryName(name)
 
-  const { r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
+  const { r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
 
-  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
+  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
 }
 
 const itemOf = id => byId.get(id) ?? (id?.startsWith(REPO_ID) ? repositoryOf(id.slice(REPO_ID.length)) : undefined)
@@ -1368,6 +1371,7 @@ const sortStatOf = agent => {
     activity: agent.activity >= 0 ? `${whole.format(agent.activity)} commits in 12 weeks` : null,
     forks: agent.forks >= 0 ? `${compact.format(agent.forks)} forks` : null,
     issues: agent.issues >= 0 ? `${compact.format(agent.issues)} open issues` : null,
+    allIssues: agent.allIssues >= 0 ? `${compact.format(agent.allIssues)} issues` : null,
     updated: agent.updatedAt ? `Updated ${ageOf(agent.updatedAt)}` : null,
     created: agent.createdAt ? `Created ${longDate(agent.createdAt)}` : null,
   }[state.sort]
