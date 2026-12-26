@@ -963,7 +963,31 @@ let expandAll = remembered('expand-all') === '1'
 // Stars belong to a repository, not to one skill or bot, so they rank as one entry per repository.
 const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot'])
 // A gallery mod keeps its own card, since its recording is what tells it apart.
-const bundleKeyOf = agent => (BUNDLED.has(agent.kind) && agent.repo && !agent.gallery ? `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}` : `one|${agent.id}`)
+const bundleKeyOf = agent => {
+  if (state.kind === 'all' && agent.repo) return `repo|${agent.repo}`
+
+  return BUNDLED.has(agent.kind) && agent.repo && !agent.gallery ? `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}` : `one|${agent.id}`
+}
+
+// The agent, tool or framework a repository is made for stands for the whole repository.
+const MAIN_KINDS = new Set(['runtime', 'tool', 'framework', 'project'])
+const mainOf = repo => byRepo.get(repo)?.find(agent => MAIN_KINDS.has(agent.kind))
+
+const NAMED_BY = ['skill', 'subagent', 'bot', 'mcp', 'plugin', 'mod']
+const titleOf = repo => repo.split('/')[1].split(/[-_]+/).filter(Boolean).map(word => word[0].toUpperCase() + word.slice(1)).join(' ')
+const repositoryName = repo => {
+  const entries = byRepo.get(repo)
+  const named = NAMED_BY.map(kind => entries.find(entry => entry.kind === kind)).find(Boolean)
+  const companies = new Set(entries.filter(entry => entry.kind === 'role').map(entry => entry.from.name))
+
+  return mainOf(repo)?.name ?? named?.from.name ?? (companies.size === 1 ? [...companies][0] : titleOf(repo))
+}
+
+const bundleName = ({ id, lead, members }) => {
+  if (id.startsWith('repo|')) return repositoryName(lead.repo)
+
+  return lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from.name
+}
 
 const bundle = entries => {
   const byKey = new Map()
@@ -975,8 +999,10 @@ const bundle = entries => {
     byKey.get(key).members.push(entry)
   }
 
-  return [...byKey.values()].map(item => (item.members.length === 1 ? item.lead : item))
+  return [...byKey.values()].map(item => (item.members.length === 1 ? item.lead : { ...item, name: bundleName(item), main: state.kind === 'all' ? mainOf(item.lead.repo) : undefined }))
 }
+
+const entriesOf = (item, members = item.members) => members.filter(member => member !== item.main)
 
 const allOf = item => byRepo.get(item.lead.repo).filter(agent => bundleKeyOf(agent) === item.id && (state.kind === 'all' || kindsIn(state.kind).includes(agent.kind)))
 // A few matches of a bigger repository open by themselves; many would push the next results off the screen.
@@ -988,7 +1014,6 @@ const mergedChecks = members => {
   return checks.length > 0 ? { hooks: checks.some(one => one.hooks), calls: checks.flatMap(one => one.calls), tracking: checks.flatMap(one => one.tracking), note: checks.map(one => one.note).filter(Boolean).join(' ') } : null
 }
 
-const bundleName = ({ lead, members }) => (lead.kind === 'bot' && lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from.name)
 const bundlePlugin = ({ members }) => members.find(member => member.kind === 'plugin' || member.kind === 'mod')
 
 const tallyOf = (members, all = members) => kinds.map(kind => kind.id).filter(kind => members.some(member => member.kind === kind)).map(kind => {
@@ -997,12 +1022,14 @@ const tallyOf = (members, all = members) => kinds.map(kind => kind.id).filter(ki
 
   return `${count < total ? `${count} of ${total}` : count} ${inText(total === 1 ? kindOf[kind].one : kindOf[kind].label)}`
 }).join(', ')
+const bundleTally = item => tallyOf(entriesOf(item), entriesOf(item, allOf(item)))
 
 const hostsOf = members => HOSTS.map(host => host.id).filter(host => members.some(member => member.worksWith?.includes(host)))
 
 const memberNames = members => `${members.slice(0, 4).map(member => member.name).join(', ')}${members.length > 4 ? ` and ${members.length - 4} more` : ''}`
 
-const aboutOf = ({ lead }) => {
+const aboutOf = ({ lead, main }) => {
+  if (main) return main.description
   // The templates live in the repository of Orca itself, whose description says nothing about them.
   if (lead.bot?.template) return null
 
@@ -1010,36 +1037,42 @@ const aboutOf = ({ lead }) => {
 
   return (plugins.length === 1 ? plugins[0].description : lead.r?.about ?? plugins[0]?.description) ?? null
 }
-const noteOf = item => aboutOf(item) ?? memberNames(item.members)
+const noteOf = item => aboutOf(item) ?? memberNames(entriesOf(item))
 
 const REPO_ID = 'repo:'
 
 const repositoryOf = name => {
   const members = byRepo.get(name)
-  const lead = members?.find(member => member.kind === 'skill') ?? members?.find(member => BUNDLED.has(member.kind))
 
-  if (!lead || members.length < 2) return undefined
+  if (!members || members.length < 2) return undefined
+
+  const lead = members.find(member => member.kind === 'skill') ?? members.find(member => BUNDLED.has(member.kind)) ?? members[0]
+  const title = repositoryName(name)
 
   const { r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
 
-  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: lead.from.name, initials: initialsOf(lead.from.name), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
+  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
 }
 
 const itemOf = id => byId.get(id) ?? (id?.startsWith(REPO_ID) ? repositoryOf(id.slice(REPO_ID.length)) : undefined)
 const repoLink = (repo, label, props = {}) => el('a', { ...props, href: `?repo=${encodeURIComponent(repo).replaceAll('%2F', '/')}`, 'data-open': `${REPO_ID}${repo}` }, label)
+const bundleTarget = ({ lead, main }) => main?.id ?? `${REPO_ID}${lead.repo}`
+const bundleLink = (item, className) => (item.main ? el('a', { class: className, href: `?agent=${encodeURIComponent(item.main.id)}`, 'data-open': item.main.id }, item.name) : repoLink(item.lead.repo, item.name, { class: className }))
+const bundleAvatar = ({ name, lead, main }) => (main ? avatar(main) : el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(name), ownerImage(lead.repo)))
 
 const bundleCell = item => {
-  const { lead, members } = item
+  const { lead, main, members } = item
   const open = isExpanded(item)
-  const tally = tallyOf(members, allOf(item))
+  const tally = bundleTally(item)
   const hosts = hostsOf(members)
 
   return el('td', { class: 'cell-agent' },
     el('div', { class: 'agent' },
-      el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
+      bundleAvatar(item),
       el('div', {},
         el('div', { class: 'agent-head' },
-          repoLink(lead.repo, bundleName(item), { class: 'agent-name' }),
+          bundleLink(item, 'agent-name'),
+          main ? el('span', { class: 'kind-pill' }, kindOf[main.kind].one) : null,
           el('span', { class: 'stack' }, tally),
           flagsOf({ checks: mergedChecks(members) })),
         el('div', { class: 'agent-from' }, lead.repo),
@@ -1048,7 +1081,9 @@ const bundleCell = item => {
         hosts.length > 0 ? el('div', { class: 'hosts' }, hosts.map(hostChip)) : null)))
 }
 
-const mostCommonKind = ({ lead, members }) => {
+const mostCommonKind = ({ lead, main, members }) => {
+  if (main) return { kind: main.kind, count: 1 }
+
   const countOf = kind => members.filter(member => member.kind === kind).length
   const kind = kinds.reduce((most, { id }) => (countOf(id) > countOf(most) ? id : most), lead.kind)
 
@@ -1057,10 +1092,10 @@ const mostCommonKind = ({ lead, members }) => {
 
 const bundleLine = item => {
   const { lead, members } = item
-  const tally = tallyOf(members, allOf(item))
+  const tally = bundleTally(item)
 
   return lineCell({
-    name: [repoLink(lead.repo, bundleName(item), { class: 'agent-name' }), el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(isExpanded(item)) }, `${isExpanded(item) ? 'Hide' : 'Show'} ${tally}`)],
+    name: [bundleLink(item, 'agent-name'), el('button', { class: 'bundle-toggle', type: 'button', 'aria-expanded': String(isExpanded(item)) }, `${isExpanded(item) ? 'Hide' : 'Show'} ${tally}`)],
     note: noteOf(item),
     title: `${lead.repo} · ${tally}`,
     flags: flagsOf({ checks: mergedChecks(members) }),
@@ -1086,12 +1121,50 @@ const memberCells = (member, columns) => {
   return [cell]
 }
 
+const MEMBER_PAGE = 24
+const BRANCH_PAGE = 8
+const allMembers = new Set()
+
+const branchesOf = item => {
+  const entries = entriesOf(item)
+  const branches = kinds.map(({ id }) => ({ id: `${item.id}|${id}`, kind: id, members: entries.filter(entry => entry.kind === id) })).filter(({ members }) => members.length > 0)
+
+  // Several kinds share the space, so each starts with fewer entries.
+  return branches.map(branch => ({ ...branch, limit: branches.length === 1 ? MEMBER_PAGE : BRANCH_PAGE }))
+}
+
+const allButton = ({ id, members, limit = MEMBER_PAGE }) => (members.length > limit ? el('button', { class: 'facet-more', type: 'button', 'data-all': id }, allMembers.has(id) ? 'Show fewer' : `Show all ${members.length}`) : null)
+const listedOf = ({ id, members, limit = MEMBER_PAGE }) => (allMembers.has(id) ? members : members.slice(0, limit))
+
+const treeRows = (item, columns) => {
+  const branches = branchesOf(item)
+
+  return branches.flatMap((branch, index) => {
+    const { id, kind, members } = branch
+    const open = !flipped.has(id)
+    const listed = open ? listedOf(branch) : []
+    const rest = open ? allButton(branch) : null
+    const under = index < branches.length - 1 ? ' has-next' : ''
+
+    return [
+      el('tr', { class: `member branch${under}`, 'data-bundle': id, 'data-open': String(open) },
+        el('td', { class: 'rank' }),
+        el('td', { class: 'cell-branch', colspan: String(columns.length - 1) },
+          el('button', { class: 'branch-toggle', type: 'button', 'aria-expanded': String(open) }, kindOf[kind].label, el('span', { class: 'branch-count' }, whole.format(members.length))))),
+      ...listed.map((member, place) => el('tr', { 'data-id': member.id, class: `member leaf${under}${place === listed.length - 1 && !rest ? ' is-last' : ''}${state.open === member.id ? ' is-open' : ''}` },
+        el('td', { class: 'rank' }), memberCells(member, columns))),
+      ...(rest ? [el('tr', { class: `member leaf is-last rest${under}` }, el('td', { class: 'rank' }), el('td', { class: 'cell-branch', colspan: String(columns.length - 1) }, rest))] : []),
+    ]
+  })
+}
+
 const agentRow = (agent, columns, index) => el('tr', { 'data-id': agent.id, class: state.open === agent.id ? 'is-open' : undefined }, columns.map(id => COLUMNS[id].cell(agent, index)))
 
 const bundleRows = (item, columns, index) => {
-  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === `${REPO_ID}${item.lead.repo}` ? ' is-open' : ''}` }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
+  const head = el('tr', { 'data-bundle': item.id, 'data-open': String(isExpanded(item)), class: `bundle${state.open === bundleTarget(item) ? ' is-open' : ''}` }, columns.map(id => BUNDLE_CELLS[id]?.(item) ?? COLUMNS[id].cell(item.lead, index)))
 
   if (!isExpanded(item)) return [head]
+  if (state.kind === 'all') return [head, ...treeRows(item, columns)]
 
   return [head, ...item.members.map(member => el('tr', { 'data-id': member.id, class: `member${state.open === member.id ? ' is-open' : ''}` },
     el('td', { class: 'rank' }), memberCells(member, columns)))]
@@ -1205,11 +1278,13 @@ const bundleInstall = item => {
   const { lead } = item
   const plugin = bundlePlugin(item)
 
-  if (lead.kind === 'bot' && lead.bot?.template) {
+  const onlyBots = item.members.every(member => member.kind === 'bot')
+
+  if (onlyBots && lead.bot?.template) {
     return el('div', { class: 'inst' }, el('div', {}, el('b', {}, 'Built into Orca'), el('span', {}, 'Open Bots in the sidebar, select +, then New bot, and pick a template. Its schedules start turned off.')))
   }
 
-  if (lead.kind === 'bot') {
+  if (onlyBots) {
     const clone = `git clone https://github.com/${lead.repo}`
 
     return el('div', { class: 'inst' },
@@ -1228,44 +1303,47 @@ const bundleInstall = item => {
   return null
 }
 
-const MEMBER_PAGE = 24
-const allMembers = new Set()
+const memberTile = member => el('div', { class: 'mem', 'data-id': member.id },
+  el('span', { class: 'facet-dot', 'aria-hidden': 'true' }),
+  el('div', {},
+    el('b', {}, openLink(member, member.name), member.bot?.group ? el('i', {}, member.bot.group) : null),
+    el('span', {}, member.description, member.bot?.connectors?.length ? ` · needs ${member.bot.connectors.join(', ')}` : '')),
+  member.bot?.template ? null : installOf(member).length > 0 ? miniCopy(installOf(member).at(member.kind === 'bot' ? 0 : -1).command) : null)
 
 const bundleCard = item => {
-  const { lead, members } = item
+  const { lead, main } = item
+  const members = entriesOf(item)
   const open = isExpanded(item)
-  const all = allOf(item)
-  const total = all.length
+  const total = entriesOf(item, allOf(item)).length
   const plugin = bundlePlugin(item)
-  const listed = open && !allMembers.has(item.id) ? members.slice(0, MEMBER_PAGE) : members
   const pills = members.filter(member => member !== plugin).slice(0, 3)
 
   return el('article', { class: `card bundle${open ? ' is-open' : ''}`, 'data-bundle': item.id },
-    el('div', { class: 'card-body', 'data-id': `${REPO_ID}${lead.repo}` },
+    el('div', { class: 'card-body', 'data-id': bundleTarget(item) },
       el('div', { class: 'card-head' },
-        el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(bundleName(item)), ownerImage(lead.repo)),
+        bundleAvatar(item),
         el('div', { class: 'card-title' },
-          el('h3', {}, repoLink(lead.repo, bundleName(item), { class: 'open' }), el('span', { class: 'stack' }, tallyOf(members, all))),
+          el('h3', {}, bundleLink(item, 'open'), main ? el('span', { class: 'kind-pill' }, kindOf[main.kind].one) : null, el('span', { class: 'stack' }, bundleTally(item))),
           el('div', { class: 'card-line' }, lead.repo))),
       aboutOf(item) ? el('p', { class: 'card-desc one' }, aboutOf(item)) : null,
       open ? null : el('div', { class: 'pills' }, pills.map(member => el('span', {}, member.name)), members.length - (plugin ? 1 : 0) > 3 ? el('span', { class: 'more-pill' }, `+${members.length - (plugin ? 1 : 0) - 3}`) : null),
-      flagsOf({ checks: mergedChecks(members) }).some(Boolean) ? el('div', { class: 'facts' }, flagsOf({ checks: mergedChecks(members) })) : null,
+      flagsOf({ checks: mergedChecks(item.members) }).some(Boolean) ? el('div', { class: 'facts' }, flagsOf({ checks: mergedChecks(item.members) })) : null,
       el('div', { class: 'card-foot' },
         // The templates show the stars of Orca itself, which say nothing about one template.
-        lead.bot?.template ? el('span', { class: 'hl' }, 'Built into Orca') : [starsOf(lead), growthOf(lead)],
-        hostDots(hostsOf(members)),
+        !main && lead.bot?.template ? el('span', { class: 'hl' }, 'Built into Orca') : [starsOf(lead), growthOf(lead)],
+        hostDots(hostsOf(item.members)),
         el('span', { class: 'grow' }),
         el('button', { class: 'toggle', type: 'button', 'data-toggle': item.id, 'aria-expanded': String(open) }, open ? 'Hide' : `Show ${members.length}`))),
     open
       ? el('div', { class: 'bx' },
           bundleInstall(item),
-          el('div', { class: 'mems' }, listed.filter(member => member !== plugin).map(member => el('div', { class: 'mem', 'data-id': member.id },
-            el('span', { class: 'facet-dot', 'aria-hidden': 'true' }),
-            el('div', {},
-              el('b', {}, openLink(member, member.name), member.bot?.group ? el('i', {}, member.bot.group) : null),
-              el('span', {}, member.description, member.bot?.connectors?.length ? ` · needs ${member.bot.connectors.join(', ')}` : '')),
-            member.bot?.template ? null : installOf(member).length > 0 ? miniCopy(installOf(member).at(member.kind === 'bot' ? 0 : -1).command) : null))),
-          members.length > MEMBER_PAGE ? el('button', { class: 'facet-more', type: 'button', 'data-all': item.id }, allMembers.has(item.id) ? 'Show fewer' : `Show all ${members.length}`) : null,
+          state.kind === 'all'
+            ? branchesOf(item).map(branch => [
+                el('p', { class: 'mem-kind' }, kindOf[branch.kind].label, el('span', { class: 'branch-count' }, whole.format(branch.members.length))),
+                el('div', { class: 'mems' }, listedOf(branch).map(memberTile)),
+                allButton(branch),
+              ])
+            : [el('div', { class: 'mems' }, listedOf(item).filter(member => member !== plugin).map(memberTile)), allButton(item)],
           members.length < total ? el('p', { class: 'hid' }, `${total - members.length} more in this repository are hidden by your search or filters.`) : null)
       : null)
 }
@@ -1361,7 +1439,10 @@ const render = () => {
 
   const compare = sorter()
 
-  list = bundle(list).sort((a, b) => compare(a.lead ?? a, b.lead ?? b))
+  // Every other sort goes by the numbers of the lead, but a repository is listed under its own name.
+  const sortedBy = item => (state.sort === 'name' ? item : item.lead ?? item)
+
+  list = bundle(list).sort((a, b) => compare(sortedBy(a), sortedBy(b)))
   // A search also matches every entry that runs in a host of that name, so the entry itself would sink below them.
   if (filter.words.length > 0 && ['popular', 'trending', 'trending-week'].includes(state.sort)) {
     const relevance = relevanceFor(filter.words)
@@ -1623,6 +1704,7 @@ const renderDrawer = agent => {
   const siblings = agent.members ? [] : (groups.get(sourceOf(agent)) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
   const ranked = Object.entries(agent.ranks ?? {})
   const repository = agent.members ? null : repositoryOf(agent.repo)
+  const inside = agent.members ?? (repository && agent === mainOf(agent.repo) ? repository.members.filter(member => member !== agent) : null)
 
   return [
     el('header', { class: 'd-head' },
@@ -1672,9 +1754,9 @@ const renderDrawer = agent => {
         el('div', { class: 'charts' },
           repo?.commits ? barChart('Commits per week', repo.commits, `${whole.format(agent.activity)} commits`, shortDate(weeksAgo)) : null,
           agent.downloads ? barChart(`Downloads per week on ${agent.downloads.registry}`, agent.downloads.weekly, `${compact.format(sum(agent.downloads.weekly))} total`, shortDate(weeksAgo)) : null)) : null,
-      agent.members ? contentSections(agent) : null,
+      inside ? contentSections({ members: inside }) : null,
       el('section', { class: 'd-section' }, el('h3', {}, 'Links'), el('div', { class: 'links' }, linksOf(agent).map(([label, href]) => el('a', { href, rel: 'noopener', target: '_blank' }, label, el('span', { 'aria-hidden': 'true' }, '↗'))))),
-      siblings.length > 0 ? el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, `More from ${agent.from?.name ?? agent.repo}`, repository ? el('button', { class: 'facet-more', type: 'button', onclick: () => openAgent(repository.id) }, `All ${repository.members.length} entries`) : null), el('div', { class: 'related' }, siblings.map(relatedButton))) : null),
+      siblings.length > 0 && !inside ? el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, `More from ${agent.from?.name ?? agent.repo}`, repository ? el('button', { class: 'facet-more', type: 'button', onclick: () => openAgent(repository.id) }, `All ${repository.members.length} entries`) : null), el('div', { class: 'related' }, siblings.map(relatedButton))) : null),
   ]
 }
 
@@ -2009,6 +2091,18 @@ for (const button of document.querySelectorAll('[data-view]')) {
   })
 }
 
+const toggleAll = event => {
+  const id = event.target.closest('[data-all]')?.dataset.all
+
+  if (!id) return false
+
+  if (allMembers.has(id)) allMembers.delete(id)
+  else allMembers.add(id)
+  renderRows()
+
+  return true
+}
+
 $('grid').addEventListener('click', event => {
   const toggleButton = event.target.closest('[data-toggle]')
 
@@ -2022,17 +2116,7 @@ $('grid').addEventListener('click', event => {
     return
   }
 
-  const allButton = event.target.closest('[data-all]')
-
-  if (allButton) {
-    const id = allButton.dataset.all
-
-    if (allMembers.has(id)) allMembers.delete(id)
-    else allMembers.add(id)
-    renderRows()
-
-    return
-  }
+  if (toggleAll(event)) return
 
   const link = event.target.closest('a[data-open]')
 
@@ -2048,6 +2132,8 @@ $('grid').addEventListener('click', event => {
 })
 
 $('rows').addEventListener('click', event => {
+  if (toggleAll(event)) return
+
   const bundleRow = event.target.closest('tr[data-bundle]')
 
   if (bundleRow && !event.target.closest('a')) {
