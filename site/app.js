@@ -1855,7 +1855,7 @@ const useSection = agent => {
   if (agent.kind === 'mcp') {
     parts.push(el('p', { class: 'note' }, agent.install?.length
       ? ['Run it in a terminal. Codex, Cursor, Gemini CLI and other agents that speak ', el('strong', {}, 'MCP'), ' take the same server in their own MCP settings.', agent.install.some(step => step.command.includes('<')) ? ' Replace the values in angle brackets with your own.' : '']
-      : ['Not in the official MCP registry yet, so the setup is in the ', el('a', { href: `https://github.com/${agent.repo}` }, 'repository'), '.']))
+      : ['The setup is in the ', el('a', { href: `https://github.com/${agent.repo}` }, 'repository'), '.']))
   }
 
   if (agent.kind === 'orca') {
