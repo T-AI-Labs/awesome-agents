@@ -119,10 +119,7 @@ Try &nbsp;${searches}
 
 ${typeLinks}
 
-[![Updated nightly](https://img.shields.io/badge/updated-nightly-1f6feb)](#how-it-works)
-[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
-
-<sub>If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
+<sub><a href="#how-it-works">Updated every night</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a> &nbsp;·&nbsp; If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
 </div>
 

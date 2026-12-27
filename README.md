@@ -22,10 +22,7 @@ Try &nbsp;[pdf](https://t-ai-labs.github.io/awesome-agents/?q=pdf) &nbsp;·&nbsp
 
 [Skills](https://t-ai-labs.github.io/awesome-agents/skills/) 10,364 &nbsp;·&nbsp; [Claude Code plugins](https://t-ai-labs.github.io/awesome-agents/claude-code-plugins/) 1,597 &nbsp;·&nbsp; [MCP servers](https://t-ai-labs.github.io/awesome-agents/mcp-servers/) 602 &nbsp;·&nbsp; [AI agents](https://t-ai-labs.github.io/awesome-agents/ai-agents/) 873 &nbsp;·&nbsp; [Subagents](https://t-ai-labs.github.io/awesome-agents/subagents/) 801 &nbsp;·&nbsp; [Bots](https://t-ai-labs.github.io/awesome-agents/bots/) 4,200
 
-[![Updated nightly](https://img.shields.io/badge/updated-nightly-1f6feb)](#how-it-works)
-[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
-
-<sub>If this list saves you a search, <a href="https://github.com/T-AI-Labs/awesome-agents">⭐ star it</a> so others find it too.</sub>
+<sub><a href="#how-it-works">Updated every night</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a> &nbsp;·&nbsp; If this list saves you a search, <a href="https://github.com/T-AI-Labs/awesome-agents">⭐ star it</a> so others find it too.</sub>
 
 </div>
 
