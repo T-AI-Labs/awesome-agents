@@ -1,5 +1,6 @@
 import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from './filters.js'
 import { installOf, isPluginKind } from './install.js'
+import { inText, kindHeading, kindPath, kindTitle } from './kinds.js'
 
 const $ = id => document.getElementById(id)
 
@@ -18,6 +19,19 @@ const el = (tag, props = {}, ...children) => {
 
   return node
 }
+
+const ROOT = new URL('.', import.meta.url)
+
+// Each type has its own address, and the app moves between them without loading a page, so links and files start at the root.
+document.head.prepend(el('base', { href: ROOT.href }))
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]')
+
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return
+
+  event.preventDefault()
+  location.hash = link.getAttribute('href')
+})
 
 const SVG = 'http://www.w3.org/2000/svg'
 
@@ -110,7 +124,13 @@ const VIEWS = ['cards', 'list', 'compact']
 let view = 'list'
 
 const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null)
-const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()])
+const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()]).catch(error => {
+  document.documentElement.classList.remove('is-loading')
+  throw error
+})
+
+document.querySelector('.fallback')?.remove()
+
 const { agents, repos, kinds, categories, rankings } = data
 const kindOf = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
 // The Plugins tab lists the plugins of every app at once.
@@ -556,7 +576,6 @@ const COLUMNS = {
 const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mcpb: 'Bundle', cargo: 'Cargo', nuget: 'NuGet' }
 
 // Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
-const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 
 const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
 const hasSort = (id, kind) => id !== 'downloads' || kind === 'all' || PACKAGED.has(kind)
@@ -1595,8 +1614,9 @@ const URL_LISTS = ['kinds', 'orcaSource', 'orcaType', 'botGroup', 'modCategory',
 
 const syncUrl = () => {
   const params = new URLSearchParams()
+  const hasPage = kinds.some(kind => kind.id === state.kind)
 
-  if (state.kind !== DEFAULTS.kind) params.set('category', state.kind)
+  if (state.kind !== DEFAULTS.kind && !hasPage) params.set('category', state.kind)
   if (state.query) params.set('q', state.query)
   if (state.host.length > 0) params.set('runs', state.host.join(','))
   if (state.category.length > 0) params.set('topic', state.category.join(','))
@@ -1617,7 +1637,7 @@ const syncUrl = () => {
 
   const query = params.toString().replaceAll('%2C', ',').replaceAll('%2F', '/')
 
-  return `${location.pathname}${query ? `?${query}` : ''}`
+  return `${new URL(hasPage ? kindPath(state.kind) : '', ROOT).pathname}${query ? `?${query}` : ''}`
 }
 
 // A filter can hide the best-known agent of a project, and then the next one that matches takes its place.
@@ -1633,6 +1653,10 @@ const setRounds = matching => {
 
   return matching
 }
+
+const pageTitle = () => (state.kind === 'all'
+  ? 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
+  : kindTitle(kindOf[state.kind].label, agents.filter(agent => kindsIn(state.kind).includes(agent.kind)).length))
 
 const render = () => {
   const filter = filterOf()
@@ -1658,6 +1682,8 @@ const render = () => {
   renderActive()
   renderSort()
   renderRows()
+  if (!state.open) document.title = pageTitle()
+  document.querySelector('.hero h1').textContent = state.kind === 'all' ? 'Find awesome AI agents, skills and plugins' : kindHeading(kindOf[state.kind].label)
   $('kind-note').hidden = state.kind === 'all'
   if (state.kind !== 'all') {
     $('kind-note').replaceChildren(el('span', { class: 'facet-dot', 'aria-hidden': 'true' }), el('span', {}, el('strong', {}, kindOf[state.kind].label), ` ${kindOf[state.kind].description}`))
@@ -1999,7 +2025,7 @@ const hideDrawer = () => {
   drawer.classList.remove('is-in')
   $('scrim').classList.remove('is-in')
   lockScroll(false)
-  document.title = 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
+  document.title = pageTitle()
   for (const row of document.querySelectorAll('#rows tr.is-open, #grid .card[data-id].is-open')) row.classList.remove('is-open')
   setTimeout(() => {
     if (!drawer.classList.contains('is-in')) {
@@ -2032,7 +2058,7 @@ const readUrl = () => {
   const listOf = (name, valid) => [...new Set((params.get(name) ?? '').split(',').filter(Boolean).filter(valid))]
   // Older links used kind= for the category and category= for topics; kind and topic ids never overlap.
   const legacy = listOf('category', id => id in kindOf || id in categoryOf)
-  const kindId = [...legacy, params.get('kind')].find(id => id in kindOf)
+  const kindId = [...legacy, params.get('kind')].find(id => id in kindOf) ?? kinds.find(kind => location.pathname === new URL(kindPath(kind.id), ROOT).pathname)?.id
 
   if (kindId) state.kind = kindId
 

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { licenseKindOf } from '../site/filters.js'
 import { installOf } from '../site/install.js'
-import { kindPath } from './paths.mjs'
+import { kindPath } from '../site/kinds.js'
 
 const [site = 'public'] = process.argv.slice(2)
 const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
