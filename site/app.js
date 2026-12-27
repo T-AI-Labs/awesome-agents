@@ -603,7 +603,7 @@ const columnPicks = { list: savedColumns('list'), compact: savedColumns('compact
 
 const columnOrder = () => [...columnPicks[view].order, ...COLUMN_ORDER.filter(id => !columnPicks[view].order.includes(id))].filter(columnExists)
 const sortedColumn = () => COLUMN_ORDER.find(id => COLUMNS[id].sort === state.sort)
-const isShown = id => columnPicks[view].on[id] ?? (defaultsNow().includes(id) || id === sortedColumn())
+const isShown = id => id === sortedColumn() || (columnPicks[view].on[id] ?? defaultsNow().includes(id))
 // A narrow window leaves out some default columns, and the menu shows what the table really has.
 const isVisible = id => isShown(id) && $('head').querySelector(`[data-column="${id}"]`)?.offsetWidth > 0
 const columnsNow = () => ['rank', view === 'compact' ? 'line' : 'agent', ...columnOrder().filter(isShown).map(id => (view === 'compact' && id === 'updated' ? 'age' : id))]
@@ -615,14 +615,6 @@ const saveColumns = picks => {
   columnPicks[view] = picks
   remember(`columns-${view}`, JSON.stringify(picks))
   renderRows()
-}
-
-const unhideColumn = id => {
-  for (const [name, picks] of Object.entries(columnPicks)) {
-    if (picks.on[id] !== false) continue
-    delete picks.on[id]
-    remember(`columns-${name}`, JSON.stringify(picks))
-  }
 }
 
 const placeColumn = (id, target, after) => {
@@ -691,7 +683,7 @@ let columnsOpen = false
 const showColumns = open => {
   columnsOpen = open
   renderColumns()
-  if (open) $('columns-pick').querySelector('.column-menu button').focus()
+  if (open) $('columns-pick').querySelector('.column-menu button:enabled').focus()
 }
 
 const columnItem = (id, index, ids) => el('div', { class: 'column-item', 'data-column': id },
@@ -701,6 +693,8 @@ const columnItem = (id, index, ids) => el('div', { class: 'column-item', 'data-c
     type: 'button',
     role: 'checkbox',
     'aria-checked': String(isVisible(id)),
+    disabled: id === sortedColumn(),
+    title: id === sortedColumn() ? 'Always shown while the list is sorted by it' : undefined,
     onclick: () => saveColumns({ ...columnPicks[view], on: { ...columnPicks[view].on, [id]: !isVisible(id) } }),
   }, el('span', { class: 'tick', 'aria-hidden': 'true' }), el('span', { class: 'facet-label' }, columnName(id))),
   el('button', { class: 'nudge', type: 'button', 'aria-label': `Move ${columnName(id)} up`, disabled: index === 0, onclick: () => placeColumn(id, ids[index - 1], false) }, '↑'),
@@ -1108,7 +1102,6 @@ let sortOpen = false
 
 const pickSort = id => {
   state.sort = id
-  unhideColumn(sortedColumn())
   state.descending = Boolean(SORTS[id].descending ?? true)
   sortOpen = false
   shown = PAGE
@@ -1590,7 +1583,7 @@ const drawRows = () => {
     renderHead(columns)
     $('rows').replaceChildren(...(rows.length > 0 ? rows : [emptyRow(columns.length)]))
     $('frame').dataset.sorted = sortedColumn() ?? ''
-    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id] || (id === sortedColumn() && isShown(id))).join(' ')
+    $('frame').dataset.picked = columnOrder().filter(id => columnPicks[view].on[id] || id === sortedColumn()).join(' ')
     fitFrame()
   }
 
