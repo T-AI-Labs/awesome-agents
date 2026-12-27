@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { graphql } from './github.mjs'
@@ -8,6 +8,14 @@ const { repos } = JSON.parse(readFileSync(join(site, 'data', 'agents.json'), 'ut
 const names = Object.keys(repos)
 const BATCH = 50
 const fresh = {}
+const file = join(site, 'data', 'live.json')
+const age = existsSync(file) ? Date.now() - Date.parse(JSON.parse(readFileSync(file, 'utf8')).at) : Infinity
+
+// GitHub may start several schedule lines within an hour.
+if (age < 45 * 60_000) {
+  console.log(`Live numbers are ${Math.round(age / 60_000)} minutes old and stay`)
+  process.exit()
+}
 
 for (let start = 0; start < names.length; start += BATCH) {
   const batch = names.slice(start, start + BATCH)
@@ -24,6 +32,6 @@ for (let start = 0; start < names.length; start += BATCH) {
   })
 }
 
-writeFileSync(join(site, 'data', 'live.json'), JSON.stringify({ at: new Date().toISOString(), repos: fresh }))
+writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), repos: fresh }))
 
 console.log(`Live numbers for ${Object.keys(fresh).length} of ${names.length} repositories written to ${site}/data/live.json`)

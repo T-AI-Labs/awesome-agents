@@ -9,7 +9,13 @@ on:
   schedule:
     - cron: "41 2 * * *"
     # Hourly runs and pushes take the entries from the published site and add the ones that are new in data/. Hourly runs also refresh data/live.json. Start the workflow by hand to collect everything at once.
+    # GitHub starts each of these lines only about every five hours, so six of them keep the numbers fresh. One line with six times counts as one.
+    - cron: "7 * * * *"
     - cron: "17 * * * *"
+    - cron: "27 * * * *"
+    - cron: "37 * * * *"
+    - cron: "47 * * * *"
+    - cron: "57 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -76,7 +82,7 @@ jobs:
       contents: write
     timeout-minutes: 120
     env:
-      LIVE_ONLY: ${{ github.event.schedule == '17 * * * *' || github.event_name == 'push' }}
+      LIVE_ONLY: ${{ github.event.schedule != '41 2 * * *' && github.event_name != 'workflow_dispatch' }}
     steps:
       # Main as it is now: README.md and data/history.json are written anew in full, so a run built on an older commit conflicts with the bot commit of the run before.
       - uses: actions/checkout@v7
@@ -146,7 +152,7 @@ jobs:
           npm run describe public/data/agents.json
           npm run pages
 
-      # This takes seven of the eight minutes, so a push keeps the numbers published last and shows its changes at once.
+      # This takes most of the run, so a push keeps the numbers published last and shows its changes at once.
       - name: Refresh the live numbers
         if: github.event_name != 'push'
         env:
