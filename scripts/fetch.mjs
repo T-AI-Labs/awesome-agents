@@ -108,7 +108,8 @@ const CATEGORY_WORDS = [
   ['games', /\b(3d\b|shaders?\b)/i],
   ['design', /\b((?<!(system|api|database|schema|software|test) )design|figma|ux\b|ui\b|user interface|tailwind|typograph|icons?\b|illustrat|logo|wireframe|prototyp|accessibility|a11y|shadcn|frontend aesthetic)/i],
   ['writing', /\b(writer\b|creative writing|content writing|writing (style|voice|assistant|skill)|fiction|poe(m|try)|screenplay|blog|articles?\b|essay|technical writ|documentation|translat|proofread|grammar|novel|storytell|journalis|ghostwrit|editorial|prose|humaniz|copy ?edit)/i],
-  ['research', /\b(research|(?<!data )scien|academic|papers?\b|literature|biolog|bioinform|chemi|genom|physic|scholar|arxiv|mathemat|lab\b)/i],
+  // Many products end in Lab, so there the word says nothing about science.
+  ['research', /\b(research|(?<!data )scien|academic|papers?\b|literature|biolog|bioinform|chemi|genom|physic|scholar|arxiv|mathemat|lab\b(?!$))/i],
   ['productivity', /\b(e-?mails?\b|gmail|outlook|calendar|meetings?\b|notion|obsidian|todo|to-do|task manag|personal assistant|office|word doc|excel|powerpoint|pptx|docx|pdf|slides|presentation|browser automat|browser use|scrap(e|er|ing)|crawl|zapier|n8n|workflow automat|slack|discord|telegram|whatsapp|feishu|lark|wechat|note.?taking)/i],
   ['devops', /\b(devops|sre\b|kubernetes|k8s|docker|containers?\b|terraform|ansible|helm\b|ci\/cd|github actions|deploy|infra|infrastructure|cloud|aws\b|gcp\b|azure|serverless|monitoring|observab|logging|on.call|release engineer|platform engineer|linux|sysadmin|vercel|cloudflare|supabase)/i],
   ['ai', /\b(llms?\b|prompt|rag\b|embedding|machine.?learning|ml\b|mlops|deep learning|neural|fine.?tun|model training|nlp\b|computer vision|pytorch|tensorflow|hugging ?face|evals?\b|evaluation|ai engineer|multi.?agent|agent (framework|sdk|builder)|build(ing)? (ai )?agents|context engineer|memory)/i],
