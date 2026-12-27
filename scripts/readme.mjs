@@ -86,24 +86,29 @@ const categoryTable = [
 const section = (title, intro, lines, more) => `### ${title}\n\n${intro}\n\n${lines.join('\n')}\n\n${more}`
 
 const total = agents.length
+const sources = new Set(agents.map(agent => agent.repo).filter(Boolean)).size
+const typeLinks = ['skill', 'plugin', 'mcp', 'runtime', 'subagent', 'bot']
+  .map(id => `[${kinds.find(kind => kind.id === id).label}](${SITE}${kindPath(id)}) ${whole(count(id))}`)
+  .join(' &nbsp;·&nbsp; ')
+const searches = ['pdf', 'postgres', 'code review', 'browser', 'seo']
+  .map(words => `[${words}](${SITE}?q=${encodeURIComponent(words)})`)
+  .join(' &nbsp;·&nbsp; ')
 const date = new Date(generatedAt).toLocaleDateString('en', { dateStyle: 'long' })
 
 const readme = `<div align="center">
 
-<a href="${SITE}"><img src="site/favicon.svg" width="72" height="72" alt=""></a>
+<a href="${SITE}"><img src="site/favicon.svg" width="96" height="96" alt=""></a>
 
 # Awesome Agents
 
-### Every AI agent, skill and plugin, ranked.
+### Find AI skills, agents and plugins on GitHub
 
-**${whole(total)} agents, skills, plugins, MCP servers and bots**, ranked by live GitHub numbers,<br>
-refreshed every night, filterable by where they run, each with a command ready to copy.
+Skills, agents, plugins, MCP servers and bots are scattered across thousands of GitHub repositories.<br>
+Awesome Agents puts them in one list: **${whole(total)} entries from ${whole(sources)} repositories**, ready to search, filter and sort.
 
-[![Entries](https://img.shields.io/badge/entries-${total}-0f766e)](${SITE})
-[![Updated nightly](https://img.shields.io/badge/updated-nightly-0f766e)](#how-it-works)
-[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+### [🔍 Search the list](${SITE})
 
-**[Open the site →](${SITE})** &nbsp;·&nbsp; [Skills](${SITE}${kindPath('skill')}) &nbsp;·&nbsp; [Claude Code plugins](${SITE}${kindPath('plugin')}) &nbsp;·&nbsp; [MCP servers](${SITE}${kindPath('mcp')}) &nbsp;·&nbsp; [Runs in Claude Code](${SITE}?runs=claude-code)
+Try &nbsp;${searches}
 
 <a href="${SITE}">
   <picture>
@@ -112,16 +117,24 @@ refreshed every night, filterable by where they run, each with a command ready t
   </picture>
 </a>
 
+${typeLinks}
+
+[![Updated nightly](https://img.shields.io/badge/updated-nightly-1f6feb)](#how-it-works)
+[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+
 <sub>If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
 </div>
 
-## Why not just another awesome list?
+## What you can do here
 
-- **Ranked by real numbers.** Stars, growth, weekly commits and downloads, not the order someone once typed them in.
-- **Always current.** Everything is collected again every night; stars, forks and issues refresh every hour.
-- **Filter by where it runs.** Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot, OpenClaw, Hermes, Orca or Paperclip.
-- **Ready to use.** Every entry has its install command ready to copy, and plugins that call the internet, track or run hooks are marked.
+- **Search everything at once.** One search covers the names, descriptions, repositories and GitHub topics of all entries.
+- **See what is inside a repository.** One repository can hold dozens of skills and plugins. Here each has its own entry, grouped under its repository.
+- **Filter by what fits you.** Type, category, stars, license, language and where it runs: Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot, OpenClaw, Hermes, Orca or Paperclip.
+- **Sort by real numbers.** Stars, growth this week or this month, commits and downloads, collected again every night.
+- **Copy and use.** Install commands are ready to copy, and plugins that call the internet, track or run hooks are marked.
+
+Repositories with at least ${whole(discovery.minStars)} stars are found on their own. Smaller ones are welcome too: [suggest one](${REPO}/issues/new?template=suggest-agent.yml).
 
 ## Browse by type
 
