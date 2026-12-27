@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-import { agentPath, kindPath } from './paths.mjs'
+import { agentPath, kindPath } from '../site/kinds.js'
 
 const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
 const REPO = 'https://github.com/T-AI-Labs/awesome-agents'

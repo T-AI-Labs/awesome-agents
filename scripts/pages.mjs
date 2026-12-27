@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from '../site/filters.js'
 import { installOf } from '../site/install.js'
-import { agentPath as pathOfAgent, kindPath as pathOfKind } from './paths.mjs'
+import { agentPath as pathOfAgent, inText, kindHeading, kindPath as pathOfKind, kindTitle } from '../site/kinds.js'
 
 const [site = 'public'] = process.argv.slice(2)
 const SITE = 'https://t-ai-labs.github.io/awesome-agents/'
@@ -30,7 +30,6 @@ const shorten = (text, length) => {
 }
 const jsonLd = value => `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, '\\u003c')}</script>`
 
-const inText = label => (/^(Claude|Orca|Paperclip)\b/.test(label) ? label : label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase()))
 const kindPath = kind => pathOfKind(kind.id)
 const agentPath = agent => pathOfAgent(agent.id)
 const repoOf = agent => (agent.repo ? repos[agent.repo] ?? null : null)
@@ -86,10 +85,12 @@ const pluginCount = PLUGINS.reduce((sum, [id]) => sum + countOf[id], 0)
 
 const navLink = (css, href, label, count, current) => `<a class="${css}${current ? ' is-current' : ''}" href="${href}"${current ? ' aria-current="true"' : ''}>${escape(label)}<small>${compact.format(count)}</small></a>`
 
-const tabs = (current, root) => `<nav class="page-tabs" aria-label="Types">
-    <div class="tabs-row">${navLink('tab', root, 'All', agents.length, false)}${TABS.map(id => (id === 'plugin'
+const tabsRow = (current, root) => `<div class="tabs-row">${navLink('tab', root, 'All', agents.length, false)}${TABS.map(id => (id === 'plugin'
       ? navLink('tab', `${root}${pathOfKind(id)}`, 'Plugins', pluginCount, isPlugin(current))
-      : navLink('tab', `${root}${pathOfKind(id)}`, kindOf[id].label, countOf[id], id === current))).join('')}</div>
+      : navLink('tab', `${root}${pathOfKind(id)}`, kindOf[id].label, countOf[id], id === current))).join('')}</div>`
+
+const tabs = (current, root) => `<nav class="page-tabs" aria-label="Types">
+    ${tabsRow(current, root)}
   </nav>`
 
 const pluginChips = (current, root) => (isPlugin(current) ? `
@@ -111,7 +112,7 @@ const filterGroup = (kind, title, key, items, shut = false) => {
 
   if (listed.length === 0) return ''
 
-  const link = ({ value, label, count, nested }) => `<a${nested ? ' class="is-nested"' : ''} rel="nofollow" href="{root}?category=${kind.id}&amp;${key}=${encodeURIComponent(value)}">${escape(label)}<small>${whole.format(count)}</small></a>`
+  const link = ({ value, label, count, nested }) => `<a${nested ? ' class="is-nested"' : ''} rel="nofollow" href="{root}${pathOfKind(kind.id)}?${key}=${encodeURIComponent(value)}">${escape(label)}<small>${whole.format(count)}</small></a>`
   const all = shut || listed.length <= FILTERS_SHOWN + 2
   const first = all ? listed : listed.slice(0, FILTERS_SHOWN)
   const rest = all ? '' : `<details class="facet-rest"><summary class="facet-more">See all ${listed.length}</summary><div class="facet-items">${listed.slice(FILTERS_SHOWN).map(link).join('')}</div></details>`
@@ -242,6 +243,7 @@ const crumbs = trail => ({
 
 const crumbLinks = (trail, root) => `    <nav class="crumbs" aria-label="Breadcrumb">${trail.map(([name, path], index) => (index === trail.length - 1 ? `<span aria-current="page">${escape(name)}</span>` : `<a href="${root}${path}">${escape(name)}</a>`)).join(' <span aria-hidden="true">›</span> ')}</nav>`
 
+const home = join(site, 'index.html')
 const written = []
 const write = (path, html, lastmod) => {
   mkdirSync(join(site, path), { recursive: true })
@@ -315,19 +317,46 @@ const pageLinks = (kind, number, total, root) => {
     <nav class="pages" aria-label="Pages">${number > 1 ? link(number - 1, 'Previous', 'prev') : ''}${numbers.map(one => (one === number ? `<span aria-current="page">${one}</span>` : link(one, one))).join('')}${number < total ? link(number + 1, 'Next', 'next') : ''}</nav>`
 }
 
+const swap = (html, changes) => changes.reduce((text, [from, to]) => {
+  if (text.split(from).length !== 2) throw new Error(`index.html must hold this once: ${from}`)
+
+  return text.replace(from, () => to)
+}, html)
+
+// The first page of a type is the home page with that type picked, and holds the plain list until the app has its data.
+const appPage = ({ path, kind, title, description, body, data }) => {
+  const root = rootOf(path)
+
+  return swap(readFileSync(home, 'utf8'), [
+    ['<meta charset="utf-8">', `<meta charset="utf-8">\n  <base href="${root}">\n  <script>document.documentElement.classList.add('is-loading')</script>`],
+    [/<title>.*<\/title>/, `<title>${escape(title)}</title>`],
+    [/<meta name="description" content=".*">/, `<meta name="description" content="${escape(description)}">`],
+    [/<link rel="canonical" href=".*">/, `<link rel="canonical" href="${SITE}${path}">`],
+    [/<meta property="og:title" content=".*">/, `<meta property="og:title" content="${escape(title)}">`],
+    [/<meta property="og:description" content=".*">/, `<meta property="og:description" content="${escape(description)}">`],
+    [/<meta property="og:url" content=".*">/, `<meta property="og:url" content="${SITE}${path}">`],
+    [/<script type="application\/ld\+json">.*<\/script>/, data.map(jsonLd).join('\n  ')],
+    [/<h1>.*<\/h1>/, `<h1>${escape(kindHeading(kind.label))}</h1>`],
+    [/<div class="tabs-row" aria-hidden="true">.*<\/div>/, tabsRow(kind.id, './')],
+    ['<p class="kind-note" id="kind-note" hidden></p>', `<p class="kind-note" id="kind-note"><span class="facet-dot" aria-hidden="true"></span><span><strong>${escape(kind.label)}</strong> ${escape(kind.description)}</span></p>`],
+    ['<div class="frame" id="frame" hidden>', `<div class="fallback">${body}</div>\n          <div class="frame" id="frame" hidden>`],
+  ])
+}
+
 const listPage = (kind, members, number, total) => {
   const offset = (number - 1) * LISTED
   const listed = members.slice(offset, offset + LISTED)
   const path = listPath(kind, number)
   const count = `${whole.format(members.length)} ${inText(members.length === 1 ? kind.one : kind.label)}`
-  const title = `${kind.label}: ${whole.format(members.length)} ranked by GitHub stars${number > 1 ? `, page ${number}` : ''} | Awesome Agents`
-  const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], ...(number > 1 ? [[`Page ${number}`, path]] : [])]
-  const root = rootOf(path)
-  const body = `${crumbLinks(trail, root)}${pluginChips(kind.id, root)}
-    <h1>${escape(kind.label)}${number > 1 ? `, page ${number}` : ''}</h1>
-    ${number === 1 ? `<p class="page-lede">${escape(kind.description)}</p>` : ''}
-    <p class="page-sub">${escape(count)}, ${total > 1 ? `${whole.format(offset + 1)} to ${whole.format(offset + listed.length)} ` : ''}by GitHub stars. Data from ${escape(longDate(generatedAt))}. <a href="${root}?category=${kind.id}">Search and filter all ${escape(count)}</a></p>
-    <ol class="page-list ranked"${number > 1 ? ` start="${offset + 1}"` : ''}>${listed.map(agent => `<li>${ownerImage(agent, 20)}<a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>${total > 1 ? pageLinks(kind, number, total, root) : ''}`
+  const first = number === 1
+  const title = first ? kindTitle(kind.label, members.length) : `${kind.label}: ${whole.format(members.length)} ranked by GitHub stars, page ${number} | Awesome Agents`
+  const trail = [['Awesome Agents', ''], [kind.label, kindPath(kind)], ...(first ? [] : [[`Page ${number}`, path]])]
+  const root = first ? './' : rootOf(path)
+  const head = first ? '' : `${crumbLinks(trail, root)}${pluginChips(kind.id, root)}
+    <h1>${escape(kind.label)}, page ${number}</h1>
+    `
+  const body = `${head}<p class="page-sub">${escape(count)}, ${total > 1 ? `${whole.format(offset + 1)} to ${whole.format(offset + listed.length)} ` : ''}by GitHub stars. Data from ${escape(longDate(generatedAt))}.${first ? '' : ` <a href="${root}${kindPath(kind)}">Search and filter all ${escape(count)}</a>`}</p>
+    <ol class="page-list ranked"${first ? '' : ` start="${offset + 1}"`}>${listed.map(agent => `<li>${ownerImage(agent, 20)}<a href="${root}${agentPath(agent)}">${escape(agent.name)}</a>${starsOf(agent) >= 0 ? ` <small>${compact.format(starsOf(agent))} stars</small>` : ''}<p>${escape(shorten(agent.description, 160))}</p></li>`).join('')}</ol>${total > 1 ? pageLinks(kind, number, total, root) : ''}`
   const list = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -337,7 +366,9 @@ const listPage = (kind, members, number, total) => {
     mainEntity: { '@type': 'ItemList', numberOfItems: members.length, itemListElement: listed.map((agent, index) => ({ '@type': 'ListItem', position: offset + index + 1, url: `${SITE}${agentPath(agent)}`, name: agent.name })) },
   }
 
-  write(path, page({ path, kind, title, description: shorten(`${number > 1 ? `Page ${number} of ${total}: ` : ''}${count}, ranked by GitHub stars. ${kind.description}`, 155), body, data: [list, crumbs(trail)] }), generatedAt)
+  const description = shorten(first ? `${count}, ranked by stars and growth. ${kind.description}` : `Page ${number} of ${total}: ${count}, ranked by GitHub stars. ${kind.description}`, 155)
+
+  write(path, (first ? appPage : page)({ path, kind, title, description, body, data: [list, crumbs(trail)] }), generatedAt)
 }
 
 const kindPage = kind => {
@@ -347,10 +378,6 @@ const kindPage = kind => {
   for (let number = 1; number <= total; number++) listPage(kind, members, number, total)
 }
 
-for (const agent of agents) entryPage(agent)
-for (const kind of kinds) kindPage(kind)
-
-const home = join(site, 'index.html')
 const browse = kinds.map(kind => `<a href="${kindPath(kind)}">${escape(kind.label)}</a>`).join('\n        ')
 
 writeFileSync(home, readFileSync(home, 'utf8')
@@ -359,6 +386,9 @@ writeFileSync(home, readFileSync(home, 'utf8')
   .replace('<!-- entries -->', compact.format(agents.length))
   .replace('<!-- repositories -->', whole.format(Object.keys(repos).length))
   .replace('<!-- updated -->', `updated ${new Date(generatedAt).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`))
+
+for (const agent of agents) entryPage(agent)
+for (const kind of kinds) kindPage(kind)
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

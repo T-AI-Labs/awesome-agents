@@ -1132,6 +1132,8 @@ main { max-width: 1720px; margin: 0 auto; padding: 0 24px; }
 .pages a, .pages span { min-width: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-2); text-align: center; text-decoration: none; }
 .pages a:hover { border-color: var(--line-strong); color: var(--ink); }
 .pages [aria-current] { border-color: transparent; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+/* The list for search engines and for when the data cannot load. */
+.is-loading .fallback, :root:not(.is-loading):has(.fallback) :is(.bar, .facets > *, #grid) { display: none; }
 .page-avatar { margin-right: 8px; border-radius: 30%; vertical-align: -4px; background: var(--surface-2); }
 .page-head { display: flex; align-items: center; gap: 14px; }
 .page-head .page-avatar { flex: none; margin: 0; }
