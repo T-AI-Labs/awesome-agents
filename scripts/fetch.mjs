@@ -457,6 +457,7 @@ const foundKind = (repo, description, holdsExtensions) => sortedByHand.get(repo.
 const curatedRepos = new Set([...runtimes, ...frameworks, ...tools].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
 const agentSkip = new Set(agentSearch.skip.map(repo => repo.toLowerCase()))
 const foundRepos = new Map()
+const isNothingElse = ({ repo, about }) => foundKind(repo, about, true) === null
 
 for (const topic of agentSearch.topics) {
   for (let page = 1; page <= 10; page++) {
@@ -558,7 +559,7 @@ console.log(`  ${projects.length} projects not listed elsewhere`)
 console.log('Skills, plugins and mods on GitHub')
 
 const discovery = readJson('data/skills.json')
-const candidates = new Set(await unpublished([...discovery.extra, ...projects.map(project => project.repo), ...subagents.map(agent => agent.repo)], ['skill', 'plugin', 'mod']))
+const candidates = new Set(await unpublished([...discovery.extra, ...projects.map(project => project.repo), ...[...foundRepos.values()].filter(entry => entry.ranks).map(entry => entry.repo), ...subagents.map(agent => agent.repo)], ['skill', 'plugin', 'mod']))
 
 const modConfig = readJson('data/mods.json')
 const modRepos = new Set()
@@ -591,8 +592,8 @@ for (const word of discovery.keywords) await searchWord(word, repo => candidates
 for (const repo of await modSearch) modRepos.add(repo)
 for (const repo of modRepos) candidates.add(repo)
 
-// Some plugins only say what they do for Claude. Many agents say that too, so such a repository counts only as a plugin marketplace that is not listed yet.
-const known = new Set([...byRepo.keys(), ...[...candidates].map(repo => repo.toLowerCase())])
+// Some plugins only say what they do for Claude. Many agents say that too, so such a repository counts only as a plugin marketplace.
+const known = new Set([...candidates].map(repo => repo.toLowerCase()))
 const marketOnly = new Set()
 
 for (const word of discovery.pluginKeywords) await searchWord(word, repo => known.has(repo.toLowerCase()) || marketOnly.add(repo))
@@ -1013,8 +1014,10 @@ for (const { server, info } of registered) {
 }
 
 const registeredRepos = new Set(registered.map(({ info }) => info.nameWithOwner.toLowerCase()))
+const isOnlyServer = entry => /\bmcp\b/i.test(`${entry.name} ${entry.about}`) && isNothingElse(entry)
+const isListedItself = repo => byRepo.has(repo) && !(foundRepos.has(repo) && isOnlyServer(foundRepos.get(repo)))
 
-for (const info of [...mcpStars.values()].filter(one => keepsMcp(one) && !registeredRepos.has(one.nameWithOwner.toLowerCase()) && !byRepo.has(one.nameWithOwner.toLowerCase()) && !/awesome/i.test(one.name))) {
+for (const info of [...mcpStars.values()].filter(one => keepsMcp(one) && !registeredRepos.has(one.nameWithOwner.toLowerCase()) && !isListedItself(one.nameWithOwner.toLowerCase()) && !/awesome/i.test(one.name))) {
   const description = shorten(plain(text(info.description))) || 'No description on GitHub.'
   const name = titleOf(info.name)
 
@@ -1281,7 +1284,7 @@ console.log(`  ${bots.length} bots from ${new Set(bots.map(bot => bot.repo)).siz
 // A repository that ships skills, plugins, MCP servers or bots is listed under them, and once more only if it is an agent, a tool or a framework itself.
 const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo?.toLowerCase()))
 const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
-const isOnlyExtensions = ({ repo, about }) => extensionRepos.has(repo.toLowerCase()) && foundKind(repo, about, true) === null
+const isOnlyExtensions = entry => extensionRepos.has(entry.repo.toLowerCase()) && isNothingElse(entry)
 const onlyExtensions = new Set([...foundRepos.values()].filter(isOnlyExtensions))
 
 console.log(`  ${projects.length - agentProjects.length} projects and ${onlyExtensions.size} found repositories moved to skills, plugins and MCP servers`)
