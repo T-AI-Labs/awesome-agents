@@ -88,9 +88,6 @@ const LANGUAGES = {
   'Jupyter Notebook': '#da5b0b', Lua: '#000080', Zig: '#ec915c', Elixir: '#6e4a7e', Nix: '#7e7eff',
 }
 
-// Popular repos is a catch-all, so it has no tab and shows under All and in the search.
-const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'framework']
-
 const MOD_ACCESS = [
   { id: 'tokens', label: 'Spend tokens', fact: 'Spends tokens' },
   { id: 'network', label: 'Use the network', fact: 'Network' },
@@ -138,6 +135,8 @@ const KIND_SETS = {
   plugins: { id: 'plugins', label: 'Plugins', one: 'Plugin', hint: 'Plugins for every app in one list', description: 'Plugins for Claude Code, Orca and Paperclip, including Claude Code mods.', kinds: ['plugin', 'mod', 'orca', 'adapter'] },
 }
 Object.assign(kindOf, KIND_SETS)
+// Popular repos is a catch-all, so it has no tab. A list from the browser cache can lack a type added since.
+const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'builder', 'framework'].filter(id => id in kindOf)
 const kindsIn = id => KIND_SETS[id]?.kinds ?? [id]
 const mainKindOf = id => Object.values(KIND_SETS).find(set => set.kinds.includes(id)) ?? kindOf[id]
 const categoryOf = Object.fromEntries(categories.map(category => [category.id, category]))
@@ -577,7 +576,7 @@ const MCP_RUNS = { remote: 'Hosted', npm: 'npm', pypi: 'PyPI', oci: 'Docker', mc
 
 // Lowers a label for use inside a sentence without breaking acronyms such as MCP or names such as Claude Code.
 
-const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'mcp'])
+const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'builder', 'mcp'])
 const hasSort = (id, kind) => id !== 'downloads' || kind === 'all' || PACKAGED.has(kind)
 const defaultColumns = kind => (kind === 'orca'
   ? ['stars', 'orcaType', 'orcaSource', 'updated']
@@ -1160,8 +1159,8 @@ const bundleKeyOf = agent => {
   return BUNDLED.has(agent.kind) && agent.repo && !agent.gallery ? `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}` : `one|${agent.id}`
 }
 
-// The agent, tool or framework a repository is made for stands for the whole repository.
-const MAIN_KINDS = new Set(['runtime', 'tool', 'framework', 'project'])
+// The agent, tool, builder or framework a repository is made for stands for the whole repository.
+const MAIN_KINDS = new Set(['runtime', 'tool', 'builder', 'framework', 'project'])
 const mainOf = repo => byRepo.get(repo)?.find(agent => MAIN_KINDS.has(agent.kind))
 
 const NAMED_BY = ['skill', 'subagent', 'bot', 'mcp', 'plugin', 'mod']

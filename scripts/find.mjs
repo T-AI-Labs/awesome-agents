@@ -22,7 +22,7 @@ const shorten = text => {
 
 // Assistants may run these commands, and names in them come from third-party files: one that a shell would read as more than a name is left out.
 const actsInShell = command => /[`$\\\p{Cc}\p{Cf}]/u.test(command) || /[;&|]/.test(command.replace(/"[^"]*"/g, ''))
-const HAND_PICKED = new Set(['runtime', 'framework', 'tool'])
+const HAND_PICKED = new Set(['runtime', 'framework', 'tool', 'builder'])
 const SEQUENCES = new Set(['plugin', 'mod', 'bot'])
 
 const commandsOf = agent => {

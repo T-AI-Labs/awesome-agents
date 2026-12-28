@@ -76,7 +76,7 @@ const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
 
 // The same tabs as in app.js, where the plugins of every app share one.
 const PLUGIN_APPS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
-const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'framework']
+const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'builder', 'framework'].filter(id => id in kindOf)
 const isPlugin = id => PLUGIN_APPS.some(([plugin]) => plugin === id)
 const countOf = Object.fromEntries(kinds.map(kind => [kind.id, agents.filter(agent => agent.kind === kind.id).length]))
 // A type added in data/kinds.json has no entries and no page before the next daily run.
