@@ -598,5 +598,11 @@
     "path": "paperclip/feature-org",
     "commit": "03001a7e759a9e7f48598a081a846c8716d5ff60",
     "category": "business"
+  },
+  {
+    "repo": "DandaAkhilReddy/Youtubeshorts_Automation",
+    "path": "studio",
+    "commit": "bc03604188c2cd23460be60095be13c862f17d5d",
+    "category": "creative"
   }
 ]
