@@ -35,7 +35,8 @@ If the working directory is not this folder, use the full path to `scripts/find.
 | `plugin`, `mod` | Claude Code plugins, and plugins that change Claude Code itself |
 | `subagent` | Agent files for Claude Code |
 | `bot` | SOUL.md bots for Orca, OpenClaw and Hermes |
-| `runtime`, `tool`, `framework`, `project` | Agents to run, tools around them, libraries to build them, other popular AI repositories |
+| `runtime`, `tool`, `builder` | Agents to run, tools around them, app and workflow builders such as n8n |
+| `framework`, `project` | Libraries to build agents, other popular AI repositories |
 | `orca`, `role`, `adapter` | Orca plugins, Paperclip agents, Paperclip adapters |
 
 ## Search well

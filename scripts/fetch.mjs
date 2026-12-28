@@ -243,14 +243,16 @@ for (const collection of collections.filter(one => newCollections.includes(one.r
   console.log(`  ${collection.repo}: ${kept} of ${files.length} files`)
 }
 
-console.log('Runtimes, frameworks and tools')
+console.log('Runtimes, frameworks, tools and builders')
+
+const DEFAULT_CATEGORY = { framework: 'ai', builder: 'software' }
 
 const curated = (kind, list) => list.filter(entry => !publishedIds.has(entry.id)).map(entry => ({
   id: entry.id,
   kind,
   name: entry.name,
   description: entry.description,
-  category: entry.category ?? (kind === 'framework' ? 'ai' : 'general'),
+  category: entry.category ?? DEFAULT_CATEGORY[kind] ?? 'general',
   repo: entry.repo,
   url: entry.url ?? null,
   packages: { npm: entry.npm ?? null, pypi: entry.pypi ?? null },
@@ -264,6 +266,7 @@ const curated = (kind, list) => list.filter(entry => !publishedIds.has(entry.id)
 const runtimes = curated('runtime', readJson('data/runtimes.json'))
 const frameworks = curated('framework', readJson('data/frameworks.json'))
 const tools = curated('tool', readJson('data/tools.json'))
+const builders = curated('builder', readJson('data/builders.json'))
 
 console.log('Paperclip adapters on npm')
 
@@ -425,9 +428,9 @@ const adapters = (await each(adapterCandidates, async found => {
 
 console.log('  downloads from npm')
 
-const npmDownloads = await npmDownloadsFor([...new Set([...adapters, ...runtimes, ...frameworks, ...tools].map(entry => entry.packages.npm).filter(Boolean))])
+const npmDownloads = await npmDownloadsFor([...new Set([...adapters, ...runtimes, ...frameworks, ...tools, ...builders].map(entry => entry.packages.npm).filter(Boolean))])
 
-for (const entry of [...adapters, ...runtimes, ...frameworks, ...tools]) {
+for (const entry of [...adapters, ...runtimes, ...frameworks, ...tools, ...builders]) {
   if (!entry.packages.npm) continue
   entry.downloads = npmDownloads.get(entry.packages.npm) ?? null
   if (entry.downloads === null) warn(`npm ${entry.packages.npm}: no downloads`)
@@ -449,17 +452,20 @@ console.log(`  ${adapters.length} adapters from ${adapterCandidates.length} cand
 console.log('Top 100 rankings from GitHub search')
 
 const rankings = onlyNew ? [] : readJson('data/rankings.json')
-console.log('AI agents, agent tools and frameworks on GitHub')
+console.log('AI agents, agent tools, AI builders and frameworks on GitHub')
 
 const agentSearch = readJson('data/agent-search.json')
 const sortedByHand = new Map(Object.entries(agentSearch.kinds).flatMap(([kind, list]) => list.map(repo => [repo.toLowerCase(), kind])))
 const foundKind = (repo, description, holdsExtensions) => sortedByHand.get(repo.toLowerCase()) ?? kindOf(repo.split('/')[1], description, holdsExtensions)
-const curatedRepos = new Set([...runtimes, ...frameworks, ...tools].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
+const curatedRepos = new Set([...runtimes, ...frameworks, ...tools, ...builders].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
 const agentSkip = new Set(agentSearch.skip.map(repo => repo.toLowerCase()))
 const foundRepos = new Map()
 const isNothingElse = ({ repo, about }) => foundKind(repo, about, true) === null
 
-for (const topic of agentSearch.topics) {
+for (const topic of [...agentSearch.topics, ...agentSearch.builderTopics]) {
+  // Low-code and automation are about more than AI, so these topics add builders only.
+  const onlyBuilders = agentSearch.builderTopics.includes(topic)
+
   for (let page = 1; page <= 10; page++) {
     const items = await searchRepos(`topic:${topic} stars:>=${agentSearch.minStars}`, page)
 
@@ -470,7 +476,7 @@ for (const topic of agentSearch.topics) {
 
       const kind = foundKind(item.full_name, item.description)
 
-      if (kind === null) continue
+      if (kind === null || (onlyBuilders && kind !== 'builder')) continue
 
       const description = shorten(plain(text(item.description))) || 'No description on GitHub.'
 
@@ -479,7 +485,7 @@ for (const topic of agentSearch.topics) {
         kind,
         name: item.name,
         description,
-        category: categoryOf(item.name) ?? categoryOf(description) ?? (kind === 'framework' ? 'ai' : 'general'),
+        category: categoryOf(item.name) ?? categoryOf(description) ?? DEFAULT_CATEGORY[kind] ?? 'general',
         about: item.description,
         repo: item.full_name,
         url: null,
@@ -497,11 +503,11 @@ for (const topic of agentSearch.topics) {
   console.log(`  topic:${topic}: ${foundRepos.size} repositories so far`)
 }
 
-for (const [kind, list] of [['runtime', runtimes], ['framework', frameworks], ['tool', tools]]) list.push(...[...foundRepos.values()].filter(entry => entry.kind === kind))
+for (const [kind, list] of [['runtime', runtimes], ['framework', frameworks], ['tool', tools], ['builder', builders]]) list.push(...[...foundRepos.values()].filter(entry => entry.kind === kind))
 
 const projects = []
 const RANKED = 100
-const byRepo = new Map([...published.agents.filter(agent => ['runtime', 'framework', 'tool', 'adapter', 'project'].includes(agent.kind)), ...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
+const byRepo = new Map([...published.agents.filter(agent => ['runtime', 'framework', 'tool', 'builder', 'adapter', 'project'].includes(agent.kind)), ...runtimes, ...frameworks, ...tools, ...builders, ...adapters].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
 const roleRepos = new Map(roles.map(role => [role.repo.toLowerCase(), role.from]))
 const collectionRepos = new Set(subagents.map(agent => agent.repo.toLowerCase()))
 
@@ -1015,7 +1021,7 @@ for (const { server, info } of registered) {
 
 const registeredRepos = new Set(registered.map(({ info }) => info.nameWithOwner.toLowerCase()))
 const isOnlyServer = entry => /\bmcp\b/i.test(`${entry.name} ${entry.about}`) && isNothingElse(entry)
-const isListedItself = repo => byRepo.has(repo) && !(foundRepos.has(repo) && isOnlyServer(foundRepos.get(repo)))
+const isListedItself = repo => byRepo.has(repo) && !mcpExtra.has(repo) && !(foundRepos.has(repo) && isOnlyServer(foundRepos.get(repo)))
 
 for (const info of [...mcpStars.values()].filter(one => keepsMcp(one) && !registeredRepos.has(one.nameWithOwner.toLowerCase()) && !isListedItself(one.nameWithOwner.toLowerCase()) && !/awesome/i.test(one.name))) {
   const description = shorten(plain(text(info.description))) || 'No description on GitHub.'
@@ -1281,7 +1287,7 @@ if (templates.length === 0 && !onlyNew) {
 bots.push(...templates)
 console.log(`  ${bots.length} bots from ${new Set(bots.map(bot => bot.repo)).size} repositories, ${templates.length} of them Orca templates`)
 
-// A repository that ships skills, plugins, MCP servers or bots is listed under them, and once more only if it is an agent, a tool or a framework itself.
+// A repository that ships skills, plugins, MCP servers or bots is listed under them, and once more only if it is an agent, a tool, a builder or a framework itself.
 const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo?.toLowerCase()))
 const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
 const isOnlyExtensions = entry => extensionRepos.has(entry.repo.toLowerCase()) && isNothingElse(entry)
@@ -1289,9 +1295,9 @@ const onlyExtensions = new Set([...foundRepos.values()].filter(isOnlyExtensions)
 
 console.log(`  ${projects.length - agentProjects.length} projects and ${onlyExtensions.size} found repositories moved to skills, plugins and MCP servers`)
 projects.splice(0, projects.length, ...agentProjects)
-for (const list of [runtimes, frameworks, tools]) list.splice(0, list.length, ...list.filter(entry => !onlyExtensions.has(entry)))
+for (const list of [runtimes, frameworks, tools, builders]) list.splice(0, list.length, ...list.filter(entry => !onlyExtensions.has(entry)))
 
-const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects, ...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots]
+const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...builders, ...projects, ...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots]
 
 console.log('Downloads from PyPI')
 
@@ -1495,7 +1501,7 @@ for (const entry of all) {
   // Orca imports any bot folder; OpenClaw and Hermes only count where the repository or the SOUL.md names them.
   if (entry.kind === 'bot' && entry.about) for (const [host, , words] of HOSTS) if ((host === 'openclaw' || host === 'hermes') && words.test(entry.about)) hosts.add(host)
 
-  if (entry.kind === 'project' || entry.kind === 'tool') {
+  if (['project', 'tool', 'builder'].includes(entry.kind)) {
     const about = `${entry.name} ${entry.description} ${(repos[entry.repo]?.topics ?? []).join(' ')}`
 
     for (const [host, home, words] of HOSTS) if (entry.repo !== home && words.test(about)) hosts.add(host)
@@ -1518,13 +1524,13 @@ for (const entry of all) {
 }
 
 if (onlyNew) {
-  const listedNow = new Map([...runtimes, ...frameworks, ...tools].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
+  const listedNow = new Map([...runtimes, ...frameworks, ...tools, ...builders].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
   // An entry found on GitHub makes way for the one that is now kept by hand, as in the daily run.
   const replaced = published.agents.filter(agent => agent.id.startsWith('gh.') && agent.repo && (listedNow.has(agent.repo.toLowerCase()) || isOnlyExtensions({ repo: agent.repo, about: agent.description })))
 
   for (const { repo, ranks } of replaced) if (ranks && listedNow.has(repo.toLowerCase())) listedNow.get(repo.toLowerCase()).ranks = ranks
 
-  writeFileSync(outPath, JSON.stringify({ ...published, repos: { ...repos, ...published.repos }, agents: [...published.agents.filter(agent => !replaced.includes(agent)), ...all.map(slim)] }))
+  writeFileSync(outPath, JSON.stringify({ ...published, kinds: readJson('data/kinds.json'), repos: { ...repos, ...published.repos }, agents: [...published.agents.filter(agent => !replaced.includes(agent)), ...all.map(slim)] }))
   console.log(`${all.length} new entries added to ${outPath}: ${all.map(entry => entry.id).join(', ') || 'none'}`)
 } else {
   mkdirSync(dirname(outPath), { recursive: true })

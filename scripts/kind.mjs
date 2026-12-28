@@ -4,6 +4,10 @@ const NOT_SOFTWARE = /\b(awesome|curated|list of|collection of|tutorials?|course
 const ABOUT_AGENTS = /\b(agents?|agentic|multi-?agent|assistants?|autonomous|bots?|copilot|harness|claw|companions?)\b/i
 const ABOUT_MODELS = /\b(llms?|large language models?|gen(erative )?ai|mcp|model context protocol|claude code|codex|gemini cli|opencode|openclaw|hermes)\b/i
 
+// What people build with on a canvas or from a prompt, while a framework is code to build on.
+const BUILDER = /\b(no[- ]?code|low[- ]?code|(app|website|site) builder|(workflow automation|app generation|vibe[- ]coding) platform|visual ([\w-]+ ){0,2}(builder|playground)|(build|create|design)( [\w-]+,?){1,4} visually|((v0|lovable|bolt|replit|retool|zapier|n8n)[ ,/]+((and|or) )?)+alternative|alternative to ([\w.]+,? (and |or )?){0,3}(v0|lovable|bolt|retool|zapier|n8n)|describe your (app|site|website))\b|低代码|零代码/i
+const WITH_AI = /\b(ai|llms?|agents?|agentic)\b/i
+
 const FRAMEWORK = /\b(sdks?|librar(y|ies)|framework|toolkit|(python|npm) package|building blocks|protocol|agent(ic)?( [\w-]+){0,2} platform|platform for( [\w-]+){0,4} agents|(build|creat|develop|compos|author)(e|es|ing)? (and [\w-]+ )?([\w-]+,? ){0,5}(agents|assistants|mcp servers|llm[ -](powered )?(apps|applications))|agent development)\b/i
 const PLAIN = String.raw`(?!(for|to|with|that|of|in|from|and|by|on|your|claude|chatgpt|codex|cursor)\b)[\w'&/.+-]+,? `
 // "A coding agent that …" is an agent, "memory for your coding agent" and "an agent sandbox" are not.
@@ -24,8 +28,10 @@ export const kindOf = (name, description, holdsExtensions = false) => {
   const about = `${name.replace(/[-_]/g, ' ')} ${description ?? ''}`
   const start = about.slice(0, START)
 
-  if (NOT_SOFTWARE.test(about) || !(ABOUT_AGENTS.test(about) || ABOUT_MODELS.test(about))) return null
+  if (NOT_SOFTWARE.test(about)) return null
   if (holdsExtensions && (EXTENSION_NAME.test(name) || EXTENSION.test(start))) return null
+  if (BUILDER.test(about) && WITH_AI.test(about)) return 'builder'
+  if (!(ABOUT_AGENTS.test(about) || ABOUT_MODELS.test(about))) return null
   if (FRAMEWORK.test(start)) return WATCHES_AGENTS.test(about) ? 'tool' : HAS_ONE_JOB.test(about) ? 'runtime' : 'framework'
   if (AGENT.test(description ?? '')) return 'runtime'
   if (TOOL.test(about)) return 'tool'

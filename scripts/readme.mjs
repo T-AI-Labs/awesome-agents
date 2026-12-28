@@ -45,6 +45,7 @@ const tops = {
   runtime: byStars('runtime').slice(0, TOP).map(pickAgent),
   framework: byStars('framework').slice(0, TOP).map(pickAgent),
   tool: byStars('tool').slice(0, TOP).map(pickAgent),
+  builder: byStars('builder').slice(0, TOP).map(pickAgent),
   project: byStars('project').slice(0, TOP).map(pickAgent),
   adapter: agents.filter(agent => agent.kind === 'adapter')
     .sort((a, b) => (b.downloads?.last30 ?? 0) - (a.downloads?.last30 ?? 0))
@@ -67,6 +68,7 @@ const SHORT = {
   runtime: 'Agents you run yourself, for coding, support, SEO and more',
   framework: 'Libraries and SDKs for building your own agents',
   tool: 'Tools that run, route, sandbox or watch your agents',
+  builder: 'Build apps, workflows and agents on a canvas or from a prompt',
   project: 'The most-starred AI repos on GitHub not listed elsewhere',
   role: 'Job-ready agents from import-tested Paperclip companies',
   adapter: 'Community plugins that connect more agents and models to Paperclip',
@@ -169,6 +171,8 @@ ${section('Frameworks', 'Libraries and SDKs for building your own agents.', tops
 
 ${section('Agent tools', 'Tools that run, route, sandbox or watch your agents without being one.', tops.tool, seeAll('tool', 'agent tools'))}
 
+${section('AI builders', 'Build apps, workflows and agents with AI, on a canvas or from a prompt.', tops.builder, seeAll('builder', 'AI builders'))}
+
 ${section('Paperclip agents', 'Companies with the most-starred source projects. Import an agent with `npx companies.sh add <company> --target existing --agents <role>`.', tops.role, seeAll('role', 'Paperclip agents'))}
 
 ${section('Paperclip adapters', 'The most downloaded on npm. Install one in Paperclip → Settings → Adapters.', tops.adapter, seeAll('adapter', 'adapters', '-downloads'))}
@@ -180,7 +184,7 @@ ${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${S
 A GitHub Action collects everything again every night and publishes the site. A merged suggestion is added within minutes. Several times a day it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
 - **Found automatically:** repositories with at least ${whole(discovery.minStars)} stars that hold skills, Claude Code plugins and mods, or MCP servers, repositories with an agent topic and at least ${whole(agentSearch.minStars)} stars, the official MCP registry, GitHub's top 100 agent searches, npm for Paperclip adapters, and Orca's plugin catalogs.
-- **Picked by hand:** well-known AI agents, frameworks, agent tools and subagent collections, in [\`data/\`](data).
+- **Picked by hand:** well-known AI agents, frameworks, agent tools, AI builders and subagent collections, in [\`data/\`](data).
 - **Growth** comes from our own nightly star snapshots in [\`data/history.json\`](data/history.json). Where they do not reach back 30 days yet, the days before come from GitHub's own star history, which runs a little higher than our own counts.
 
 <details>
@@ -188,7 +192,7 @@ A GitHub Action collects everything again every night and publishes the site. A 
 
 - **Paperclip agents** come from Paperclip companies found on GitHub, each with a license file and import-tested every night in a throwaway Paperclip. The companies themselves are in [data/companies.json](https://t-ai-labs.github.io/awesome-agents/data/companies.json).
 - **Subagents** come from openly licensed Claude Code collections in [\`data/collections.json\`](data/collections.json).
-- **AI agents**, **agent tools** and **frameworks** are picked by hand in [\`data/runtimes.json\`](data/runtimes.json), [\`data/tools.json\`](data/tools.json) and [\`data/frameworks.json\`](data/frameworks.json). Every repository with at least ${whole(agentSearch.minStars)} stars and one of the topics in [\`data/agent-search.json\`](data/agent-search.json) joins on its own, unless it is a list, a course or a prompt collection. Its name and description decide which of the three it is, and the same file corrects those they place wrongly. A repository that holds skills, plugins or MCP servers is listed here as well only if it is an agent, a tool or a framework itself.
+- **AI agents**, **agent tools**, **AI builders** and **frameworks** are picked by hand in [\`data/runtimes.json\`](data/runtimes.json), [\`data/tools.json\`](data/tools.json), [\`data/builders.json\`](data/builders.json) and [\`data/frameworks.json\`](data/frameworks.json). Every repository with at least ${whole(agentSearch.minStars)} stars and one of the topics in [\`data/agent-search.json\`](data/agent-search.json) joins on its own, unless it is a list, a course or a prompt collection. Its name and description decide which of the four it is, and the same file corrects those they place wrongly. A repository that holds skills, plugins or MCP servers is listed here as well only if it is an agent, a tool, a builder or a framework itself. Topics such as \`low-code\` and \`workflow-automation\` add builders only.
 - **Adapters** are found by searching npm for Paperclip adapters. Shared helper libraries and verbatim forks are left out.
 - **Projects** are the top 100 results of the GitHub searches in [\`data/rankings.json\`](data/rankings.json).
 - **Skills** and **Claude Code plugins** come from repositories with the GitHub topics in [\`data/skills.json\`](data/skills.json) or a skill in their name or description, from plugin marketplaces that mention Claude there, and from the top projects, that hold a \`SKILL.md\` or a \`.claude-plugin/marketplace.json\`. Repositories need ${whole(discovery.minStars)} stars, and each adds up to ${discovery.perRepo} skills and ${discovery.perRepo} plugins.
