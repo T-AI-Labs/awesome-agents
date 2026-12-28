@@ -373,6 +373,7 @@ for (const query of ['paperclip adapter', 'keywords:paperclip-adapter', 'keyword
   for (const found of await searchNpm(query)) hits.set(found.name, found)
 }
 
+const PAPERCLIP_ITSELF = /^paperclipai\//i
 const githubRepoOf = url => /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[/#?]|$)/i.exec(url ?? '')?.[1] ?? null
 
 const adapterName = name => {
@@ -402,6 +403,7 @@ const adapters = (await each(adapterCandidates, async found => {
   if (latest === undefined || latest.deprecated) return null
 
   const description = shorten(plain(text(packument.description ?? found.description)))
+  const repo = githubRepoOf(latest.repository?.url ?? packument.repository?.url)
 
   return {
     id: `npm.${slugify(found.name)}`,
@@ -409,7 +411,8 @@ const adapters = (await each(adapterCandidates, async found => {
     name: adapterName(found.name),
     description,
     category: categoryOf(description.replace(/paperclip|adapter/gi, '')) ?? 'general',
-    repo: githubRepoOf(latest.repository?.url ?? packument.repository?.url),
+    // Some community adapters name Paperclip's own repository and would show its stars as theirs.
+    repo: repo && PAPERCLIP_ITSELF.test(repo) ? null : repo,
     url: `https://www.npmjs.com/package/${found.name}`,
     license: text(latest.license ?? packument.license) || null,
     packages: { npm: found.name, pypi: null },
