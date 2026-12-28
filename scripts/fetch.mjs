@@ -4,6 +4,7 @@ import { dirname, posix } from 'node:path'
 import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } from './checks.mjs'
 import { packageUrl } from './companies/lib.mjs'
 import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
+import { kindOf } from './kind.mjs'
 import { slim } from './slim.mjs'
 import { shellWord } from '../site/install.js'
 
@@ -448,18 +449,14 @@ console.log(`  ${adapters.length} adapters from ${adapterCandidates.length} cand
 console.log('Top 100 rankings from GitHub search')
 
 const rankings = onlyNew ? [] : readJson('data/rankings.json')
-console.log('AI agents on GitHub')
+console.log('AI agents, agent tools and frameworks on GitHub')
 
 const agentSearch = readJson('data/agent-search.json')
-// Lists, courses and prompt collections carry agent topics without being an agent to run.
-const NOT_A_RUNNABLE_AGENT = /\b(awesome|curated|list of|collection of|tutorials?|courses?|lessons|for beginners|from scratch|cookbook|recipes|handbook|guides?\b|book\b|roadmap|survey|resources|interview questions|dataset|leaderboard|prompts?\b|system prompts|jailbreak|boilerplate|starter kit)/i
-// Libraries, protocols and infrastructure for building agents are not agents to run.
-const AGENT_LIBRARY = /\b(sdk|library|framework|toolkit|python package|npm package|building blocks|protocol|memory (layer|hub|engine|system)|agent memory|sandbox(es)? (runtime|for)|(?<!assistant )infrastructure|build (your own |custom )?(ai )?agents|create (ai )?agents|develop(ing)? (ai )?agents|agent development)\b/i
-// The topic alone is no proof, so the name or description has to speak of an agent too.
-const AGENT_WORDS = /\b(agents?|agentic|assistants?|autonomous|bots?|copilot|harness|claw|companions?)\b/i
-const curatedRepos = new Set([...runtimes, ...frameworks, ...tools, ...adapters].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
+const sortedByHand = new Map(Object.entries(agentSearch.kinds).flatMap(([kind, list]) => list.map(repo => [repo.toLowerCase(), kind])))
+const foundKind = (repo, description, holdsExtensions) => sortedByHand.get(repo.toLowerCase()) ?? kindOf(repo.split('/')[1], description, holdsExtensions)
+const curatedRepos = new Set([...runtimes, ...frameworks, ...tools].filter(entry => entry.repo).map(entry => entry.repo.toLowerCase()))
 const agentSkip = new Set(agentSearch.skip.map(repo => repo.toLowerCase()))
-const foundAgents = new Map()
+const foundRepos = new Map()
 
 for (const topic of agentSearch.topics) {
   for (let page = 1; page <= 10; page++) {
@@ -467,18 +464,22 @@ for (const topic of agentSearch.topics) {
 
     for (const item of items) {
       const key = item.full_name.toLowerCase()
-      const about = `${item.name.replace(/[-_]/g, ' ')} ${item.description ?? ''}`
 
-      if (foundAgents.has(key) || curatedRepos.has(key) || agentSkip.has(key) || item.fork || item.archived || NOT_A_RUNNABLE_AGENT.test(about) || AGENT_LIBRARY.test(about) || !AGENT_WORDS.test(about)) continue
+      if (foundRepos.has(key) || curatedRepos.has(key) || agentSkip.has(key) || item.fork || item.archived) continue
+
+      const kind = foundKind(item.full_name, item.description)
+
+      if (kind === null) continue
 
       const description = shorten(plain(text(item.description))) || 'No description on GitHub.'
 
-      foundAgents.set(key, {
+      foundRepos.set(key, {
         id: `gh.${slugify(item.full_name.replace('/', '-'))}`,
-        kind: 'runtime',
+        kind,
         name: item.name,
         description,
-        category: categoryOf(item.name) ?? categoryOf(description) ?? 'general',
+        category: categoryOf(item.name) ?? categoryOf(description) ?? (kind === 'framework' ? 'ai' : 'general'),
+        about: item.description,
         repo: item.full_name,
         url: null,
         packages: { npm: null, pypi: null },
@@ -492,10 +493,10 @@ for (const topic of agentSearch.topics) {
     if (items.length < 100) break
   }
 
-  console.log(`  topic:${topic}: ${foundAgents.size} agents so far`)
+  console.log(`  topic:${topic}: ${foundRepos.size} repositories so far`)
 }
 
-runtimes.push(...foundAgents.values())
+for (const [kind, list] of [['runtime', runtimes], ['framework', frameworks], ['tool', tools]]) list.push(...[...foundRepos.values()].filter(entry => entry.kind === kind))
 
 const projects = []
 const RANKED = 100
@@ -1277,14 +1278,15 @@ if (templates.length === 0 && !onlyNew) {
 bots.push(...templates)
 console.log(`  ${bots.length} bots from ${new Set(bots.map(bot => bot.repo)).size} repositories, ${templates.length} of them Orca templates`)
 
-// A repository that ships skills, plugins, MCP servers or bots is listed under them, not again as an agent project.
+// A repository that ships skills, plugins, MCP servers or bots is listed under them, and once more only if it is an agent, a tool or a framework itself.
 const extensionRepos = new Set([...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots.filter(bot => !bot.bot.template)].map(entry => entry.repo?.toLowerCase()))
 const agentProjects = projects.filter(project => !extensionRepos.has(project.repo.toLowerCase()))
-const keptAgents = runtimes.filter(runtime => !foundAgents.has(runtime.repo.toLowerCase()) || !extensionRepos.has(runtime.repo.toLowerCase()))
+const isOnlyExtensions = ({ repo, about }) => extensionRepos.has(repo.toLowerCase()) && foundKind(repo, about, true) === null
+const onlyExtensions = new Set([...foundRepos.values()].filter(isOnlyExtensions))
 
-console.log(`  ${projects.length - agentProjects.length} projects and ${runtimes.length - keptAgents.length} found agents moved to skills, plugins and MCP servers`)
+console.log(`  ${projects.length - agentProjects.length} projects and ${onlyExtensions.size} found repositories moved to skills, plugins and MCP servers`)
 projects.splice(0, projects.length, ...agentProjects)
-runtimes.splice(0, runtimes.length, ...keptAgents)
+for (const list of [runtimes, frameworks, tools]) list.splice(0, list.length, ...list.filter(entry => !onlyExtensions.has(entry)))
 
 const all = [...roles, ...subagents, ...runtimes, ...adapters, ...frameworks, ...tools, ...projects, ...skills, ...plugins, ...mcps, ...orcaPlugins, ...bots]
 
@@ -1515,7 +1517,7 @@ for (const entry of all) {
 if (onlyNew) {
   const listedNow = new Map([...runtimes, ...frameworks, ...tools].filter(entry => entry.repo).map(entry => [entry.repo.toLowerCase(), entry]))
   // An entry found on GitHub makes way for the one that is now kept by hand, as in the daily run.
-  const replaced = published.agents.filter(agent => agent.id.startsWith('gh.') && agent.repo && (listedNow.has(agent.repo.toLowerCase()) || extensionRepos.has(agent.repo.toLowerCase())))
+  const replaced = published.agents.filter(agent => agent.id.startsWith('gh.') && agent.repo && (listedNow.has(agent.repo.toLowerCase()) || isOnlyExtensions({ repo: agent.repo, about: agent.description })))
 
   for (const { repo, ranks } of replaced) if (ranks && listedNow.has(repo.toLowerCase())) listedNow.get(repo.toLowerCase()).ranks = ranks
 
