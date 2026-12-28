@@ -946,7 +946,8 @@ const mcpInstall = (server, handle) => {
   if (remote) steps.push({ label: 'Connect Claude Code to the hosted server', command: `claude mcp add --transport ${remote.type === 'sse' ? 'sse' : 'http'} ${handle} ${shellWord(remote.url)}${headerFlags(remote.headers)}` })
 
   if (local) {
-    const name = shellWord(local.identifier)
+    // Some registry entries name a package whose default command is a CLI and not the server.
+    const name = shellWord(mcpConfig.serverPackages[server.name] ?? local.identifier)
     const run = local.registryType === 'npm' ? `npx -y ${name}`
       : local.registryType === 'pypi' ? `uvx ${name}`
       : `docker run -i --rm ${(local.environmentVariables ?? []).filter(variable => variable.isRequired).map(variable => `-e ${variable.name} `).join('')}${name}`
