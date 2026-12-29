@@ -4,7 +4,7 @@ import { dirname, posix } from 'node:path'
 import { applyFixes, callsIn, checksOf, codeLines, hookScripts, trackingIn } from './checks.mjs'
 import { packageUrl } from './companies/lib.mjs'
 import { api, blobsAt, each, graphql, isEnglish, isOpen, publicRepo, raw, rawUrl, restBudget, split, steadyFetch } from './github.mjs'
-import { guideFormOf, kindOf } from './kind.mjs'
+import { guideFormOf, kindOf, namesAgents } from './kind.mjs'
 import { slim } from './slim.mjs'
 import { shellWord } from '../site/install.js'
 
@@ -474,9 +474,11 @@ const agentSearches = [
   // Most repositories about language models are models and libraries, and many guides carry no topic at all.
   ...agentSearch.guideTopics.map(topic => ({ query: `topic:${topic}`, only: 'guide' })),
   ...agentSearch.guideWords.map(words => ({ query: `${words} in:name,description`, only: 'guide' })),
+  // Many well-known tools carry no topic at all.
+  ...agentSearch.agentWords.map(words => ({ query: `${words} in:name,description`, byWords: true })),
 ]
 
-for (const { query, only } of agentSearches) {
+for (const { query, only, byWords } of agentSearches) {
   for (let page = 1; page <= 10; page++) {
     const items = await searchRepos(`${query} stars:>=${agentSearch.minStars}`, page)
 
@@ -488,6 +490,7 @@ for (const { query, only } of agentSearches) {
       const kind = foundKind(item.full_name, item.description)
 
       if (kind === null || (only && kind !== only)) continue
+      if (byWords && !sortedByHand.has(key) && !namesAgents(item.name, item.description)) continue
 
       const id = `gh.${slugify(item.full_name.replace('/', '-'))}`
       const description = shorten(plain(text(item.description))) || 'No description on GitHub.'
