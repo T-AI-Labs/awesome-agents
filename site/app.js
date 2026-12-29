@@ -193,6 +193,8 @@ for (const agent of agents) {
   agent.r = repo
   deriveNumbers(agent)
   agent.lang = repo?.language ?? ''
+  // Only the open issues are refreshed during the day, so the closed ones come from the nightly pair.
+  agent.closedIssues = repo?.allIssues >= 0 ? repo.allIssues - repo.issues : -1
   agent.activity = repo?.commits ? sum(repo.commits) : -1
   agent.dl = agent.downloads?.last30 ?? -1
   agent.license ||= repo?.license
@@ -229,6 +231,7 @@ const SORTS = {
   activity: { label: 'Most active', hint: 'Commits per week', value: agent => agent.activity, descending: true },
   forks: { label: 'Most forks', hint: 'Forks on GitHub', value: agent => agent.forks, descending: true },
   issues: { label: 'Most open issues', hint: 'Open issues on GitHub', value: agent => agent.issues, descending: true },
+  closedIssues: { label: 'Most closed issues', hint: 'Closed issues on GitHub', value: agent => agent.closedIssues, descending: true },
   allIssues: { label: 'Most issues', hint: 'Open and closed on GitHub', value: agent => agent.allIssues, descending: true },
   updated: { label: 'Recently updated', hint: 'Last push or release', value: agent => agent.updatedAt || -1, descending: true },
   created: { label: 'Newest', hint: 'Newest repositories first', value: agent => agent.createdAt || -1, descending: true },
@@ -565,8 +568,8 @@ const COLUMNS = {
   },
   forks: { label: 'Forks', sort: 'forks', num: true, cell: agent => el('td', { class: 'num col-forks', 'data-label': 'Forks' }, agent.forks >= 0 ? compact.format(agent.forks) : none()) },
   issues: { label: 'Open issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Open issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
+  closedIssues: { label: 'Closed issues', sort: 'closedIssues', num: true, title: 'Closed issues on GitHub, counted every night', cell: agent => el('td', { class: 'num col-closedIssues', 'data-label': 'Closed issues' }, agent.closedIssues >= 0 ? compact.format(agent.closedIssues) : none()) },
   allIssues: { label: 'All issues', sort: 'allIssues', num: true, title: 'Open and closed issues on GitHub', cell: agent => el('td', { class: 'num col-allIssues', 'data-label': 'All issues' }, agent.allIssues >= 0 ? compact.format(agent.allIssues) : none()) },
-  lang: { label: 'Language', static: true, cls: 'col-lang', cell: agent => el('td', { class: 'lang col-lang', 'data-label': 'Language' }, agent.lang ? [el('span', { class: 'lang-dot', style: `--lang: ${LANGUAGES[agent.lang] ?? 'var(--muted)'}` }), agent.lang] : none()) },
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
   age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
   license: { label: 'License', static: true, cell: agent => el('td', { class: 'muted col-license', 'data-label': 'License', title: agent.license || undefined }, agent.license || none('No license found')) },
@@ -590,7 +593,7 @@ const defaultColumns = kind => (kind === 'orca'
 const COMPACT_COLUMNS = new Set(['guideForm', 'stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'guideForm', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_ORDER = ['kind', 'guideForm', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'closedIssues', 'allIssues', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
 const COLUMN_KINDS = { guideForm: 'guide', orcaType: 'orca', orcaSource: 'orca' }
 const columnExists = id => (id in COLUMN_KINDS ? state.kind === COLUMN_KINDS[id] : hasSort(id, state.kind))
 
@@ -1259,9 +1262,9 @@ const repositoryOf = name => {
   const lead = ['skill', 'plugin', 'mod', 'bot'].map(kind => members.find(member => member.kind === kind)).find(Boolean) ?? members[0]
   const title = repositoryName(name)
 
-  const { r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
+  const { r, stars, forks, issues, closedIssues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
 
-  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
+  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, closedIssues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
 }
 
 const itemOf = id => byId.get(id) ?? (id?.startsWith(REPO_ID) ? repositoryOf(id.slice(REPO_ID.length)) : undefined)
@@ -1432,6 +1435,7 @@ const sortStatOf = agent => {
     activity: agent.activity >= 0 ? `${whole.format(agent.activity)} commits in 12 weeks` : null,
     forks: agent.forks >= 0 ? `${compact.format(agent.forks)} forks` : null,
     issues: agent.issues >= 0 ? `${compact.format(agent.issues)} open issues` : null,
+    closedIssues: agent.closedIssues >= 0 ? `${compact.format(agent.closedIssues)} closed issues` : null,
     allIssues: agent.allIssues >= 0 ? `${compact.format(agent.allIssues)} issues` : null,
     updated: agent.updatedAt ? `Updated ${ageOf(agent.updatedAt)}` : null,
     created: agent.createdAt ? `Created ${longDate(agent.createdAt)}` : null,
