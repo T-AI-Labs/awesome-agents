@@ -38,6 +38,10 @@ const LINK_LIST = /\b(awesome|curated|papers?|survey|list of|links to|collection
 const NOT_TO_READ = /\b((re)?built|(re)?written|trained|prompts) from scratch\b|\b(skills?|plugins?|extension|sdk|boilerplate|proxy|cli|server|library|framework|toolkit|platform|app|browser|assistant|autonomous|alternative) (that|for|to|which|with|based|suite)\b|\b(agent|claude code|codex) skills?\b|\bskill$|\b(open-source|self-hosted) ([\w-]+ ){0,3}(tool|app|alternative|platform|assistant|agent|client)\b/i
 const OTHER_SUBJECT = /\b(java|spring|rust|kubernetes|devops|golang|go|blender|nas|c\+\+|cpp|tensorflow|pytorch|mxnet|deep learning|deeplearning|machine learning|reinforcement|vision|jetson|self hosting|python|algebra|algorithm)\b/i
 
+// Without a topic to vouch for it, a repository has to name AI agents or their apps right away. An audience such as "for people and agents" does not count.
+const NAMES_AGENTS = /\b(ai|coding|llm|autonomous|software|browser|voice|personal|research|computer[- ]use|gui|web|code|your|for|any) ?-?agents?\b|\bagentic\b|\bmulti-?agents?\b|\bagent[- ](skills?|frameworks?|harness|native|orchestrat\w+|teams?|swarms?|memory|sandbox\w*|sdk|platform|os)\b|\b(claude( code)?|codex|gemini cli|open ?code|open ?claw|hermes agent|cursor|antigravity)\b|\bai (assistant|companion|employee|co-?worker|teammate)s?\b|智能体/i
+const AUDIENCES = /\b(humans?|people|teams?|users?|developers?|devs?|engineers?|enterprises|analysts|quants|apps?|applications?|machines?|microservices|analytics|pipelines?|workflows?|warehouses|puppeteer|playwright|llms?|blocks)(,? (and|or)|,| &)( your| for| their)?( ai| llm| coding| autonomous)* agents?\b|\bagents?(,? (and|or)|,| &) (devs|developers|humans|people|teams|apps|applications|users|analytics|data)\b/i
+
 const START = 120
 
 const titleOf = name => name.replace(/[-_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
@@ -82,3 +86,9 @@ const softwareKindOf = (name, description, holdsExtensions) => {
 
 export const kindOf = (name, description, holdsExtensions = false) =>
   softwareKindOf(name, description, holdsExtensions) ?? (isGuide(name, description ?? '') ? 'guide' : null)
+
+export const namesAgents = (name, description) => {
+  const start = `${titleOf(name)} ${description ?? ''}`.slice(0, START)
+
+  return NAMES_AGENTS.test(start) && !AUDIENCES.test(start)
+}
