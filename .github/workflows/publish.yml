@@ -80,7 +80,7 @@ jobs:
     # Writes back data/history.json, which holds the star snapshots growth is measured from, and the companies found.
     permissions:
       contents: write
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       LIVE_ONLY: ${{ github.event.schedule != '41 2 * * *' && github.event_name != 'workflow_dispatch' }}
     steps:
