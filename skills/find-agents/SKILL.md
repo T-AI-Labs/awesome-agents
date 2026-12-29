@@ -37,6 +37,7 @@ If the working directory is not this folder, use the full path to `scripts/find.
 | `bot` | SOUL.md bots for Orca, OpenClaw and Hermes |
 | `runtime`, `tool`, `builder` | Agents to run, tools around them, app and workflow builders such as n8n |
 | `framework`, `project` | Libraries to build agents, other popular AI repositories |
+| `guide` | Courses, tutorials, books, cheat sheets and example collections |
 | `orca`, `role`, `adapter` | Orca plugins, Paperclip agents, Paperclip adapters |
 
 ## Search well

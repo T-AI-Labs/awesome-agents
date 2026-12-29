@@ -1,4 +1,4 @@
-// Lists, courses and prompt collections carry agent topics without being something to run or build with.
+// Lists, courses and prompt collections carry agent topics without being something to run or build with. Only what teaches is listed, as a guide.
 const NOT_SOFTWARE = /\b(awesome|curated|list of|collection of|tutorials?|courses?|curriculum|lessons|workshops?|for beginners|from scratch|cookbook|recipes|handbook|guides?|books?|roadmap|survey|research papers|papers (on|related|about)|paper list|resources|best practices?|interview questions|dataset|leaderboard|prompts?|jailbreak|boilerplate|starter kit|samples|examples)\b|教程|面试|指南|笔记|破甲|越狱/i
 // The topic alone is no proof, so the name or description has to speak of agents or of the models and apps they run on.
 const ABOUT_AGENTS = /\b(agents?|agentic|multi-?agent|assistants?|autonomous|bots?|copilot|harness|claw|companions?)\b/i
@@ -22,9 +22,48 @@ const FOR_AGENTS = /\b((your|any|every|coding|independent|and) ([\w-]+ )?agents?
 const EXTENSION_NAME = /(^|[-_.])(skills?|plugins?|marketplace|mcp|subagents?|rules|prompts?)([-_.]|$)/i
 const EXTENSION = /\b(skills?|mcp servers?|plugins?|marketplace|subagents|slash commands)\b/i
 
+const GUIDE_ABOUT = /\b(a\.?i|aigc|gen ?ai|llms?|language models?|gpts?|gpt-?\d\S*|chatgpt|openai|claude|codex|gemini|copilot|cursor|deepseek|llama\d?|langchain|langgraph|rag|agents?|agentic|prompts?|prompting|vibe[- ]?coding|mcp|openclaw|claw|hermes|harness|transformers?|stable ?diffusion|generative)\b|大模型|大语言|智能体|提示词/i
+const GUIDE_FORMS = [
+  ['cheatsheet', /\bcheat ?-?sheets?\b|速查/i],
+  ['book', /(?<!\bcook )\b(text)?books?$|^(a |official )?(text)?book for\b|\b(open|online|this|the|orange|free|interactive|companion|practical|chinese|o'reilly) (text)?book\b|\b(this|the|my|our) ([\w-]+ )?book\b|橙皮书|书稿/i],
+  ['examples', /\bcook ?books?\b/i],
+  ['course', /\b(courses?|lessons|curriculum|bootcamp|zoomcamp|workshop|academy|for beginners)\b|课程/i],
+  ['tutorial', /\b(tutorials?|from (scratch|zero)|hands-? ?on|step[- ]by[- ]step|zero to|learn(ing)? (track|path|how|to|about|ai|llms?|prompt\w*|agentic|claude|harness)|101)\b|教程|入门|从零|从 ?0/i],
+  ['guide', /\b(guides?|handbook|playbook|roadmap|best practices?|how ?-?to|interviews?|techniques)\b|指南|手册|面试/i],
+]
+// Too many tools come with samples as well, so these words only name the format of what already is a guide.
+const SAMPLES = /\b(recipes|showcase|(sample|example) (code|apps?))\b/i
+const LINK_LIST = /\b(awesome|curated|papers?|survey|list of|links to|collection of links)\b|合集|大全/i
+// A skill or tool often speaks of guides and best practices as well, but it is something to install and not to read.
+const NOT_TO_READ = /\b((re)?built|(re)?written|trained|prompts) from scratch\b|\b(skills?|plugins?|extension|sdk|boilerplate|proxy|cli|server|library|framework|toolkit|platform|app|browser|assistant|autonomous|alternative) (that|for|to|which|with|based|suite)\b|\b(agent|claude code|codex) skills?\b|\bskill$|\b(open-source|self-hosted) ([\w-]+ ){0,3}(tool|app|alternative|platform|assistant|agent|client)\b/i
+const OTHER_SUBJECT = /\b(java|spring|rust|kubernetes|devops|golang|go|blender|nas|c\+\+|cpp|tensorflow|pytorch|mxnet|deep learning|deeplearning|machine learning|reinforcement|vision|jetson|self hosting|python|algebra|algorithm)\b/i
+
 const START = 120
 
-export const kindOf = (name, description, holdsExtensions = false) => {
+const titleOf = name => name.replace(/[-_.]/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2')
+const formIn = (name, description) => {
+  const firstOf = forms => [titleOf(name), (description ?? '').slice(0, START)].map(text => forms.find(([, words]) => words.test(text))?.[0]).find(Boolean)
+
+  // The code for a book often carries the name of the book, such as Hands-On Large Language Models.
+  return firstOf(GUIDE_FORMS.slice(0, 2)) ?? firstOf(GUIDE_FORMS)
+}
+
+export const guideFormOf = (name, description) => {
+  const form = formIn(name, description) ?? 'guide'
+
+  return ['tutorial', 'guide'].includes(form) && SAMPLES.test(`${titleOf(name)}. ${(description ?? '').slice(0, 40)}`) ? 'examples' : form
+}
+
+const isGuide = (name, description) => {
+  const title = titleOf(name)
+  const start = description.slice(0, START)
+
+  return (GUIDE_ABOUT.test(title) || (GUIDE_ABOUT.test(start) && !OTHER_SUBJECT.test(title)))
+    && !LINK_LIST.test(title) && !LINK_LIST.test(start.slice(0, 40)) && !NOT_TO_READ.test(`${title}. ${description}`)
+    && formIn(name, description) !== undefined
+}
+
+const softwareKindOf = (name, description, holdsExtensions) => {
   const about = `${name.replace(/[-_]/g, ' ')} ${description ?? ''}`
   const start = about.slice(0, START)
 
@@ -40,3 +79,6 @@ export const kindOf = (name, description, holdsExtensions = false) => {
 
   return ABOUT_AGENTS.test(about) ? 'runtime' : null
 }
+
+export const kindOf = (name, description, holdsExtensions = false) =>
+  softwareKindOf(name, description, holdsExtensions) ?? (isGuide(name, description ?? '') ? 'guide' : null)
