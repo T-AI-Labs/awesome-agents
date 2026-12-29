@@ -1839,17 +1839,18 @@ const useRepository = ({ repo, members }) => {
 
 const LISTED = 8
 
-const contentSections = ({ members }) => kinds.map(kind => {
-  const listed = members.filter(member => member.kind === kind.id).sort((a, b) => a.name.localeCompare(b.name))
-
-  if (listed.length === 0) return null
-
-  const buttonOf = member => el('button', { type: 'button', onclick: () => openAgent(member.id) }, el('span', {}, el('b', {}, member.name), el('span', {}, member.title || member.description)))
-  const rows = el('div', { class: 'related plain' }, listed.slice(0, LISTED).map(buttonOf))
+const contentSections = (members, current) => kindsOf(members).map(id => {
+  const kind = kindOf[id]
+  const listed = members.filter(member => member.kind === id).sort((a, b) => a.name.localeCompare(b.name))
+  const textOf = member => el('span', {}, el('b', {}, member.name), el('span', {}, member.title || member.description))
+  const rowOf = member => (member === current
+    ? el('div', { class: 'this-entry', 'aria-current': 'true' }, textOf(member), el('em', {}, 'This entry'))
+    : el('button', { type: 'button', onclick: () => openAgent(member.id) }, textOf(member)))
+  const rows = el('div', { class: 'related plain' }, listed.slice(0, LISTED).map(rowOf))
 
   return el('section', { class: 'd-section' }, el('h3', {}, `${listed.length === 1 ? kind.one : kind.label} `, el('span', { class: 'd-count' }, String(listed.length))), rows,
     listed.length > LISTED ? el('button', { class: 'facet-more', type: 'button', onclick: event => {
-      rows.append(...listed.slice(LISTED).map(buttonOf))
+      rows.append(...listed.slice(LISTED).map(rowOf))
       event.target.remove()
       rows.children[LISTED].focus()
     } }, `Show all ${listed.length}`) : null)
@@ -1950,7 +1951,7 @@ const renderDrawer = agent => {
   const siblings = agent.members ? [] : (groups.get(sourceOf(agent)) ?? []).filter(one => one !== agent).sort((a, b) => a.tier - b.tier).slice(0, 6)
   const ranked = Object.entries(agent.ranks ?? {})
   const repository = agent.members ? null : repositoryOf(agent.repo)
-  const inside = agent.members ?? (repository && agent === mainOf(agent.repo) ? repository.members.filter(member => member !== agent) : null)
+  const inside = agent.members ?? (repository && agent === mainOf(agent.repo) ? repository.members : null)
 
   return [
     el('header', { class: 'd-head' },
@@ -1998,7 +1999,7 @@ const renderDrawer = agent => {
         el('div', { class: 'charts' },
           repo?.commits ? barChart('Commits per week', repo.commits, `${whole.format(agent.activity)} commits`, shortDate(weeksAgo)) : null,
           agent.downloads ? barChart(`Downloads per week on ${agent.downloads.registry}`, agent.downloads.weekly, `${compact.format(sum(agent.downloads.weekly))} total`, shortDate(weeksAgo)) : null)) : null,
-      inside ? contentSections({ members: inside }) : null,
+      inside ? contentSections(inside, agent) : null,
       el('section', { class: 'd-section' }, el('h3', {}, 'Links'), el('div', { class: 'links' }, linksOf(agent).map(linkTo))),
       siblings.length > 0 && !inside ? el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, `More from ${agent.from?.name ?? agent.repo}`, repository ? el('button', { class: 'facet-more', type: 'button', onclick: () => openAgent(repository.id) }, `All ${repository.members.length} entries`) : null), el('div', { class: 'related' }, siblings.map(relatedButton))) : null),
   ]
