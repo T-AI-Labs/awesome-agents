@@ -1602,16 +1602,17 @@ const drawRows = () => {
 
 const renderRows = () => keepFocus(drawRows)
 
-const URL_LISTS = ['kinds', 'orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
+const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
 
 const syncUrl = () => {
   const params = new URLSearchParams()
   const hasPage = kinds.some(kind => kind.id === state.kind)
 
-  if (state.kind !== DEFAULTS.kind && !hasPage) params.set('category', state.kind)
+  if (state.kinds.length > 0) params.set('type', state.kinds.join(','))
+  else if (state.kind !== DEFAULTS.kind && !hasPage) params.set('type', state.kind)
   if (state.query) params.set('q', state.query)
   if (state.host.length > 0) params.set('runs', state.host.join(','))
-  if (state.category.length > 0) params.set('topic', state.category.join(','))
+  if (state.category.length > 0) params.set('category', state.category.join(','))
   for (const key of RANGE_KEYS) {
     const { steps } = RANGES[key]
     const [from, to] = state[key]
@@ -2048,18 +2049,14 @@ const readUrl = () => {
 
   Object.assign(state, DEFAULTS, { open: null })
   const listOf = (name, valid) => [...new Set((params.get(name) ?? '').split(',').filter(Boolean).filter(valid))]
-  // Older links used kind= for the category and category= for topics; kind and topic ids never overlap.
-  const legacy = listOf('category', id => id in kindOf || id in categoryOf)
-  const kindId = [...legacy, params.get('kind')].find(id => id in kindOf) ?? kinds.find(kind => location.pathname === new URL(kindPath(kind.id), ROOT).pathname)?.id
+  const listOfAny = (names, valid) => [...new Set(names.flatMap(name => listOf(name, valid)))]
+  // Older links name the type kind, kinds or category and the category topic. Type and category ids never overlap.
+  const types = listOfAny(['type', 'category', 'kind', 'kinds'], id => id in kindOf)
+  const picked = types.filter(id => PICKED_KINDS.includes(id))
 
-  if (kindId) state.kind = kindId
+  if (picked.length > 1) state.kinds = picked
+  else state.kind = types[0] ?? kinds.find(kind => location.pathname === new URL(kindPath(kind.id), ROOT).pathname)?.id ?? DEFAULTS.kind
 
-  if (state.kind === 'all') {
-    const picked = listOf('kinds', id => PICKED_KINDS.includes(id))
-
-    if (picked.length === 1) state.kind = picked[0]
-    else state.kinds = picked
-  }
   state.orcaSource = listOf('orcaSource', id => ORCA_SOURCES.some(source => source.id === id))
   state.orcaType = listOf('orcaType', id => ORCA_TYPES.some(type => type.id === id))
   state.botGroup = listOf('botGroup', group => agents.some(agent => agent.bot?.group === group))
@@ -2068,7 +2065,7 @@ const readUrl = () => {
   if (UNRANKED.has(state.kind)) state.sort = 'updated'
 
   state.host = listOf('runs', id => PLATFORMS.some(host => host.id === id))
-  state.category = [...new Set([...listOf('topic', id => id in categoryOf), ...legacy.filter(id => id in categoryOf)])]
+  state.category = listOfAny(['category', 'topic'], id => id in categoryOf)
   state.license = listOf('license', id => LICENSES.some(license => license.id === id))
   state.lang = listOf('lang', lang => agents.some(agent => agent.lang === lang))
   state.privacy = listOf('privacy', id => privacyOf(state.kind).some(fact => fact.id === id))

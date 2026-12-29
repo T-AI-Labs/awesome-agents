@@ -22,7 +22,7 @@ const short = (text, max = 100) => (text.length > max ? `${text.slice(0, text.la
 const starsOf = agent => repos[agent.repo]?.stars ?? -1
 const urlOf = agent => (agent.repo ? `https://github.com/${agent.repo}` : agent.url ?? `${SITE}${agentPath(agent.id)}`)
 const count = kind => agents.filter(agent => agent.kind === kind).length
-const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?category=${kind}&sort=${sort})`
+const seeAll = (kind, label, sort = '-stars') => `[See all ${whole(count(kind))} ${label} →](${SITE}?type=${kind}&sort=${sort})`
 
 const face = repo => (repo ? `<img src="https://github.com/${repo.split('/')[0]}.png?size=40" width="20" height="20" alt=""> ` : '')
 const pick = (name, url, stars, text, repo) => `- ${face(repo)}**[${cell(name)}](${url})**${stars >= 0 ? ` ★ ${compact.format(stars)}` : ''}${text ? ` · ${cell(short(text))}` : ''}`
@@ -179,7 +179,7 @@ ${section('Paperclip adapters', 'The most downloaded on npm. Install one in Pape
 
 ${section('Popular repos', 'The most-starred projects from GitHub\'s top 100 searches for AI Agents, Claude, Claude Code and Paperclip.', tops.project, seeAll('project', 'popular repos'))}
 
-${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${SITE}?category=orca)\n\n` : ''}## How it works
+${count('orca') > 0 ? `[Browse all ${whole(count('orca'))} Orca plugins →](${SITE}?type=orca)\n\n` : ''}## How it works
 
 A GitHub Action collects everything again every night and publishes the site. A merged suggestion is added within minutes. Several times a day it also refreshes stars, forks, open issues and the last push, and an open page picks them up on its own.
 
