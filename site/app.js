@@ -1150,7 +1150,7 @@ const flipped = new Set()
 let expandAll = remembered('expand-all') === '1'
 
 // Stars belong to a repository, not to one skill or bot, so they rank as one entry per repository.
-const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot'])
+const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot', 'orca'])
 // A gallery mod keeps its own card, since its recording is what tells it apart.
 const bundleKeyOf = agent => {
   if (state.kind === 'all' && agent.repo) return `repo|${agent.repo}`
@@ -1174,6 +1174,8 @@ const repositoryName = repo => {
 
 const bundleName = ({ id, lead, members }) => {
   if (id.startsWith('repo|')) return repositoryName(lead.repo)
+
+  if (lead.orca?.official) return 'Official Orca plugins'
 
   return lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from.name
 }
@@ -1301,7 +1303,13 @@ const bundleKind = item => {
   return kindCell(kind, count)
 }
 
-const BUNDLE_CELLS = { agent: bundleCell, line: bundleLine, kind: bundleKind }
+const bundleOrcaType = ({ members }) => {
+  const types = [...new Set(members.map(member => orcaTypeOf(member)?.one).filter(Boolean))]
+
+  return el('td', { class: 'muted', 'data-label': 'Plugin type' }, types.length > 1 ? `${types.length} types` : types[0] ?? none())
+}
+
+const BUNDLE_CELLS = { agent: bundleCell, line: bundleLine, kind: bundleKind, orcaType: bundleOrcaType }
 
 const memberCells = (member, columns) => {
   if (columns.includes('line')) return columns.slice(1).map(id => (id === 'line' || id === 'kind' ? COLUMNS[id].cell(member) : el('td')))
@@ -1587,7 +1595,7 @@ const drawRows = () => {
   loadedImages.clear()
   renderColumns()
 
-  $('expand').hidden = !items.some(item => item.members)
+  $('expand').hidden = !list.some(item => item.members)
   $('expand').setAttribute('aria-pressed', String(expandAll))
 
   const left = list.length - shown
@@ -1684,7 +1692,7 @@ const render = () => {
 
   $('count').replaceChildren(
     el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}`,
-    repoCount > 0 ? el('span', { class: 'count-results' }, ` · ${whole.format(list.length)} results`, el('span', { class: 'count-rule' }, ', repositories counted once')) : '',
+    repoCount > 0 ? el('span', { class: 'count-results' }, ` · ${whole.format(list.length)} ${list.length === 1 ? 'result' : 'results'}`, el('span', { class: 'count-rule' }, ', repositories counted once')) : '',
     state.sort !== DEFAULTS.sort ? el('span', { class: 'count-sort' }, ` · by ${inText(SORTS[state.sort].label)}`) : '')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
