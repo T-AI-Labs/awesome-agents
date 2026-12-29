@@ -1055,6 +1055,8 @@ console.log('Orca plugins from the Orca catalogs')
 
 const orcaConfig = readJson('data/orca.json')
 const ORCA_CATEGORIES = { themes: 'design', 'terminal-themes': 'design', icons: 'design', games: 'games', 'language-packs': 'general' }
+// The catalogs use two names each for these types.
+const ORCA_ALIASES = { syntax: 'languages', 'interface-language': 'language-packs' }
 const orcaPlugins = []
 
 for (const catalog of onlyNew ? [] : orcaConfig.catalogs) {
@@ -1077,7 +1079,7 @@ for (const catalog of onlyNew ? [] : orcaConfig.catalogs) {
     const tagged = (plugin.source?.ref ?? '').replace(/^refs\/tags\//, '').split('/').slice(0, -1).join('/')
     const page = `https://orca.dev/plugins/${catalog.official ? `${catalog.repo}/${plugin.id.replace(/^[^.]+\./, '')}` : tagged || repo.toLowerCase()}`
     const image = path => (typeof path === 'string' ? rawUrl(catalog.repo, head, path) : undefined)
-    const types = (plugin.categories ?? []).filter(type => type !== 'official')
+    const types = [...new Set((plugin.categories ?? []).filter(type => type !== 'official').map(type => ORCA_ALIASES[type] ?? type))]
 
     orcaPlugins.push({
       id: `orca.${slugify(plugin.id)}`,

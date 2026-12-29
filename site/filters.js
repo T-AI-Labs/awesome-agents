@@ -24,6 +24,7 @@ export const ORCA_TYPES = [
   { id: 'icons', label: 'Icons', one: 'Icon theme' },
   { id: 'vm-recipes', label: 'Remote/VMs', one: 'VM recipes' },
   { id: 'games', label: 'Games', one: 'Game' },
+  { id: 'editors', label: 'Editors', one: 'Editor' },
 ]
 export const ORCA_SOURCES = [{ id: 'official', label: 'Official' }, { id: 'community', label: 'Community' }]
 export const MOD_CATEGORIES = [
