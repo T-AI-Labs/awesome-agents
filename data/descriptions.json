@@ -222,5 +222,7 @@
   "mcp.gh.xinnan-tech-xiaozhi-esp32-server": { "category": "software", "description": "Backend for the open-source hardware project xiaozhi-esp32 that sets up a server to control ESP32 devices. Supports MCP." },
   "mcp.gh.xixihhhh-clipforge": { "category": "marketing", "description": "Turns one product photo into a short sales video: finds the selling points, writes the script and adds voice and subtitles. Open source and self-hosted." },
   "mcp.gh.yasewang1337-svg-winutil-cn": { "category": "devops", "description": "Chinese tool that manages software and maintains Windows 11, with an MCP interface that is read-only by default. Based on Chris Titus Tech's Windows Utility." },
-  "mcp.gh.zhizhuodemao-js-reverse-mcp": { "category": "security", "description": "MCP server that lets agents debug and reverse-engineer JavaScript in a visible Chrome window, with breakpoints, network and WebSocket analysis and measures against bot detection." }
+  "mcp.gh.zhizhuodemao-js-reverse-mcp": { "category": "security", "description": "MCP server that lets agents debug and reverse-engineer JavaScript in a visible Chrome window, with breakpoints, network and WebSocket analysis and measures against bot detection." },
+  "mcp.io-github-95xp4qk8y5-code-axivault-mcp-toolkit": { "category": "security", "description": "Security checks for smart contracts, MCP tools and dependencies. Run from the repository, they are local and free. The hosted server offers paid checks, billed in USDC." },
+  "mcp.io-github-pocketaigc-seedtopic-mcp": { "category": "marketing", "description": "MCP server for ordering paid posts and comments on Reddit. Orders use prepaid credits and go out without a further confirmation." }
 }
