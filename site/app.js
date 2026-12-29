@@ -566,7 +566,6 @@ const COLUMNS = {
   forks: { label: 'Forks', sort: 'forks', num: true, cell: agent => el('td', { class: 'num col-forks', 'data-label': 'Forks' }, agent.forks >= 0 ? compact.format(agent.forks) : none()) },
   issues: { label: 'Open issues', sort: 'issues', num: true, title: 'Open issues on GitHub', cell: agent => el('td', { class: 'num col-issues', 'data-label': 'Open issues' }, agent.issues >= 0 ? compact.format(agent.issues) : none()) },
   allIssues: { label: 'All issues', sort: 'allIssues', num: true, title: 'Open and closed issues on GitHub', cell: agent => el('td', { class: 'num col-allIssues', 'data-label': 'All issues' }, agent.allIssues >= 0 ? compact.format(agent.allIssues) : none()) },
-  lang: { label: 'Language', static: true, cls: 'col-lang', cell: agent => el('td', { class: 'lang col-lang', 'data-label': 'Language' }, agent.lang ? [el('span', { class: 'lang-dot', style: `--lang: ${LANGUAGES[agent.lang] ?? 'var(--muted)'}` }), agent.lang] : none()) },
   updated: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num', 'data-label': 'Updated' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt)) : none()) },
   age: { label: 'Updated', sort: 'updated', num: true, title: 'Last push to the repository, the last release on npm, or the last Orca catalog release', cell: agent => el('td', { class: 'num col-age' }, agent.updatedAt ? el('span', { title: longDate(agent.updatedAt) }, ageOf(agent.updatedAt, relativeShort)) : none()) },
   license: { label: 'License', static: true, cell: agent => el('td', { class: 'muted col-license', 'data-label': 'License', title: agent.license || undefined }, agent.license || none('No license found')) },
@@ -590,7 +589,7 @@ const defaultColumns = kind => (kind === 'orca'
 const COMPACT_COLUMNS = new Set(['guideForm', 'stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'guideForm', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_ORDER = ['kind', 'guideForm', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
 const COLUMN_KINDS = { guideForm: 'guide', orcaType: 'orca', orcaSource: 'orca' }
 const columnExists = id => (id in COLUMN_KINDS ? state.kind === COLUMN_KINDS[id] : hasSort(id, state.kind))
 
