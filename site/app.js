@@ -1150,12 +1150,14 @@ const flipped = new Set()
 let expandAll = remembered('expand-all') === '1'
 
 // Stars belong to a repository, not to one skill or bot, so they rank as one entry per repository.
-const BUNDLED = new Set(['skill', 'plugin', 'mod', 'bot', 'orca'])
-// A gallery mod keeps its own card, since its recording is what tells it apart.
 const bundleKeyOf = agent => {
   if (state.kind === 'all' && agent.repo) return `repo|${agent.repo}`
+  // A gallery mod keeps its own card, since its recording is what tells it apart.
+  if (!agent.repo || agent.gallery) return `one|${agent.id}`
+  // Paperclip imports whole companies, and one repository can hold dozens of them.
+  if (agent.kind === 'role') return `company|${agent.from.url}`
 
-  return BUNDLED.has(agent.kind) && agent.repo && !agent.gallery ? `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}` : `one|${agent.id}`
+  return `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}`
 }
 
 // The agent, tool, builder or framework a repository is made for stands for the whole repository.
@@ -1177,7 +1179,7 @@ const bundleName = ({ id, lead, members }) => {
 
   if (lead.orca?.official) return 'Official Orca plugins'
 
-  return lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from.name
+  return lead.bot?.template ? 'Orca bot templates' : (members.find(member => member.kind === 'skill') ?? lead).from?.name ?? titleOf(lead.repo)
 }
 
 const bundle = entries => {
@@ -1241,7 +1243,7 @@ const repositoryOf = name => {
 
   if (!members || members.length < 2) return undefined
 
-  const lead = members.find(member => member.kind === 'skill') ?? members.find(member => BUNDLED.has(member.kind)) ?? members[0]
+  const lead = ['skill', 'plugin', 'mod', 'bot'].map(kind => members.find(member => member.kind === kind)).find(Boolean) ?? members[0]
   const title = repositoryName(name)
 
   const { r, stars, forks, issues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
@@ -1692,7 +1694,7 @@ const render = () => {
 
   $('count').replaceChildren(
     el('strong', {}, whole.format(matched)), ` ${matched === 1 ? one : many}`,
-    repoCount > 0 ? el('span', { class: 'count-results' }, ` · ${whole.format(list.length)} ${list.length === 1 ? 'result' : 'results'}`, el('span', { class: 'count-rule' }, ', repositories counted once')) : '',
+    repoCount > 0 ? el('span', { class: 'count-results' }, ` · ${whole.format(list.length)} ${list.length === 1 ? 'result' : 'results'}`, el('span', { class: 'count-rule' }, `, ${state.kind === 'role' ? 'companies' : 'repositories'} counted once`)) : '',
     state.sort !== DEFAULTS.sort ? el('span', { class: 'count-sort' }, ` · by ${inText(SORTS[state.sort].label)}`) : '')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
