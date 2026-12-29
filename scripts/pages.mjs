@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from '../site/filters.js'
+import { GUIDE_FORMS, HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from '../site/filters.js'
 import { installOf } from '../site/install.js'
 import { agentPath as pathOfAgent, inText, kindHeading, kindPath as pathOfKind, kindTitle } from '../site/kinds.js'
 
@@ -76,7 +76,7 @@ const rootOf = path => '../'.repeat(path.split('/').filter(Boolean).length)
 
 // The same tabs as in app.js, where the plugins of every app share one.
 const PLUGIN_APPS = [['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
-const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'builder', 'framework'].filter(id => id in kindOf)
+const TABS = ['runtime', 'skill', 'mcp', 'plugin', 'bot', 'role', 'subagent', 'tool', 'builder', 'framework', 'guide'].filter(id => id in kindOf)
 const isPlugin = id => PLUGIN_APPS.some(([plugin]) => plugin === id)
 const countOf = Object.fromEntries(kinds.map(kind => [kind.id, agents.filter(agent => agent.kind === kind.id).length]))
 // A type added in data/kinds.json has no entries and no page before the next daily run.
@@ -149,7 +149,7 @@ const filterGroups = kind => {
     return list.map(({ id, label, family }) => ({ value: id, label, count: counts.get(id) ?? 0, nested: Boolean(family) }))
   }
   const named = valuesOf => [...tally(valuesOf)].map(([value, count]) => ({ value, label: value, count })).sort(byCount)
-  const platforms = known([...HOSTS, STANDALONE], member => (member.worksWith?.length ? member.worksWith : [STANDALONE.id])).sort(byCount)
+  const platforms = known([...HOSTS, STANDALONE], member => (member.worksWith?.length ? member.worksWith : member.kind === 'guide' ? [] : [STANDALONE.id])).sort(byCount)
   const age = member => (updatedOf(member) ? (Date.parse(generatedAt) - Date.parse(updatedOf(member))) / 86_400_000 : Infinity)
 
   return [
@@ -159,6 +159,7 @@ const filterGroups = kind => {
       filterGroup(kind, 'Plugin type', 'orcaType', known(ORCA_TYPES, member => member.orca?.types).sort(byCount)),
     ] : kind.id === 'bot' ? [filterGroup(kind, 'Bot category', 'botGroup', named(member => member.bot?.group))]
       : kind.id === 'mod' ? [filterGroup(kind, 'Mod category', 'modCategory', known(MOD_CATEGORIES, member => member.gallery?.category))]
+      : kind.id === 'guide' ? [filterGroup(kind, 'Format', 'guideForm', known(GUIDE_FORMS, member => member.guide?.form).sort(byCount))]
       : []),
     ['orca', 'bot', 'mod'].includes(kind.id) ? '' : filterGroup(kind, 'Category', 'topic', known(categories, member => member.category).sort(byCount)),
     filterGroup(kind, 'Stars', 'stars', STARS.map(([label, value, least]) => ({ label, value, count: members.filter(member => starsOf(member) >= least).length }))),

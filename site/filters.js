@@ -26,6 +26,14 @@ export const ORCA_TYPES = [
   { id: 'games', label: 'Games', one: 'Game' },
   { id: 'editors', label: 'Editors', one: 'Editor' },
 ]
+export const GUIDE_FORMS = [
+  { id: 'course', label: 'Courses', one: 'Course' },
+  { id: 'tutorial', label: 'Tutorials', one: 'Tutorial' },
+  { id: 'guide', label: 'Guides', one: 'Guide' },
+  { id: 'book', label: 'Books', one: 'Book' },
+  { id: 'examples', label: 'Examples', one: 'Examples' },
+  { id: 'cheatsheet', label: 'Cheat sheets', one: 'Cheat sheet' },
+]
 export const ORCA_SOURCES = [{ id: 'official', label: 'Official' }, { id: 'community', label: 'Community' }]
 export const MOD_CATEGORIES = [
   { id: 'cost', label: 'Cost & Usage' },

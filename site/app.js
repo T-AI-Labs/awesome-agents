@@ -1,4 +1,4 @@
-import { HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from './filters.js'
+import { GUIDE_FORMS, HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from './filters.js'
 import { installOf, isPluginKind } from './install.js'
 import { inText, kindHeading, kindPath, kindTitle } from './kinds.js'
 
@@ -64,7 +64,8 @@ const ageOf = (date, format = relative) => {
 }
 
 const PLATFORMS = [...HOSTS, STANDALONE]
-const platformsOf = agent => (agent.worksWith?.length ? agent.worksWith : [STANDALONE.id])
+// A guide runs nowhere, so it only counts for the agents it is about.
+const platformsOf = agent => (agent.worksWith?.length ? agent.worksWith : agent.kind === 'guide' ? [] : [STANDALONE.id])
 
 const ADAPTER_LABELS = {
   claude_local: 'Claude Code',
@@ -101,7 +102,7 @@ const UPDATED_STEPS = [0, 1, 7, 30, 90, 365, Infinity]
 const GAINED_STEPS = [10, 100, 1000, 10000, Infinity]
 const DEFAULTS = {
   kind: 'all', query: '', host: [], category: [], stars: [0, STAR_STEPS.length - 1], gained: [0, GAINED_STEPS.length - 1], gainedMonth: [0, GAINED_STEPS.length - 1], updated: [0, UPDATED_STEPS.length - 1], license: [], lang: [], privacy: [],
-  kinds: [], orcaSource: [], orcaType: [], botGroup: [], modCategory: [], modWhere: [], sort: 'trending-week', descending: true,
+  kinds: [], orcaSource: [], orcaType: [], guideForm: [], botGroup: [], modCategory: [], modWhere: [], sort: 'trending-week', descending: true,
 }
 const state = { ...DEFAULTS, open: null }
 let shown = PAGE
@@ -136,7 +137,7 @@ const KIND_SETS = {
 }
 Object.assign(kindOf, KIND_SETS)
 // Popular repos is a catch-all, so it has no tab. A list from the browser cache can lack a type added since.
-const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'builder', 'framework'].filter(id => id in kindOf)
+const TAB_KINDS = ['runtime', 'skill', 'mcp', 'plugins', 'bot', 'role', 'subagent', 'tool', 'builder', 'framework', 'guide'].filter(id => id in kindOf)
 const kindsIn = id => KIND_SETS[id]?.kinds ?? [id]
 const mainKindOf = id => Object.values(KIND_SETS).find(set => set.kinds.includes(id)) ?? kindOf[id]
 const categoryOf = Object.fromEntries(categories.map(category => [category.id, category]))
@@ -183,6 +184,7 @@ const deriveNumbers = agent => {
 }
 
 const orcaTypeOf = agent => ORCA_TYPES.find(type => type.id === agent.orca?.types?.[0])
+const guideFormOf = agent => GUIDE_FORMS.find(form => form.id === agent.guide?.form)
 const modCategoryOf = agent => MOD_CATEGORIES.find(category => category.id === agent.gallery?.category)
 
 for (const agent of agents) {
@@ -201,7 +203,7 @@ for (const agent of agents) {
   agent.haystack = [
     agent.name, agent.title, agent.description, agent.from?.name, agent.repo, agent.registry, agent.packages?.npm, agent.packages?.pypi,
     kindOf[agent.kind]?.one, categoryOf[agent.category]?.label, agent.lang, ...(repo?.topics ?? []),
-    agent.gallery?.tagline, modCategoryOf(agent)?.label, agent.bot?.group, ...(agent.orca?.types ?? []).map(id => ORCA_TYPES.find(type => type.id === id)?.label),
+    agent.gallery?.tagline, modCategoryOf(agent)?.label, agent.bot?.group, guideFormOf(agent)?.label, guideFormOf(agent)?.one, ...(agent.orca?.types ?? []).map(id => ORCA_TYPES.find(type => type.id === id)?.label),
     ...(agent.worksWith ?? []).map(host => HOSTS.find(one => one.id === host)?.label),
   ].filter(Boolean).join(' ').toLowerCase()
 
@@ -349,6 +351,7 @@ const matches = (agent, filter, skip = []) => {
   if (!skips.includes('kinds') && filter.kinds.length > 0 && !filter.kinds.includes(mainKindOf(agent.kind).id)) return false
   if (!skips.includes('orcaSource') && filter.orcaSource.length > 0 && !(agent.orca && filter.orcaSource.includes(agent.orca.official ? 'official' : 'community'))) return false
   if (!skips.includes('orcaType') && filter.orcaType.length > 0 && !anyOf(filter.orcaType, agent.orca?.types)) return false
+  if (!skips.includes('guideForm') && filter.guideForm.length > 0 && !anyOf(filter.guideForm, agent.guide?.form)) return false
   if (!skips.includes('botGroup') && filter.botGroup.length > 0 && !anyOf(filter.botGroup, agent.bot?.group)) return false
   if (!skips.includes('modCategory') && filter.modCategory.length > 0 && !anyOf(filter.modCategory, agent.gallery?.category)) return false
   if (!skips.includes('modWhere') && filter.modWhere.length > 0 && !anyOf(filter.modWhere, agent.gallery?.where)) return false
@@ -472,6 +475,7 @@ const fromLine = agent => {
   if (isPluginKind(agent.kind)) return `${agent.from.name} marketplace · ${agent.repo}`
   if (agent.kind === 'mcp') return agent.registry ?? agent.repo
   if (agent.kind === 'orca') return `${agent.from.name} · ${orcaTypeOf(agent)?.one ?? 'Orca plugin'}`
+  if (agent.kind === 'guide') return [guideFormOf(agent)?.one, agent.repo].filter(Boolean).join(' · ')
   if (agent.kind === 'bot') return [agent.bot?.group, agent.bot?.template ? 'Orca' : agent.repo].filter(Boolean).join(' · ')
   return agent.repo ?? ''
 }
@@ -568,6 +572,7 @@ const COLUMNS = {
   license: { label: 'License', static: true, cell: agent => el('td', { class: 'muted col-license', 'data-label': 'License', title: agent.license || undefined }, agent.license || none('No license found')) },
   topic: { label: 'Category', static: true, cell: agent => el('td', { class: 'muted col-topic', 'data-label': 'Category' }, categoryOf[agent.category]?.label ?? agent.category ?? none()) },
   created: { label: 'Created', sort: 'created', num: true, title: 'Creation of the repository, or the first release on npm', cell: agent => el('td', { class: 'num', 'data-label': 'Created' }, agent.createdAt ? el('span', { title: longDate(agent.createdAt) }, ageOf(agent.createdAt, view === 'compact' ? relativeShort : relative)) : none()) },
+  guideForm: { label: 'Format', static: true, cell: agent => el('td', { class: 'muted col-guideForm', 'data-label': 'Format' }, guideFormOf(agent)?.one ?? none()) },
   orcaType: { label: 'Plugin type', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Plugin type' }, orcaTypeOf(agent)?.one ?? none()) },
   orcaSource: { label: 'Source', static: true, cell: agent => el('td', { class: 'muted', 'data-label': 'Source' }, agent.orca?.official ? 'Official' : 'Community') },
 }
@@ -580,13 +585,14 @@ const PACKAGED = new Set(['runtime', 'adapter', 'framework', 'tool', 'builder', 
 const hasSort = (id, kind) => id !== 'downloads' || kind === 'all' || PACKAGED.has(kind)
 const defaultColumns = kind => (kind === 'orca'
   ? ['stars', 'orcaType', 'orcaSource', 'updated']
-  : ['stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated'].filter(id => hasSort(id, kind)))
+  : [...(kind === 'guide' ? ['guideForm'] : []), 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'updated'].filter(id => hasSort(id, kind)))
 
-const COMPACT_COLUMNS = new Set(['stars', 'week', 'month', 'downloads', 'updated'])
+const COMPACT_COLUMNS = new Set(['guideForm', 'stars', 'week', 'month', 'downloads', 'updated'])
 const defaultsNow = () => (view === 'compact' ? ['kind', ...defaultColumns(state.kind).filter(id => COMPACT_COLUMNS.has(id))] : defaultColumns(state.kind))
 
-const COLUMN_ORDER = ['kind', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
-const columnExists = id => (id === 'orcaType' || id === 'orcaSource' ? state.kind === 'orca' : hasSort(id, state.kind))
+const COLUMN_ORDER = ['kind', 'guideForm', 'stars', 'week', 'month', 'downloads', 'activity', 'forks', 'issues', 'allIssues', 'lang', 'license', 'topic', 'orcaType', 'orcaSource', 'created', 'updated']
+const COLUMN_KINDS = { guideForm: 'guide', orcaType: 'orca', orcaSource: 'orca' }
+const columnExists = id => (id in COLUMN_KINDS ? state.kind === COLUMN_KINDS[id] : hasSort(id, state.kind))
 
 const savedColumns = name => {
   try {
@@ -754,7 +760,7 @@ const toggle = (key, id) => {
   changed()
 }
 
-const KIND_FILTERS = { all: ['kinds'], orca: ['orcaSource', 'orcaType'], bot: ['botGroup'], mod: ['modCategory', 'modWhere'] }
+const KIND_FILTERS = { all: ['kinds'], orca: ['orcaSource', 'orcaType'], guide: ['guideForm'], bot: ['botGroup'], mod: ['modCategory', 'modWhere'] }
 
 const setKind = id => {
   state.kind = id
@@ -954,6 +960,12 @@ const kindFacets = () => {
     ]
   }
 
+  if (state.kind === 'guide') {
+    const formCounts = countBy('guideForm', agent => agent.guide?.form ?? null)
+
+    return [facetSection('guideForm', 'Format', GUIDE_FORMS.map(form => ({ label: form.label, checked: state.guideForm.includes(form.id), count: formCounts.get(form.id), onclick: () => toggle('guideForm', form.id) })).sort(byCount))]
+  }
+
   if (state.kind === 'bot') {
     const groupCounts = countBy('botGroup', agent => agent.bot?.group ?? null)
 
@@ -1082,6 +1094,7 @@ const activeFilters = () => [
   ...state.privacy.map(id => ({ label: PRIVACY.find(fact => fact.id === id)?.label ?? id, clear: () => toggle('privacy', id) })),
   ...state.orcaSource.map(id => ({ label: ORCA_SOURCES.find(source => source.id === id)?.label ?? id, clear: () => toggle('orcaSource', id) })),
   ...state.orcaType.map(id => ({ label: ORCA_TYPES.find(type => type.id === id)?.label ?? id, clear: () => toggle('orcaType', id) })),
+  ...state.guideForm.map(id => ({ label: GUIDE_FORMS.find(form => form.id === id)?.label ?? id, clear: () => toggle('guideForm', id) })),
   ...state.botGroup.map(group => ({ label: group, clear: () => toggle('botGroup', group) })),
   ...state.modCategory.map(id => ({ label: MOD_CATEGORIES.find(category => category.id === id)?.label ?? id, clear: () => toggle('modCategory', id) })),
   ...state.modWhere.map(where => ({ label: where, clear: () => toggle('modWhere', where) })),
@@ -1160,8 +1173,8 @@ const bundleKeyOf = agent => {
   return `${agent.kind === 'bot' ? 'bot' : 'ext'}|${agent.repo}`
 }
 
-// The agent, tool, builder or framework a repository is made for stands for the whole repository.
-const MAIN_KINDS = new Set(['runtime', 'tool', 'builder', 'framework', 'project'])
+// The agent, tool, builder, framework or guide a repository is made for stands for the whole repository.
+const MAIN_KINDS = new Set(['runtime', 'tool', 'builder', 'framework', 'guide', 'project'])
 const mainOf = repo => byRepo.get(repo)?.find(agent => MAIN_KINDS.has(agent.kind))
 
 const NAMED_BY = ['skill', 'subagent', 'bot', 'mcp', 'plugin', 'mod']
@@ -1608,7 +1621,7 @@ const drawRows = () => {
 
 const renderRows = () => keepFocus(drawRows)
 
-const URL_LISTS = ['orcaSource', 'orcaType', 'botGroup', 'modCategory', 'modWhere']
+const URL_LISTS = ['orcaSource', 'orcaType', 'guideForm', 'botGroup', 'modCategory', 'modWhere']
 
 const syncUrl = () => {
   const params = new URLSearchParams()
@@ -2065,6 +2078,7 @@ const readUrl = () => {
 
   state.orcaSource = listOf('orcaSource', id => ORCA_SOURCES.some(source => source.id === id))
   state.orcaType = listOf('orcaType', id => ORCA_TYPES.some(type => type.id === id))
+  state.guideForm = listOf('guideForm', id => GUIDE_FORMS.some(form => form.id === id))
   state.botGroup = listOf('botGroup', group => agents.some(agent => agent.bot?.group === group))
   state.modCategory = listOf('modCategory', id => MOD_CATEGORIES.some(category => category.id === id))
   state.modWhere = listOf('modWhere', where => agents.some(agent => agent.gallery?.where === where))
