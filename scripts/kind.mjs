@@ -1,5 +1,5 @@
 // Lists, courses and prompt collections carry agent topics without being something to run or build with.
-const NOT_SOFTWARE = /\b(awesome|curated|list of|collection of|tutorials?|courses?|curriculum|lessons|workshops?|for beginners|from scratch|cookbook|recipes|handbook|guides?|books?|roadmap|survey|research papers|papers (on|related|about)|paper list|resources|best practices?|interview questions|dataset|leaderboard|prompts?|jailbreak|boilerplate|starter kit|samples|examples)\b|教程|面试|指南|笔记/i
+const NOT_SOFTWARE = /\b(awesome|curated|list of|collection of|tutorials?|courses?|curriculum|lessons|workshops?|for beginners|from scratch|cookbook|recipes|handbook|guides?|books?|roadmap|survey|research papers|papers (on|related|about)|paper list|resources|best practices?|interview questions|dataset|leaderboard|prompts?|jailbreak|boilerplate|starter kit|samples|examples)\b|教程|面试|指南|笔记|破甲|越狱/i
 // The topic alone is no proof, so the name or description has to speak of agents or of the models and apps they run on.
 const ABOUT_AGENTS = /\b(agents?|agentic|multi-?agent|assistants?|autonomous|bots?|copilot|harness|claw|companions?)\b/i
 const ABOUT_MODELS = /\b(llms?|large language models?|gen(erative )?ai|mcp|model context protocol|claude code|codex|gemini cli|opencode|openclaw|hermes)\b/i
