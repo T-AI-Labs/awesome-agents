@@ -8,14 +8,9 @@ on:
       - data/history.json
   schedule:
     - cron: "41 2 * * *"
-    # Hourly runs and pushes take the entries from the published site and add the ones that are new in data/. Hourly runs also refresh data/live.json. Start the workflow by hand to collect everything at once.
-    # GitHub starts each of these lines only about every five hours, so six of them keep the numbers fresh. One line with six times counts as one.
-    - cron: "7 * * * *"
-    - cron: "17 * * * *"
-    - cron: "27 * * * *"
-    - cron: "37 * * * *"
-    - cron: "47 * * * *"
-    - cron: "57 * * * *"
+    # These runs and pushes take the entries from the published site and add the ones that are new in data/. These runs also refresh data/live.json. Start the workflow by hand to collect everything at once.
+    # GitHub often starts scheduled runs hours late.
+    - cron: "41 8,14,20 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -74,7 +69,7 @@ jobs:
 
   build:
     needs: companies
-    # Also when the companies job was skipped, hourly and on a push, or failed: then the companies published last stay.
+    # Also when the companies job was skipped, on a refresh and on a push, or failed: then the companies published last stay.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Writes back data/history.json, which holds the star snapshots growth is measured from, and the companies found.
@@ -175,7 +170,7 @@ jobs:
 
   publish:
     needs: build
-    # The companies job is skipped every hour and on a push, and a skipped job skips the jobs after it unless they say otherwise.
+    # The companies job is skipped on a refresh and on a push, and a skipped job skips the jobs after it unless they say otherwise.
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:

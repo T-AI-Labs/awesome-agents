@@ -230,8 +230,6 @@ main { max-width: 1720px; margin: 0 auto; padding: 0 24px; }
 
 .eyebrow { flex: none; margin: 0; display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; white-space: nowrap; cursor: default; color: var(--muted); font-variant-numeric: tabular-nums; }
 .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-.eyebrow .dot.is-live { background: var(--up); animation: pulse 2s ease-out infinite; }
-.live-word { color: var(--up); font-weight: 650; }
 @keyframes pulse {
   from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--up) 50%, transparent); }
   to { box-shadow: 0 0 0 9px color-mix(in srgb, var(--up) 0%, transparent); }
@@ -592,7 +590,7 @@ main { max-width: 1720px; margin: 0 auto; padding: 0 24px; }
 
 @media (prefers-reduced-motion: reduce) {
   .drawer, .scrim, .facets { transition: none; }
-  .flash, .delta, .eyebrow .dot.is-live, .live-badge::before, .sk { animation: none; }
+  .flash, .delta, .live-badge::before, .sk { animation: none; }
 }
 
 .d-head {

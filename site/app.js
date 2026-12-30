@@ -2113,7 +2113,6 @@ const readUrl = () => {
 }
 
 const LIVE_EVERY = 5 * 60_000
-const LIVE_FRESH = 3 * 3_600_000
 const live = { at: null, checked: Date.now() }
 const flashes = new Map()
 const askedGitHub = new Map()
@@ -2212,13 +2211,11 @@ const refreshViews = names => {
 }
 
 const renderLive = () => {
-  const fresh = live.at && Date.now() - Date.parse(live.at) < LIVE_FRESH
+  const updated = `Updated ${agoOf(live.at ?? data.generatedAt)}`
   const tally = `${kinds.map(kind => `${whole.format(agents.filter(agent => agent.kind === kind.id).length)} ${inText(kind.label)}`).join(', ')} from ${whole.format(Object.keys(repos).length)} repositories`
 
-  $('eyebrow').title = fresh ? `Stars from ${agoOf(live.at)}. ${tally}` : `Updated ${longDate(data.generatedAt)}. ${tally}`
-  $('eyebrow').replaceChildren(
-    el('span', { class: fresh ? 'dot is-live' : 'dot', 'aria-hidden': 'true' }),
-    ...(fresh ? [el('strong', { class: 'live-word' }, 'Live'), el('span', { class: 'ago' }, ` · ${agoOf(live.at)}`)] : [el('span', { class: 'ago' }, longDate(data.generatedAt))]))
+  $('eyebrow').title = `${updated}. ${tally}`
+  $('eyebrow').replaceChildren(el('span', { class: 'dot', 'aria-hidden': 'true' }), updated)
 }
 
 const pollLive = async () => {
