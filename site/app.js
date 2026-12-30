@@ -353,26 +353,32 @@ const rangeLabel = (key, [from, to]) => {
   return from === 0 ? `Updated within ${names[to]}` : to === last ? `Updated over ${names[from]} ago` : `Updated ${names[from]}–${names[to]} ago`
 }
 
-const matches = (agent, filter, skip = []) => {
-  const skips = [].concat(skip)
-
-  if (!skips.includes('kind') && filter.kind !== 'all' && !kindsIn(filter.kind).includes(agent.kind)) return false
-  if (!skips.includes('kinds') && filter.kinds.length > 0 && !filter.kinds.includes(mainKindOf(agent.kind).id)) return false
-  if (!skips.includes('orcaSource') && filter.orcaSource.length > 0 && !(agent.orca && filter.orcaSource.includes(agent.orca.official ? 'official' : 'community'))) return false
-  if (!skips.includes('orcaType') && filter.orcaType.length > 0 && !anyOf(filter.orcaType, agent.orca?.types)) return false
-  if (!skips.includes('guideForm') && filter.guideForm.length > 0 && !anyOf(filter.guideForm, agent.guide?.form)) return false
-  if (!skips.includes('botGroup') && filter.botGroup.length > 0 && !anyOf(filter.botGroup, agent.bot?.group)) return false
-  if (!skips.includes('modCategory') && filter.modCategory.length > 0 && !anyOf(filter.modCategory, agent.gallery?.category)) return false
-  if (!skips.includes('modWhere') && filter.modWhere.length > 0 && !anyOf(filter.modWhere, agent.gallery?.where)) return false
-  if (!skips.includes('host') && !anyOf(filter.host, platformsOf(agent))) return false
-  if (!skips.includes('category') && !anyOf(filter.category, agent.category)) return false
-  if (!skips.includes('license') && !anyOf(filter.license, agent.licenses)) return false
-  if (!skips.includes('lang') && !anyOf(filter.lang, agent.lang || null)) return false
-  if (!skips.includes('privacy') && filter.privacy.length > 0 && !PRIVACY.some(fact => filter.privacy.includes(fact.id) && fact.test(agent))) return false
-  if (RANGE_KEYS.some(key => !skips.includes(key) && !inRange(key, agent, filter[key]))) return false
-
-  return filter.words.every(word => haystackOf(agent).includes(word))
+const FILTER_VALUES = {
+  kinds: agent => mainKindOf(agent.kind).id,
+  orcaSource: agent => (agent.orca ? (agent.orca.official ? 'official' : 'community') : null),
+  orcaType: agent => agent.orca?.types,
+  guideForm: agent => agent.guide?.form,
+  botGroup: agent => agent.bot?.group,
+  modCategory: agent => agent.gallery?.category,
+  modWhere: agent => agent.gallery?.where,
+  host: platformsOf,
+  category: agent => agent.category,
+  license: agent => agent.licenses,
+  lang: agent => agent.lang || null,
+  privacy: agent => PRIVACY.filter(fact => fact.test(agent)).map(fact => fact.id),
 }
+
+// Only the filters in use, because the others let every entry through.
+const testsOf = filter => {
+  const picked = kindsIn(filter.kind)
+
+  return [
+    ...(filter.kind === 'all' ? [] : [{ key: 'kind', test: agent => picked.includes(agent.kind) }]),
+    ...Object.entries(FILTER_VALUES).filter(([key]) => filter[key].length > 0).map(([key, valuesOf]) => ({ key, test: agent => anyOf(filter[key], valuesOf(agent)) })),
+    ...RANGE_KEYS.filter(key => !isFullRange(key, filter[key])).map(key => ({ key, test: agent => inRange(key, agent, filter[key]) })),
+  ]
+}
+const hasWords = (agent, words) => words.every(word => haystackOf(agent).includes(word))
 
 const squash = text => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -409,17 +415,29 @@ const wordsOf = query => {
 
 const filterOf = () => ({ ...state, words: wordsOf(state.query) })
 
-const countBy = (skip, key) => {
+// Another type drops the filters that only this one has, so its number leaves them out too.
+const skipsOf = key => (key === 'kinds' ? ['kind', 'kinds', ...(state.kind === 'all' ? [] : ['privacy', ...KIND_FILTERS[state.kind] ?? []])] : [key])
+const countedOf = key => (key === 'kinds' ? agent => agent.kind : key in RANGES ? agent => bucketOf(key, agent) : FILTER_VALUES[key])
+
+// Each filter counts the entries that no other filter hides, so one pass that notes what hides an entry serves them all.
+const countFilters = keys => {
   const filter = filterOf()
-  const counts = new Map()
+  const tests = testsOf(filter)
+  const groups = keys.map(key => ({ key, skips: skipsOf(key), valuesOf: countedOf(key), counts: new Map() }))
 
   for (const agent of agents) {
-    if (!matches(agent, filter, skip)) continue
-    for (const value of [].concat(key(agent) ?? [])) counts.set(value, (counts.get(value) ?? 0) + 1)
-    counts.set('*', (counts.get('*') ?? 0) + 1)
+    const hiding = tests.filter(({ test }) => !test(agent))
+    const counting = hiding.length === 0 ? groups : groups.filter(({ skips }) => hiding.every(({ key }) => skips.includes(key)))
+
+    if (counting.length === 0 || !hasWords(agent, filter.words)) continue
+
+    for (const { valuesOf, counts } of counting) {
+      for (const value of [].concat(valuesOf(agent) ?? [])) counts.set(value, (counts.get(value) ?? 0) + 1)
+      counts.set('*', (counts.get('*') ?? 0) + 1)
+    }
   }
 
-  return counts
+  return Object.fromEntries(groups.map(({ key, counts }) => [key, counts]))
 }
 
 const sparkline = (values, { width = 76, height = 24, title } = {}) => {
@@ -875,10 +893,9 @@ const facetSection = (id, title, items, { radio = false, keepEmpty = false, hint
     ])
 }
 
-const rangeSection = (key, title) => {
+const rangeSection = (key, title, buckets) => {
   const { steps, names, ticks = names } = RANGES[key]
   const last = steps.length - 1
-  const buckets = countBy(key, agent => bucketOf(key, agent))
   const countOf = range => (isFullRange(key, range) ? buckets.get('*') ?? 0 : steps.slice(range[0], range[1]).reduce((sum, step, index) => sum + (buckets.get(range[0] + index) ?? 0), 0))
   const shut = shutFacets.has(key) && isFullRange(key, state[key])
   const readout = el('span', { class: 'range-label' })
@@ -939,11 +956,7 @@ const PICKED_KINDS = [...TAB_KINDS, 'project']
 const PLUGIN_APPS = [['plugins', 'All apps'], ['plugin', 'Claude Code'], ['mod', 'Claude Code mods'], ['orca', 'Orca'], ['adapter', 'Paperclip']]
 const pickedKinds = () => (state.kind === 'all' ? state.kinds : [mainKindOf(state.kind).id])
 
-// Another type drops the filters that only this one has, so its number leaves them out too.
-const countKinds = () => countBy(['kind', 'kinds', ...(state.kind === 'all' ? [] : ['privacy', ...KIND_FILTERS[state.kind] ?? []])], agent => agent.kind)
-
-const typeFacet = () => {
-  const kindCounts = countKinds()
+const typeFacet = kindCounts => {
   const countOf = id => sum(kindsIn(id).map(kind => kindCounts.get(kind) ?? 0))
   const picked = pickedKinds()
   const types = PICKED_KINDS.map(id => ({
@@ -958,36 +971,26 @@ const typeFacet = () => {
   })
 }
 
-const kindFacets = () => {
+const kindFacets = counts => {
   if (state.kind === 'orca') {
-    const sourceCounts = countBy('orcaSource', agent => (agent.orca ? (agent.orca.official ? 'official' : 'community') : null))
-    const typeCounts = countBy('orcaType', agent => agent.orca?.types)
-
     return [
-      facetSection('orcaSource', 'Source', ORCA_SOURCES.map(source => ({ label: source.label, checked: state.orcaSource.includes(source.id), count: sourceCounts.get(source.id), onclick: () => toggle('orcaSource', source.id) }))),
-      facetSection('orcaType', 'Plugin type', ORCA_TYPES.map(type => ({ label: type.label, checked: state.orcaType.includes(type.id), count: typeCounts.get(type.id), onclick: () => toggle('orcaType', type.id) })).sort(byCount)),
+      facetSection('orcaSource', 'Source', ORCA_SOURCES.map(source => ({ label: source.label, checked: state.orcaSource.includes(source.id), count: counts.orcaSource.get(source.id), onclick: () => toggle('orcaSource', source.id) }))),
+      facetSection('orcaType', 'Plugin type', ORCA_TYPES.map(type => ({ label: type.label, checked: state.orcaType.includes(type.id), count: counts.orcaType.get(type.id), onclick: () => toggle('orcaType', type.id) })).sort(byCount)),
     ]
   }
 
   if (state.kind === 'guide') {
-    const formCounts = countBy('guideForm', agent => agent.guide?.form ?? null)
-
-    return [facetSection('guideForm', 'Format', GUIDE_FORMS.map(form => ({ label: form.label, checked: state.guideForm.includes(form.id), count: formCounts.get(form.id), onclick: () => toggle('guideForm', form.id) })).sort(byCount))]
+    return [facetSection('guideForm', 'Format', GUIDE_FORMS.map(form => ({ label: form.label, checked: state.guideForm.includes(form.id), count: counts.guideForm.get(form.id), onclick: () => toggle('guideForm', form.id) })).sort(byCount))]
   }
 
   if (state.kind === 'bot') {
-    const groupCounts = countBy('botGroup', agent => agent.bot?.group ?? null)
-
-    return [facetSection('botGroup', 'Bot category', [...groupCounts.keys()].filter(key => key !== '*').map(group => ({ label: group, checked: state.botGroup.includes(group), count: groupCounts.get(group), onclick: () => toggle('botGroup', group) })).sort(byCount))]
+    return [facetSection('botGroup', 'Bot category', [...counts.botGroup.keys()].filter(key => key !== '*').map(group => ({ label: group, checked: state.botGroup.includes(group), count: counts.botGroup.get(group), onclick: () => toggle('botGroup', group) })).sort(byCount))]
   }
 
   if (state.kind === 'mod') {
-    const categoryCounts = countBy('modCategory', agent => agent.gallery?.category ?? null)
-    const whereCounts = countBy('modWhere', agent => agent.gallery?.where ?? null)
-
     return [
-      facetSection('modCategory', 'Mod category', MOD_CATEGORIES.map(category => ({ label: category.label, checked: state.modCategory.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('modCategory', category.id) }))),
-      facetSection('modWhere', 'Where it shows', [...whereCounts.keys()].filter(key => key !== '*').map(where => ({ label: where, checked: state.modWhere.includes(where), count: whereCounts.get(where), onclick: () => toggle('modWhere', where) })).sort(byCount), { limit: 5 }),
+      facetSection('modCategory', 'Mod category', MOD_CATEGORIES.map(category => ({ label: category.label, checked: state.modCategory.includes(category.id), count: counts.modCategory.get(category.id), onclick: () => toggle('modCategory', category.id) }))),
+      facetSection('modWhere', 'Where it shows', [...counts.modWhere.keys()].filter(key => key !== '*').map(where => ({ label: where, checked: state.modWhere.includes(where), count: counts.modWhere.get(where), onclick: () => toggle('modWhere', where) })).sort(byCount), { limit: 5 }),
     ]
   }
 
@@ -995,41 +998,37 @@ const kindFacets = () => {
 }
 
 const drawFacets = () => {
-  const hostCounts = countBy('host', platformsOf)
-  const categoryCounts = countBy('category', agent => agent.category)
-  const licenseCounts = countBy('license', agent => agent.licenses)
-  const langCounts = countBy('lang', agent => agent.lang || null)
-  const privacyCounts = countBy('privacy', agent => PRIVACY.filter(fact => fact.test(agent)).map(fact => fact.id))
-  const languages = [...langCounts.keys()].filter(lang => lang !== '*').sort((a, b) => langCounts.get(b) - langCounts.get(a) || a.localeCompare(b))
+  const counts = countFilters([...new Set(['kinds', ...KIND_FILTERS[state.kind] ?? [], 'host', 'category', 'license', 'lang', 'privacy', ...RANGE_KEYS])])
+  const languages = [...counts.lang.keys()].filter(lang => lang !== '*').sort((a, b) => counts.lang.get(b) - counts.lang.get(a) || a.localeCompare(b))
   const dot = color => el('span', { class: 'facet-dot', style: `background: ${color}`, 'aria-hidden': 'true' })
   const ownCategories = ['orca', 'bot', 'mod'].includes(state.kind)
   // Skills, MCP servers and most other types share one set of platforms, so ticking one would change nothing.
-  const hostNarrows = state.host.length > 0 || [...hostCounts].some(([id, count]) => id !== '*' && count < hostCounts.get('*'))
+  const hostNarrows = state.host.length > 0 || [...counts.host].some(([id, count]) => id !== '*' && count < counts.host.get('*'))
 
   $('facet-list').replaceChildren(...[
-    typeFacet(),
-    ...kindFacets(),
+    typeFacet(counts.kinds),
+    ...kindFacets(counts),
     ownCategories ? null : facetSection('category', 'Category', categories.map(category => ({
-      label: category.label, checked: state.category.includes(category.id), count: categoryCounts.get(category.id), onclick: () => toggle('category', category.id),
+      label: category.label, checked: state.category.includes(category.id), count: counts.category.get(category.id), onclick: () => toggle('category', category.id),
     })).sort(byCount)),
-    rangeSection('stars', 'Stars'),
-    rangeSection('gained', 'New stars this week'),
-    rangeSection('gainedMonth', 'New stars this month'),
+    rangeSection('stars', 'Stars', counts.stars),
+    rangeSection('gained', 'New stars this week', counts.gained),
+    rangeSection('gainedMonth', 'New stars this month', counts.gainedMonth),
     !hostNarrows ? null : facetSection('host', 'Platform', [
       ...HOSTS.map(host => ({
-        label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: hostCounts.get(host.id), onclick: () => toggle('host', host.id),
+        label: host.label, mark: dot(`var(--h-${host.id})`), checked: state.host.includes(host.id), count: counts.host.get(host.id), onclick: () => toggle('host', host.id),
       })).sort(byCount),
-      { label: STANDALONE.label, title: 'Runs on its own, outside these agents', mark: dot('var(--muted)'), checked: state.host.includes(STANDALONE.id), count: hostCounts.get(STANDALONE.id), onclick: () => toggle('host', STANDALONE.id) },
+      { label: STANDALONE.label, title: 'Runs on its own, outside these agents', mark: dot('var(--muted)'), checked: state.host.includes(STANDALONE.id), count: counts.host.get(STANDALONE.id), onclick: () => toggle('host', STANDALONE.id) },
     ]),
-    rangeSection('updated', 'Updated'),
+    rangeSection('updated', 'Updated', counts.updated),
     facetSection('license', 'License', LICENSES.map(license => ({
-      label: license.label, nested: Boolean(license.family), checked: state.license.includes(license.id), count: licenseCounts.get(license.id), onclick: () => toggle('license', license.id),
+      label: license.label, nested: Boolean(license.family), checked: state.license.includes(license.id), count: counts.license.get(license.id), onclick: () => toggle('license', license.id),
     })), { limit: LICENSES.length }),
     facetSection('lang', 'Language', languages.map(lang => ({
-      label: lang, mark: dot(LANGUAGES[lang] ?? 'var(--muted)'), checked: state.lang.includes(lang), count: langCounts.get(lang), onclick: () => toggle('lang', lang),
+      label: lang, mark: dot(LANGUAGES[lang] ?? 'var(--muted)'), checked: state.lang.includes(lang), count: counts.lang.get(lang), onclick: () => toggle('lang', lang),
     }))),
     facetSection('privacy', 'Privacy', privacyOf(state.kind).map(fact => ({
-      label: fact.label, checked: state.privacy.includes(fact.id), count: privacyCounts.get(fact.id), onclick: () => toggle('privacy', fact.id),
+      label: fact.label, checked: state.privacy.includes(fact.id), count: counts.privacy.get(fact.id), onclick: () => toggle('privacy', fact.id),
     })), { hint: PRIVACY_HINTS[state.kind] }),
   ].filter(Boolean))
 }
@@ -1071,7 +1070,7 @@ const renderAppChips = countOf => {
 }
 
 const drawTabs = () => {
-  const kindCounts = countKinds()
+  const { kinds: kindCounts } = countFilters(['kinds'])
   const picked = pickedKinds()
   const countOf = id => kindsIn(id).reduce((sum, kind) => sum + (kindCounts.get(kind) ?? 0), 0)
 
@@ -1682,8 +1681,9 @@ const pageTitle = () => (state.kind === 'all'
 
 const renderResults = () => {
   const filter = filterOf()
+  const tests = testsOf(filter)
 
-  list = setRounds(agents.filter(agent => matches(agent, filter))).sort(sorter())
+  list = setRounds(agents.filter(agent => tests.every(({ test }) => test(agent)) && hasWords(agent, filter.words))).sort(sorter())
   matched = list.length
 
   const compare = sorter()
