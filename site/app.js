@@ -1926,15 +1926,11 @@ const relatedButton = agent => el('button', { type: 'button', onclick: () => ope
   el('span', {}, el('b', {}, agent.name), el('span', {}, agent.title || agent.description)),
   el('em', {}, agent.stars >= 0 ? `★ ${compact.format(agent.stars)}` : agent.dl >= 0 ? `${compact.format(agent.dl)}/mo` : ''))
 
-const zipOf = repo => `https://github.com/${repo}/archive/HEAD.zip`
-const linkTo = ([label, href]) => (href.endsWith('/archive/HEAD.zip')
-  ? el('a', { href, title: 'The whole repository as a ZIP file from GitHub' }, label, el('span', { 'aria-hidden': 'true' }, '↓'))
-  : el('a', { href, rel: 'noopener', target: '_blank' }, label, el('span', { 'aria-hidden': 'true' }, '↗')))
+const linkTo = ([label, href]) => el('a', { href, rel: 'noopener', target: '_blank' }, label, el('span', { 'aria-hidden': 'true' }, '↗'))
 
 const linksOf = agent => [
   agent.file ? ['Source file', agent.file] : null,
   agent.repo ? ['Repository', `https://github.com/${agent.repo}`] : null,
-  agent.repo ? ['Download ZIP', zipOf(agent.repo)] : null,
   agent.kind === 'role' ? ['Company', agent.from.url] : null,
   agent.orca ? ['orca.dev', agent.orca.page] : null,
   agent.packages?.npm ? ['npm', `https://www.npmjs.com/package/${agent.packages.npm}`] : null,

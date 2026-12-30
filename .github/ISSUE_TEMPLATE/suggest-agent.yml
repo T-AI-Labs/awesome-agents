@@ -1,6 +1,5 @@
 name: Suggest an agent
-description: A skill, MCP server, subagent collection, Claude Code plugin or mod, runtime, framework, tool, AI builder, guide or Paperclip adapter that belongs on the list. Every suggestion that fits one of these types is added, whatever its number of stars.
-labels: [suggestion]
+description: A skill, MCP server, plugin, mod, subagent collection, agent, tool, builder, framework, guide or Paperclip adapter. Everything that fits one of these types is added, whatever its number of stars.
 body:
   - type: input
     id: repository
