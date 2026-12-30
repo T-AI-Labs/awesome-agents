@@ -216,11 +216,17 @@ code, kbd { font-family: var(--mono); }
 .icon-button:hover { color: var(--ink); border-color: var(--line-strong); }
 .icon-button.wide { padding: 0 10px; }
 .top .icon-button { min-width: 34px; height: 34px; }
-.site-menu { position: relative; flex: none; margin-left: -12px; }
-.site-menu summary { list-style: none; }
+.brand-box { position: relative; display: flex; flex: none; align-items: center; gap: 4px; }
+.site-menu summary { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--muted); list-style: none; cursor: pointer; }
 .site-menu summary::-webkit-details-marker { display: none; }
-.site-menu[open] summary { color: var(--ink); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.site-menu summary:hover, .site-menu[open] summary { background: var(--surface-2); color: var(--ink); }
+.site-menu[open] summary svg { transform: rotate(180deg); }
+.site-menu .sort-menu { left: 0; right: auto; }
 .site-menu .more-item { font-size: 13.5px; text-decoration: none; }
+.site-menu .site-item { align-items: center; justify-content: flex-start; gap: 10px; font-weight: 600; }
+.site-item small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.site-item[aria-current]::after { content: ""; width: 5px; height: 10px; margin: -4px 4px 0 auto; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.site-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 .site-menu .is-in-top { display: none; }
 
 main { max-width: 1720px; margin: 0 auto; padding: 0 24px; }
@@ -1055,11 +1061,10 @@ main { max-width: 1720px; margin: 0 auto; padding: 0 24px; }
   .top-nav, .top .eyebrow { display: none; }
   .top-inner { height: auto; flex-wrap: wrap; row-gap: 8px; padding-top: 9px; padding-bottom: 9px; }
   .top-links { margin-left: auto; }
-  .top .search { order: 1; flex-basis: calc(100% - 46px); max-width: none; }
+  .top .search { order: 1; flex-basis: 100%; max-width: none; }
   .top .search input { height: 38px; }
   .top .icon-button { min-width: 32px; height: 32px; }
-  .site-menu { order: 2; }
-  .site-menu .icon-button { min-width: 38px; height: 38px; }
+  .site-menu summary { width: 32px; height: 32px; }
   .view { margin-left: auto; }
   .bar { position: relative; }
   .columns-pick { position: static; }
