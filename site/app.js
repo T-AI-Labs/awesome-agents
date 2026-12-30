@@ -2500,6 +2500,13 @@ addEventListener('keydown', event => {
   }
 })
 
+new IntersectionObserver(entries => {
+  if (entries.some(entry => entry.isIntersecting) && shown < list.length && shown < PAGE * 6) {
+    shown += PAGE
+    renderRows()
+  }
+}, { rootMargin: '600px' }).observe($('more'))
+
 addEventListener('scroll', markStuck, { passive: true })
 
 setInterval(() => {
