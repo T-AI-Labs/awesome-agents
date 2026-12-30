@@ -10,7 +10,7 @@
     "fetch:new": "node scripts/fetch.mjs public/data/agents.json results/companies.json --new",
     "describe": "node scripts/describe.mjs",
     "assemble": "node scripts/assemble.mjs results/agents.json public",
-    "pages": "node scripts/pages.mjs public && node scripts/find.mjs public",
+    "pages": "node scripts/pages.mjs public && node scripts/find.mjs public && node scripts/split.mjs public",
     "live": "node scripts/live.mjs public",
     "readme": "node scripts/readme.mjs results/agents.json",
     "serve": "node scripts/serve.mjs public"
