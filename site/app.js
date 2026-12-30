@@ -2341,6 +2341,14 @@ $('columns-pick').addEventListener('keydown', event => {
   showColumns(false)
   $('columns').focus()
 })
+const siteMenu = $('site-menu')
+// Some menus keep their clicks to themselves, so this listens before they do.
+document.addEventListener('click', event => { if (!event.target.closest('#site-menu summary')) siteMenu.open = false }, true)
+siteMenu.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !siteMenu.open) return
+  siteMenu.open = false
+  siteMenu.querySelector('summary').focus()
+})
 dragToMove($('head'), 'x', placeColumn)
 new ResizeObserver(fitFrame).observe($('results'))
 
@@ -2499,6 +2507,13 @@ addEventListener('keydown', event => {
     $('search').select()
   }
 })
+
+new IntersectionObserver(entries => {
+  if (entries.some(entry => entry.isIntersecting) && shown < list.length && shown < PAGE * 6) {
+    shown += PAGE
+    renderRows()
+  }
+}, { rootMargin: '600px' }).observe($('more'))
 
 addEventListener('scroll', markStuck, { passive: true })
 
