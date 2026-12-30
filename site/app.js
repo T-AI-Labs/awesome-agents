@@ -122,10 +122,14 @@ const VIEWS = ['cards', 'list', 'compact']
 let view = 'list'
 
 const liveFile = () => fetch('data/live.json', { cache: 'no-cache' }).then(response => (response.ok ? response.json() : null)).catch(() => null)
-const [data, firstLive] = await Promise.all([fetch('data/agents.json').then(response => response.json()), liveFile()]).catch(error => {
+const textsFile = () => fetch('data/texts.json').then(response => (response.ok ? response.json() : null)).catch(() => null)
+const [data, firstLive] = await Promise.all([fetch('data/list.json').then(response => response.json()), liveFile()]).catch(error => {
   document.documentElement.classList.remove('is-loading')
   throw error
 })
+// The texts are twice the size of the list, so they only start once it is here.
+const firstTexts = textsFile()
+let hasTexts = false
 
 document.querySelector('.fallback')?.remove()
 
@@ -187,6 +191,13 @@ const orcaTypeOf = agent => ORCA_TYPES.find(type => type.id === agent.orca?.type
 const guideFormOf = agent => GUIDE_FORMS.find(form => form.id === agent.guide?.form)
 const modCategoryOf = agent => MOD_CATEGORIES.find(category => category.id === agent.gallery?.category)
 
+const haystackOf = agent => agent.haystack ??= [
+  agent.name, agent.title, agent.description, agent.from?.name, agent.repo, agent.registry, agent.packages?.npm, agent.packages?.pypi,
+  kindOf[agent.kind]?.one, categoryOf[agent.category]?.label, agent.lang, ...(agent.r?.topics ?? []),
+  agent.gallery?.tagline, modCategoryOf(agent)?.label, agent.bot?.group, guideFormOf(agent)?.label, guideFormOf(agent)?.one, ...(agent.orca?.types ?? []).map(id => ORCA_TYPES.find(type => type.id === id)?.label),
+  ...(agent.worksWith ?? []).map(host => HOSTS.find(one => one.id === host)?.label),
+].filter(Boolean).join(' ').toLowerCase()
+
 for (const agent of agents) {
   const repo = repos[agent.repo] ?? null
 
@@ -201,13 +212,6 @@ for (const agent of agents) {
   agent.licenseKind ??= licenseKindOf(agent.license)
   agent.licenses = licensesOf(agent)
   agent.createdAt = repo?.created ?? agent.published?.created ?? ''
-  agent.initials = initialsOf(agent.name)
-  agent.haystack = [
-    agent.name, agent.title, agent.description, agent.from?.name, agent.repo, agent.registry, agent.packages?.npm, agent.packages?.pypi,
-    kindOf[agent.kind]?.one, categoryOf[agent.category]?.label, agent.lang, ...(repo?.topics ?? []),
-    agent.gallery?.tagline, modCategoryOf(agent)?.label, agent.bot?.group, guideFormOf(agent)?.label, guideFormOf(agent)?.one, ...(agent.orca?.types ?? []).map(id => ORCA_TYPES.find(type => type.id === id)?.label),
-    ...(agent.worksWith ?? []).map(host => HOSTS.find(one => one.id === host)?.label),
-  ].filter(Boolean).join(' ').toLowerCase()
 
   const key = sourceOf(agent)
 
@@ -217,8 +221,10 @@ for (const agent of agents) {
 
 // One big project would otherwise fill the first pages, so Trending and Popular take the best-known agent of each project before the second.
 for (const group of groups.values()) {
+  const keys = new Map(group.map(agent => [agent, { generic: GENERIC.test(`${agent.name} ${agent.title ?? ''}`), hash: hashOf(agent.id) }]))
+
   group
-    .sort((a, b) => GENERIC.test(`${a.name} ${a.title ?? ''}`) - GENERIC.test(`${b.name} ${b.title ?? ''}`) || hashOf(a.id) - hashOf(b.id))
+    .sort((a, b) => keys.get(a).generic - keys.get(b).generic || keys.get(a).hash - keys.get(b).hash)
     .forEach((agent, index) => { agent.tier = index })
 }
 
@@ -365,7 +371,7 @@ const matches = (agent, filter, skip = []) => {
   if (!skips.includes('privacy') && filter.privacy.length > 0 && !PRIVACY.some(fact => filter.privacy.includes(fact.id) && fact.test(agent))) return false
   if (RANGE_KEYS.some(key => !skips.includes(key) && !inRange(key, agent, filter[key]))) return false
 
-  return filter.words.every(word => agent.haystack.includes(word))
+  return filter.words.every(word => haystackOf(agent).includes(word))
 }
 
 const squash = text => text.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -466,7 +472,7 @@ const ownerImage = (repo, own) => {
   })
 }
 
-const avatar = agent => el('span', { class: 'avatar', 'aria-hidden': 'true' }, agent.initials, ownerImage(agent.repo, agent.avatar))
+const avatar = agent => el('span', { class: 'avatar', 'aria-hidden': 'true' }, initialsOf(agent.name), ownerImage(agent.repo, agent.avatar))
 const hostChip = id => el('span', { class: 'host', style: `--h: var(--h-${id})` }, el('i'), HOSTS.find(host => host.id === id)?.label ?? id)
 const none = (title = 'No data') => el('span', { class: 'none', title }, '—')
 
@@ -1246,7 +1252,7 @@ const aboutOf = ({ lead, main }) => {
   // The templates live in the repository of Orca itself, whose description says nothing about them.
   if (lead.bot?.template) return null
 
-  const plugins = lead.kind === 'bot' ? [] : (byRepo.get(lead.repo) ?? []).filter(agent => isPluginKind(agent.kind) && !agent.description.startsWith('No description'))
+  const plugins = lead.kind === 'bot' ? [] : (byRepo.get(lead.repo) ?? []).filter(agent => isPluginKind(agent.kind) && agent.description && !agent.description.startsWith('No description'))
 
   return (plugins.length === 1 ? plugins[0].description : lead.r?.about ?? plugins[0]?.description) ?? null
 }
@@ -1264,7 +1270,7 @@ const repositoryOf = name => {
 
   const { r, stars, forks, issues, closedIssues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks } = lead
 
-  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, initials: initialsOf(title), description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, closedIssues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
+  return { id: `${REPO_ID}${name}`, kind: 'repo', repo: name, name: title, description: aboutOf({ lead }) ?? r?.about ?? memberNames(members), members, worksWith: hostsOf(members), checks: mergedChecks(members), r, stars, forks, issues, closedIssues, allIssues, lang, license, licenseKind, createdAt, updatedAt, activity, ranks }
 }
 
 const itemOf = id => byId.get(id) ?? (id?.startsWith(REPO_ID) ? repositoryOf(id.slice(REPO_ID.length)) : undefined)
@@ -1454,7 +1460,7 @@ const mediaOf = agent => {
   if (src) return el('div', { class: 'media' }, reusable('media', { src, onerror: event => event.target.closest('.media').remove() }), agent.gallery?.where ? el('span', { class: 'where' }, agent.gallery.where) : null)
 
   // Orca plugins sit in rows with covers, so one without a cover gets a plain one to keep the row even.
-  return agent.kind === 'orca' ? el('div', { class: 'media placeholder', 'aria-hidden': 'true' }, agent.orca.icon ? reusable('media', { src: agent.orca.icon }) : el('span', {}, agent.initials)) : null
+  return agent.kind === 'orca' ? el('div', { class: 'media placeholder', 'aria-hidden': 'true' }, agent.orca.icon ? reusable('media', { src: agent.orca.icon }) : el('span', {}, initialsOf(agent.name))) : null
 }
 
 const factsOf = agent => {
@@ -1534,7 +1540,7 @@ const memberTile = member => el('div', { class: 'mem', 'data-id': member.id },
   el('div', {},
     el('b', {}, openLink(member, member.name), member.bot?.group ? el('i', {}, member.bot.group) : null),
     el('span', {}, member.description, member.bot?.connectors?.length ? ` · needs ${member.bot.connectors.join(', ')}` : '')),
-  member.bot?.template ? null : installOf(member).length > 0 ? miniCopy(installOf(member).at(member.kind === 'bot' ? 0 : -1).command) : null)
+  member.bot?.template || !hasTexts ? null : installOf(member).length > 0 ? miniCopy(installOf(member).at(member.kind === 'bot' ? 0 : -1).command) : null)
 
 const bundleCard = item => {
   const { lead, main, members } = item
@@ -1674,7 +1680,7 @@ const pageTitle = () => (state.kind === 'all'
   ? 'Awesome Agents: Every AI Agent, Skill and Plugin, Ranked and Ready to Use'
   : kindTitle(kindOf[state.kind].label, agents.filter(agent => kindsIn(state.kind).includes(agent.kind)).length))
 
-const render = () => {
+const renderResults = () => {
   const filter = filterOf()
 
   list = setRounds(agents.filter(agent => matches(agent, filter))).sort(sorter())
@@ -1693,8 +1699,6 @@ const render = () => {
 
     list.sort((a, b) => ranked.get(a) - ranked.get(b))
   }
-  renderFacets()
-  renderTabs()
   renderActive()
   renderSort()
   renderRows()
@@ -1715,6 +1719,16 @@ const render = () => {
     state.sort !== DEFAULTS.sort ? el('span', { class: 'count-sort' }, ` · by ${inText(SORTS[state.sort].label)}`) : '')
   $('reset').hidden = !isFiltered()
   history.replaceState(history.state, '', syncUrl())
+}
+
+const renderFilters = () => {
+  renderFacets()
+  renderTabs()
+}
+
+const render = () => {
+  renderResults()
+  renderFilters()
 }
 
 const copyButton = text => el('button', {
@@ -1960,15 +1974,14 @@ const renderDrawer = agent => {
         el('span', { 'aria-hidden': 'true', style: 'font-size:20px;line-height:1' }, '×'))),
     el('div', { class: 'd-body' },
       el('div', {},
-        el('p', { class: 'd-desc' }, agent.description),
+        el('p', { class: 'd-desc' }, agent.description ?? (hasTexts ? null : 'Loading the description…')),
         el('div', { class: 'd-tags' },
           agent.members ? null : el('span', { class: 'host', style: 'border-style:dashed', title: 'Category' }, categoryOf[agent.category]?.label ?? agent.category),
           (agent.worksWith ?? []).map(hostChip),
           agent.members ? flagsOf(agent) : null)),
       gallerySection(agent),
       orcaSection(agent),
-      checksSection(agent),
-      agent.members ? useRepository(agent) : useSection(agent),
+      hasTexts ? [checksSection(agent), agent.members ? useRepository(agent) : useSection(agent)] : null,
       ranked.length > 0 ? el('section', { class: 'd-section' }, el('h3', {}, 'Top 100 on GitHub'),
         el('div', { class: 'ranks' }, ranked.map(([id, rank]) => el('span', { class: 'rank-badge' }, el('b', {}, `#${rank}`), `in ${rankings.find(ranking => ranking.id === id)?.label ?? id}`)))) : null,
       el('section', { class: 'd-section' }, el('h3', { class: 'd-numbers' }, 'Numbers', agent.r ? liveBadge(agent) : null),
@@ -2193,22 +2206,44 @@ const showFlashes = () => {
   flashes.clear()
 }
 
+const redrawDrawer = agent => {
+  const drawer = $('drawer')
+
+  if (drawer.hidden) return
+
+  const top = drawer.scrollTop
+
+  keepFocus(() => drawer.replaceChildren(...renderDrawer(agent)))
+  drawer.scrollTop = top
+}
+
 const refreshViews = names => {
   if (names.length === 0) return
 
   renderRows()
 
   const agent = itemOf(state.open)
-  const drawer = $('drawer')
 
-  if (agent && !drawer.hidden && names.includes(agent.repo)) {
-    const top = drawer.scrollTop
-
-    keepFocus(() => drawer.replaceChildren(...renderDrawer(agent)))
-    drawer.scrollTop = top
-  }
-
+  if (agent && names.includes(agent.repo)) redrawDrawer(agent)
   showFlashes()
+}
+
+const addTexts = texts => {
+  if (!texts) return
+
+  for (const agent of agents) {
+    Object.assign(agent, texts.agents[agent.id])
+    agent.haystack = undefined
+  }
+  for (const [name, repo] of Object.entries(repos)) Object.assign(repo, texts.repos[name])
+  hasTexts = true
+
+  if (state.query) render()
+  else renderRows()
+
+  const open = itemOf(state.open)
+
+  if (open) redrawDrawer(open)
 }
 
 const renderLive = () => {
@@ -2225,6 +2260,7 @@ const pollLive = async () => {
   live.checked = Date.now()
   refreshViews(applyLive(await liveFile()))
   renderLive()
+  if (!hasTexts) addTexts(await textsFile())
 }
 
 function liveBadge(agent) {
@@ -2485,5 +2521,9 @@ document.addEventListener('visibilitychange', () => {
 })
 
 readUrl()
-render()
+renderResults()
 if (state.open) showDrawer()
+// Counting for the filters takes longer than the rows, so the rows are painted first.
+if (!document.hidden) await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))
+renderFilters()
+addTexts(await firstTexts)
