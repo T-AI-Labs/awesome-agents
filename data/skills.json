@@ -4,5 +4,5 @@
   "pluginKeywords": ["claude"],
   "minStars": 1000,
   "perRepo": 30,
-  "extra": ["akii-technologies-ltd/akii-seo-ai-search-optimizer", "radres/call-me", "healthvietnam/healthvietnam.com", "hindsightai/hindsight", "leadsets/leadsets-skills", "AL-Global-Org/martllm", "firstsalesio/firstsales-skills", "60db-ai/60db.ai-skills", "shifteddevlabs/overdrive-lab-agents", "remtion/payout-skip-index"]
+  "extra": ["akii-technologies-ltd/akii-seo-ai-search-optimizer", "radres/call-me", "healthvietnam/healthvietnam.com", "hindsightai/hindsight", "leadsets/leadsets-skills", "AL-Global-Org/martllm", "firstsalesio/firstsales-skills", "60db-ai/60db.ai-skills", "shifteddevlabs/overdrive-lab-agents", "remtion/payout-skip-index", "whereisdw/claude-code-breaking-changes"]
 }
