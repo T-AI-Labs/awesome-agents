@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { GUIDE_FORMS, HOSTS, LICENSES, MOD_CATEGORIES, ORCA_SOURCES, ORCA_TYPES, STANDALONE, licenseKindOf, licensesOf } from '../site/filters.js'
@@ -181,7 +181,9 @@ const filterScript = kind => `{
 mkdirSync(join(site, 'filters'), { recursive: true })
 for (const kind of kinds) writeFileSync(join(site, 'filters', `${kind.id}.js`), filterScript(kind))
 
-const page = ({ path, kind, title, description, body, data }) => {
+const SHARE_IMAGE = { file: 'og.png', alt: 'The Awesome Agents site: type tabs and a ranked table of AI agents, skills and MCP servers with stars, trending and activity' }
+
+const page = ({ path, kind, title, description, body, data, image = SHARE_IMAGE, dataFrom = generatedAt }) => {
   const root = rootOf(path)
 
   return `<!doctype html>
@@ -197,10 +199,10 @@ const page = ({ path, kind, title, description, body, data }) => {
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:url" content="${SITE}${path}">
-  <meta property="og:image" content="${SITE}og.png">
+  <meta property="og:image" content="${SITE}${image.file}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Awesome Agents site: type tabs and a ranked table of AI agents, skills and MCP servers with stars, trending and activity">
+  <meta property="og:image:alt" content="${escape(image.alt)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="color-scheme" content="dark light">
   <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
@@ -217,20 +219,21 @@ const page = ({ path, kind, title, description, body, data }) => {
       <nav class="top-nav" aria-label="Sections"><a href="${root}#how">How it works</a><a href="https://github.com/T-AI-Labs/awesome-agents">GitHub</a></nav>
     </div>
   </header>
-  ${tabs(kind.id, root)}
+  ${tabs(kind?.id, root)}
   <script>{ const tab = document.querySelector('.tab.is-current'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 60 }</script>
-  <main class="shop page-shop">
+  ${kind ? `<main class="shop page-shop">
     <aside class="facets" id="facets" aria-labelledby="facets-title"><script src="${root}filters/${kind.id}.js"></script></aside>
     <div class="page" id="content">
-      <button class="button filters-open" id="facets-open" type="button" aria-controls="facets" aria-expanded="false">Filters</button>
+      <button class="button filters-open" id="facets-open" type="button" aria-controls="facets" aria-expanded="false">Filters</button>` : `<main class="page-shop">
+    <div class="page year" id="content">`}
 ${body}
     </div>
   </main>
   <footer class="bottom">
-    <p>An independent list, not affiliated with Anthropic, Paperclip, Orca or any project listed. Names, texts and images belong to their authors and stay under their licenses. Data from ${escape(longDate(generatedAt))}.</p>
-  </footer>
+    <p>An independent list, not affiliated with Anthropic, Paperclip, Orca or any project listed. Names, texts and images belong to their authors and stay under their licenses. Data from ${escape(longDate(dataFrom))}.</p>
+  </footer>${kind ? `
   <div class="scrim facets-scrim" id="facets-scrim" hidden></div>
-  <script src="${root}page.js" defer></script>
+  <script src="${root}page.js" defer></script>` : ''}
 </body>
 </html>
 `
@@ -378,6 +381,79 @@ const kindPage = kind => {
   for (let number = 1; number <= total; number++) listPage(kind, members, number, total)
 }
 
+const YEARS = 'data/years'
+const monthName = index => new Date(Date.UTC(2000, index)).toLocaleDateString('en', { month: 'long', timeZone: 'UTC' })
+const percent = (part, all) => `${Math.round(100 * part / all)}%`
+const bar = (value, most) => `<span class="year-bar" style="width:${(100 * value / most).toFixed(1)}%" aria-hidden="true"></span>`
+
+// The numbers of a review were taken once by scripts/year.mjs and stay, while its links lead to the entries of today.
+const yearPage = review => {
+  const { year, taken, least, levels, years, kinds: types, languages, leaders, top, months } = review
+  const path = `${year}/`
+  const root = rootOf(path)
+  const [, listed, fresh] = levels[0]
+  const kindOne = one => kindOf[one.kind]?.one ?? ''
+  const linkOf = one => (titleOf.has(one.id) ? `${root}${pathOfAgent(one.id)}` : `https://github.com/${one.repo}`)
+  const nameOf = one => { const [owner, name] = one.repo.split('/'); return `<span class="year-owner">${escape(owner)}/</span>${escape(name)}` }
+  const early = year - 7
+  const columns = [
+    [`≤ ${early}`, years.filter(([value]) => value <= early).reduce((sum, [, count]) => sum + count, 0)],
+    ...Array.from({ length: 7 }, (_, index) => early + 1 + index).map(value => [value, years.find(([one]) => one === value)?.[1] ?? 0]),
+  ]
+  const highest = Math.max(...columns.map(([, count]) => count))
+  const busiest = Math.max(...months.map(month => month.count))
+  const mostUsed = languages[0][1]
+  const leading = leaders.filter(one => one.created.startsWith(year)).length
+  const [, big, bigFresh] = levels[1]
+  const [, huge, hugeFresh] = levels[2]
+  const trail = [['Awesome Agents', ''], [`${year} in review`, path]]
+  const title = `AI agents on GitHub in ${year}: the year in numbers | Awesome Agents`
+  const description = `${whole.format(fresh)} of the ${whole.format(listed)} AI agent projects with ${whole.format(least)}+ stars on this list were created in ${year}. The biggest newcomers, month by month and by type.`
+  const body = `${crumbLinks(trail, root)}
+    <h1>${percent(fresh, listed)} of today's popular AI agent projects did not exist a year ago</h1>
+    <p class="page-lede">This list holds ${whole.format(listed)} projects with at least ${whole.format(least)} stars on GitHub: agents, skills, plugins, MCP servers and the tools around them. ${whole.format(fresh)} of them were created in ${year}.</p>
+    <dl class="year-facts">
+      <div><dt>new projects with ${whole.format(least)}+ stars</dt><dd>${whole.format(fresh)}</dd></div>
+      <div><dt>of them already above 10,000</dt><dd>${whole.format(bigFresh)}</dd></div>
+      <div><dt>of the ${huge} projects above 100,000 are new</dt><dd>${hugeFresh}</dd></div>
+      <div><dt>of the 10 most-starred are new</dt><dd>${leading}</dd></div>
+    </dl>
+
+    <h2>When today's projects were created</h2>
+    <ol class="year-columns" aria-label="Projects with ${whole.format(least)}+ stars by the year they were created">${columns.map(([label, count]) => `<li${label === year ? ' class="is-now"' : ''}><b>${whole.format(count)}</b><span class="year-column" style="height:${(100 * count / highest).toFixed(1)}%" aria-hidden="true"></span><small>${label}</small></li>`).join('')}</ol>
+
+    <h2>The ${top.length} biggest newcomers</h2>
+    <ol class="page-list ranked">${top.map(one => `<li>${ownerImage(one, 20)}<a href="${escape(linkOf(one))}">${nameOf(one)}</a> <small>${compact.format(one.stars)} stars · ${escape(kindOne(one))} · ${monthName(Number(one.created.slice(5, 7)) - 1)}</small><p>${escape(shorten(one.text, 150))}</p></li>`).join('')}</ol>
+
+    <h2>Month by month</h2>
+    <p class="page-sub">New projects that passed ${whole.format(least)} stars by the end of the year, and the biggest one of each month. Later months are lower because their projects had less time.</p>
+    <ol class="year-rows year-months">${months.map(({ count, first }, index) => `<li><span>${monthName(index)}</span><span class="year-track">${bar(count, busiest)}<b>${whole.format(count)}</b></span>${first ? `<span class="year-first">${ownerImage(first, 18)}<a href="${escape(linkOf(first))}">${nameOf(first)}</a> <small>${compact.format(first.stars)}</small></span>` : ''}</li>`).join('')}</ol>
+
+    <h2>${types.slice(0, 2).map(([kind]) => escape(kindOf[kind].label)).join(' and ')} are the youngest</h2>
+    <p class="page-sub">Share of each type that was created in ${year}.</p>
+    <ol class="year-rows year-shares">${types.map(([kind, all, count]) => `<li><a href="${root}${pathOfKind(kind)}">${escape(kindOf[kind].label)}</a><span class="year-track is-share">${bar(count, all)}</span><span class="year-value"><b>${percent(count, all)}</b> <small>${whole.format(count)} of ${whole.format(all)}</small></span></li>`).join('')}</ol>
+
+    <h2>What they are written in</h2>
+    <p class="page-sub">Main language of the projects created in ${year}, as GitHub names it.</p>
+    <ol class="year-rows year-languages">${languages.map(([language, count]) => `<li><span>${escape(language)}</span><span class="year-track">${bar(count, mostUsed)}<b>${whole.format(count)}</b></span></li>`).join('')}</ol>
+
+    <h2>How this was counted</h2>
+    <p class="year-note">Stars are from ${escape(longDate(taken))} and stay as they were that day. Counted are the projects on this list with at least ${whole.format(least)} stars, not all of GitHub. A project counts as new when its repository was created in ${year}, even if the code is older or moved there. One with entries of several types counts once. Stars show attention, not quality, and can be bought.</p>
+    <p class="page-links"><a href="https://github.com/T-AI-Labs/awesome-agents/blob/main/data/years/${year}.json">The numbers as JSON</a><a class="button primary" href="${root}">Search all ${whole.format(agents.length)} entries</a></p>`
+  const article = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: `AI agents on GitHub in ${year}: the year in numbers`,
+    description,
+    url: `${SITE}${path}`,
+    image: `${SITE}${year}.png`,
+    datePublished: taken,
+    author: { '@type': 'Organization', name: 'Awesome Agents', url: SITE },
+  }
+
+  write(path, page({ path, title, description, body, data: [article, crumbs(trail)], image: { file: `${year}.png`, alt: `${percent(fresh, listed)} of today's popular AI agent projects were created in ${year}` }, dataFrom: taken }), taken)
+}
+
 const browse = kinds.map(kind => `<a href="${kindPath(kind)}">${escape(kind.label)}</a>`).join('\n        ')
 
 writeFileSync(home, readFileSync(home, 'utf8')
@@ -389,6 +465,7 @@ writeFileSync(home, readFileSync(home, 'utf8')
 
 for (const agent of agents) entryPage(agent)
 for (const kind of kinds) kindPage(kind)
+for (const file of readdirSync(YEARS)) yearPage(JSON.parse(readFileSync(join(YEARS, file), 'utf8')))
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

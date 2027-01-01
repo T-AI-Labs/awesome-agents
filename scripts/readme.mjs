@@ -123,6 +123,8 @@ Try &nbsp;${searches}
 
 ${typeLinks}
 
+[**2026 in review**](${SITE}2026/): the year of AI agents on GitHub in numbers
+
 <sub><a href="#how-it-works">Updated every night</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a> &nbsp;·&nbsp; If this list saves you a search, <a href="${REPO}">⭐ star it</a> so others find it too.</sub>
 
 </div>
