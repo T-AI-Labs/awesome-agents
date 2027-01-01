@@ -121,6 +121,7 @@ ${files.map(file => `- [${file.kind}.json](${SITE}data/find/${file.kind}.json): 
 The same entries as web pages with 200 per page, sorted by stars. Use them when a file above is too large to read; the next page is at \`page/2/\`.
 
 ${files.map(file => `- [${file.label}](${SITE}${kindPath(file.kind)}): ${file.hint}`).join('\n')}
+- [2026 in review](${SITE}2026/): how many AI agent projects were created in 2026, the biggest ones, and the numbers by month, type and language
 `
 
 writeFileSync(join(site, 'llms.txt'), llms)

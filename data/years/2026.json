@@ -1,0 +1,550 @@
+{
+  "year": 2026,
+  "taken": "2026-12-31T11:16:56.959Z",
+  "least": 1000,
+  "levels": [
+    [
+      1000,
+      3617,
+      2029
+    ],
+    [
+      10000,
+      685,
+      282
+    ],
+    [
+      100000,
+      50,
+      20
+    ]
+  ],
+  "years": [
+    [
+      2008,
+      1
+    ],
+    [
+      2010,
+      1
+    ],
+    [
+      2011,
+      3
+    ],
+    [
+      2012,
+      4
+    ],
+    [
+      2013,
+      9
+    ],
+    [
+      2014,
+      3
+    ],
+    [
+      2015,
+      10
+    ],
+    [
+      2016,
+      11
+    ],
+    [
+      2017,
+      13
+    ],
+    [
+      2018,
+      15
+    ],
+    [
+      2019,
+      33
+    ],
+    [
+      2020,
+      43
+    ],
+    [
+      2021,
+      42
+    ],
+    [
+      2022,
+      61
+    ],
+    [
+      2023,
+      223
+    ],
+    [
+      2024,
+      287
+    ],
+    [
+      2025,
+      829
+    ],
+    [
+      2026,
+      2029
+    ]
+  ],
+  "kinds": [
+    [
+      "skill",
+      485,
+      416
+    ],
+    [
+      "plugin",
+      358,
+      294
+    ],
+    [
+      "tool",
+      1121,
+      723
+    ],
+    [
+      "runtime",
+      576,
+      295
+    ],
+    [
+      "mcp",
+      451,
+      158
+    ],
+    [
+      "guide",
+      279,
+      77
+    ],
+    [
+      "framework",
+      259,
+      43
+    ],
+    [
+      "builder",
+      47,
+      5
+    ]
+  ],
+  "languages": [
+    [
+      "Python",
+      644
+    ],
+    [
+      "TypeScript",
+      511
+    ],
+    [
+      "JavaScript",
+      246
+    ],
+    [
+      "Rust",
+      157
+    ],
+    [
+      "Go",
+      91
+    ],
+    [
+      "HTML",
+      76
+    ],
+    [
+      "Shell",
+      51
+    ],
+    [
+      "Swift",
+      32
+    ]
+  ],
+  "leaders": [
+    {
+      "repo": "morluto/rea",
+      "stars": 517834,
+      "created": "2026-04-14",
+      "kind": "mcp",
+      "id": "mcp.io-github-morluto-rea",
+      "text": "Reverse engineer anything from your terminal or agent with one CLI and MCP server."
+    },
+    {
+      "repo": "openclaw/openclaw",
+      "stars": 397184,
+      "created": "2025-11-24",
+      "kind": "runtime",
+      "id": "openclaw",
+      "text": "Personal AI assistant you run yourself, reachable from the chat apps you already use."
+    },
+    {
+      "repo": "mattpocock/skills",
+      "stars": 363022,
+      "created": "2026-02-03",
+      "kind": "plugin",
+      "id": "plugin.mattpocock-skills.mattpocock-skills",
+      "text": "Skills for Real Engineers. Straight from my .agents directory."
+    },
+    {
+      "repo": "obra/superpowers",
+      "stars": 346399,
+      "created": "2025-10-09",
+      "kind": "plugin",
+      "id": "plugin.obra-superpowers.superpowers",
+      "text": "An agentic skills framework & software development methodology that works."
+    },
+    {
+      "repo": "affaan-m/ECC",
+      "stars": 332441,
+      "created": "2026-01-18",
+      "kind": "plugin",
+      "id": "plugin.affaan-m-ecc.ecc",
+      "text": "The agent harness performance optimization system. Skills, instincts, memory, security, and research-first development for Claude Code, Codex, Opencode, Cursor and beyond."
+    },
+    {
+      "repo": "deepseek-ai/deepseek-harness",
+      "stars": 303215,
+      "created": "2026-08-13",
+      "kind": "runtime",
+      "id": "deepseek-harness",
+      "text": "DeepSeek's agent harness, in the terminal and the browser, where everything is a plugin."
+    },
+    {
+      "repo": "NousResearch/hermes-agent",
+      "stars": 278462,
+      "created": "2025-07-22",
+      "kind": "runtime",
+      "id": "hermes-agent",
+      "text": "Nous Research's self-improving personal agent with memory, skills and many messaging gateways."
+    },
+    {
+      "repo": "multica-ai/andrej-karpathy-skills",
+      "stars": 244228,
+      "created": "2026-01-27",
+      "kind": "plugin",
+      "id": "plugin.multica-ai-andrej-karpathy-skills.andrej-karpathy-skills",
+      "text": "A single CLAUDE.md file to improve Claude Code behavior, derived from Andrej Karpathy's observations on LLM coding pitfalls."
+    },
+    {
+      "repo": "anomalyco/opencode",
+      "stars": 238157,
+      "created": "2025-04-30",
+      "kind": "runtime",
+      "id": "opencode",
+      "text": "Open-source coding agent for the terminal that works with any model provider."
+    },
+    {
+      "repo": "stablyai/orca",
+      "stars": 227420,
+      "created": "2026-03-17",
+      "kind": "tool",
+      "id": "orca",
+      "text": "Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop, mobile or a remote machine."
+    }
+  ],
+  "top": [
+    {
+      "repo": "morluto/rea",
+      "stars": 517834,
+      "created": "2026-04-14",
+      "kind": "mcp",
+      "id": "mcp.io-github-morluto-rea",
+      "text": "Reverse engineer anything from your terminal or agent with one CLI and MCP server."
+    },
+    {
+      "repo": "mattpocock/skills",
+      "stars": 363022,
+      "created": "2026-02-03",
+      "kind": "plugin",
+      "id": "plugin.mattpocock-skills.mattpocock-skills",
+      "text": "Skills for Real Engineers. Straight from my .agents directory."
+    },
+    {
+      "repo": "affaan-m/ECC",
+      "stars": 332441,
+      "created": "2026-01-18",
+      "kind": "plugin",
+      "id": "plugin.affaan-m-ecc.ecc",
+      "text": "The agent harness performance optimization system. Skills, instincts, memory, security, and research-first development for Claude Code, Codex, Opencode, Cursor and beyond."
+    },
+    {
+      "repo": "deepseek-ai/deepseek-harness",
+      "stars": 303215,
+      "created": "2026-08-13",
+      "kind": "runtime",
+      "id": "deepseek-harness",
+      "text": "DeepSeek's agent harness, in the terminal and the browser, where everything is a plugin."
+    },
+    {
+      "repo": "multica-ai/andrej-karpathy-skills",
+      "stars": 244228,
+      "created": "2026-01-27",
+      "kind": "plugin",
+      "id": "plugin.multica-ai-andrej-karpathy-skills.andrej-karpathy-skills",
+      "text": "A single CLAUDE.md file to improve Claude Code behavior, derived from Andrej Karpathy's observations on LLM coding pitfalls."
+    },
+    {
+      "repo": "stablyai/orca",
+      "stars": 227420,
+      "created": "2026-03-17",
+      "kind": "tool",
+      "id": "orca",
+      "text": "Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop, mobile or a remote machine."
+    },
+    {
+      "repo": "DietrichGebert/ponytail",
+      "stars": 222958,
+      "created": "2026-06-12",
+      "kind": "plugin",
+      "id": "plugin.dietrichgebert-ponytail.ponytail",
+      "text": "Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote."
+    },
+    {
+      "repo": "Graphify-Labs/graphify",
+      "stars": 167356,
+      "created": "2026-04-03",
+      "kind": "tool",
+      "id": "gh.graphify-labs-graphify",
+      "text": "Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, every edge explained, no vector store."
+    },
+    {
+      "repo": "garrytan/gstack",
+      "stars": 146640,
+      "created": "2026-03-11",
+      "kind": "plugin",
+      "id": "plugin.garrytan-gstack.gstack",
+      "text": "Ship agent-written code you can trust: review, QA, a destructive-command guard and PRs that carry their own evidence, for Claude Code and other coding agents."
+    },
+    {
+      "repo": "Leonxlnx/taste-skill",
+      "stars": 135715,
+      "created": "2026-02-19",
+      "kind": "plugin",
+      "id": "plugin.leonxlnx-taste-skill.taste-skill",
+      "text": "Agent skills that give coding agents taste: art direction, reference images and a browser check instead of generic AI pages"
+    },
+    {
+      "repo": "Panniantong/Agent-Reach",
+      "stars": 131546,
+      "created": "2026-02-24",
+      "kind": "tool",
+      "id": "gh.panniantong-agent-reach",
+      "text": "Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees."
+    },
+    {
+      "repo": "JuliusBrussee/caveman",
+      "stars": 129681,
+      "created": "2026-04-04",
+      "kind": "plugin",
+      "id": "plugin.juliusbrussee-caveman.caveman",
+      "text": "why use many token when few token do trick. Skill + local proxy for coding agents: shorter answers, smaller tool output, every original recoverable."
+    },
+    {
+      "repo": "addyosmani/agent-skills",
+      "stars": 127646,
+      "created": "2026-02-15",
+      "kind": "skill",
+      "id": "skill.addyosmani-agent-skills.accessibility-engineering",
+      "text": "Production-grade engineering skills for AI coding agents."
+    },
+    {
+      "repo": "paperclipai/paperclip",
+      "stars": 125834,
+      "created": "2026-03-02",
+      "kind": "tool",
+      "id": "paperclip",
+      "text": "Runs a company of AI agents: gives Claude Code, Codex, OpenClaw and others roles, goals, budgets and tasks and shows their work in one place. Self-hosted."
+    },
+    {
+      "repo": "pingdotgg/t3code",
+      "stars": 118919,
+      "created": "2026-02-08",
+      "kind": "tool",
+      "id": "gh.pingdotgg-t3code",
+      "text": "The best way to control Claude Code, Codex and more from any computer or phone"
+    },
+    {
+      "repo": "heygen-com/hyperframes",
+      "stars": 117357,
+      "created": "2026-03-10",
+      "kind": "mcp",
+      "id": "mcp.com-heygen-hyperframes",
+      "text": "Create and edit any video just by asking"
+    },
+    {
+      "repo": "tt-a1i/archify",
+      "stars": 116122,
+      "created": "2026-04-15",
+      "kind": "plugin",
+      "id": "plugin.tt-a1i-archify.archify",
+      "text": "Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs. An Agent Skill for Claude Code, Codex, Cursor and more."
+    },
+    {
+      "repo": "nexu-io/open-design",
+      "stars": 114209,
+      "created": "2026-04-28",
+      "kind": "tool",
+      "id": "gh.nexu-io-open-design",
+      "text": "The 1st Collaborative AI Design Agent Workspace. Local-first and open source. Create motion, prototypes, websites, apps, dashboards, presentations, images, and videos with your team and AI agents. Share work, exchange feedback, and iterate together in one workspace."
+    },
+    {
+      "repo": "Ebony-Vinyl/dsh-our-free-model",
+      "stars": 103669,
+      "created": "2026-09-24",
+      "kind": "tool",
+      "id": "gh.ebony-vinyl-dsh-our-free-model",
+      "text": "Local gateway that gives your agents one OpenAI- and Anthropic-compatible API for free models, your provider accounts and your own API keys. It can reuse the logins of other AI clients. Runs as a desktop app, a standalone service or a DeepSeek Harness plugin."
+    },
+    {
+      "repo": "karpathy/autoresearch",
+      "stars": 103616,
+      "created": "2026-03-06",
+      "kind": "runtime",
+      "id": "gh.karpathy-autoresearch",
+      "text": "AI agents running research on single-GPU nanochat training automatically"
+    }
+  ],
+  "months": [
+    {
+      "count": 225,
+      "first": {
+        "repo": "affaan-m/ECC",
+        "stars": 332441,
+        "created": "2026-01-18",
+        "kind": "plugin",
+        "id": "plugin.affaan-m-ecc.ecc",
+        "text": "The agent harness performance optimization system. Skills, instincts, memory, security, and research-first development for Claude Code, Codex, Opencode, Cursor and beyond."
+      }
+    },
+    {
+      "count": 260,
+      "first": {
+        "repo": "mattpocock/skills",
+        "stars": 363022,
+        "created": "2026-02-03",
+        "kind": "plugin",
+        "id": "plugin.mattpocock-skills.mattpocock-skills",
+        "text": "Skills for Real Engineers. Straight from my .agents directory."
+      }
+    },
+    {
+      "count": 323,
+      "first": {
+        "repo": "stablyai/orca",
+        "stars": 227420,
+        "created": "2026-03-17",
+        "kind": "tool",
+        "id": "orca",
+        "text": "Runs a fleet of coding agents such as Claude Code and Codex on your own subscriptions, from desktop, mobile or a remote machine."
+      }
+    },
+    {
+      "count": 255,
+      "first": {
+        "repo": "morluto/rea",
+        "stars": 517834,
+        "created": "2026-04-14",
+        "kind": "mcp",
+        "id": "mcp.io-github-morluto-rea",
+        "text": "Reverse engineer anything from your terminal or agent with one CLI and MCP server."
+      }
+    },
+    {
+      "count": 155,
+      "first": {
+        "repo": "ayghri/i-have-adhd",
+        "stars": 68292,
+        "created": "2026-05-13",
+        "kind": "plugin",
+        "id": "plugin.ayghri-i-have-adhd.i-have-adhd",
+        "text": "A skill to stop your coding agent from burying the answer. ADHD-friendly output."
+      }
+    },
+    {
+      "count": 136,
+      "first": {
+        "repo": "DietrichGebert/ponytail",
+        "stars": 222958,
+        "created": "2026-06-12",
+        "kind": "plugin",
+        "id": "plugin.dietrichgebert-ponytail.ponytail",
+        "text": "Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote."
+      }
+    },
+    {
+      "count": 144,
+      "first": {
+        "repo": "hypit-ai/hypit",
+        "stars": 33911,
+        "created": "2026-07-29",
+        "kind": "runtime",
+        "id": "gh.hypit-ai-hypit",
+        "text": "Clone any viral video with AI agents. Not just a script, the whole workflow: swap the face, the words, the B-roll, ship 100 variants in one command, and get your 100M views."
+      }
+    },
+    {
+      "count": 127,
+      "first": {
+        "repo": "deepseek-ai/deepseek-harness",
+        "stars": 303215,
+        "created": "2026-08-13",
+        "kind": "runtime",
+        "id": "deepseek-harness",
+        "text": "DeepSeek's agent harness, in the terminal and the browser, where everything is a plugin."
+      }
+    },
+    {
+      "count": 115,
+      "first": {
+        "repo": "Ebony-Vinyl/dsh-our-free-model",
+        "stars": 103669,
+        "created": "2026-09-24",
+        "kind": "tool",
+        "id": "gh.ebony-vinyl-dsh-our-free-model",
+        "text": "Local gateway that gives your agents one OpenAI- and Anthropic-compatible API for free models, your provider accounts and your own API keys. It can reuse the logins of other AI clients. Runs as a desktop app, a standalone service or a DeepSeek Harness plugin."
+      }
+    },
+    {
+      "count": 143,
+      "first": {
+        "repo": "ccch1mneyyy/dsh-Go",
+        "stars": 86722,
+        "created": "2026-10-25",
+        "kind": "tool",
+        "id": "gh.ccch1mneyyy-dsh-go",
+        "text": "App for Android, iOS and HarmonyOS that runs agents such as DeepSeek Harness, Claude Code and Codex on your phone and controls the ones on your computer."
+      }
+    },
+    {
+      "count": 87,
+      "first": {
+        "repo": "janestreet/agent_skills",
+        "stars": 22952,
+        "created": "2026-11-03",
+        "kind": "skill",
+        "id": "skill.janestreet-agent-skills.socratic-tutor",
+        "text": "Agent skills"
+      }
+    },
+    {
+      "count": 59,
+      "first": {
+        "repo": "walidboulanouar/freefall",
+        "stars": 48029,
+        "created": "2026-12-15",
+        "kind": "runtime",
+        "id": "gh.walidboulanouar-freefall",
+        "text": "The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + screen agent for macOS that works with any model."
+      }
+    }
+  ]
+}
