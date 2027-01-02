@@ -93,6 +93,7 @@ Repositories with the most-starred skills. Install one with `npx skills add <rep
 One per repository. Add one with `claude mcp add <name> -- npx -y <package>`, or in any other MCP client.
 
 - <img src="https://github.com/morluto.png?size=40" width="20" height="20" alt=""> **[REA](https://github.com/morluto/rea)** ★ 520.1K · Reverse engineer anything from your terminal or agent with one CLI and MCP server.
+- [Artificial Persona Local](https://github.com/Artificial-Persona/artificial-persona-local) - MIT local-first MCP persona server sharing isolated `AGENTS.md`, `SKILL.md` skills, files, and private notes across Claude Code, Cursor, VS Code, and Codex.
 - <img src="https://github.com/n8n-io.png?size=40" width="20" height="20" alt=""> **[N8n](https://github.com/n8n-io/n8n)** ★ 216.3K · Fair-code workflow automation platform with native AI capabilities. Combine visual building with…
 - <img src="https://github.com/Significant-Gravitas.png?size=40" width="20" height="20" alt=""> **[AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)** ★ 188.9K · Find, build and run your AutoGPT agents from any AI assistant.
 - <img src="https://github.com/Panniantong.png?size=40" width="20" height="20" alt=""> **[Agent Reach Cloud](https://github.com/Panniantong/Agent-Reach)** ★ 132.4K · Search & read 30+ social, e-commerce, hiring & web platforms (Reddit, X, Xiaohongshu, Douyin).
